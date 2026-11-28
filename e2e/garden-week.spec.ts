@@ -30,13 +30,15 @@ test("personal garden shows the selected class's week separately from lifetime a
   const hero = page.locator(".student-welcome-hero");
   const week = hero.locator(".student-study-week");
   await expect(week).toContainText("Tuần này: 1 giờ 2 phút 3 giây");
-  await expect(hero).toContainText("5 giờ 0 phút đã học");
-  const art = hero.locator(".hero-illustration");
+  await expect(
+    page.getByRole("list", { name: "Số liệu của em" }).getByRole("listitem").first(),
+  ).toContainText("5 giờ 0 phút");
+  const art = hero.locator(".student-level-icon").first();
   for (const width of [320, 390, 768, 1440, 1920]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect(art).toBeVisible();
     const box = await art.boundingBox();
-    expect(box!.width).toBeGreaterThanOrEqual(width < 700 ? 175 : 180);
+    expect(box!.width).toBeGreaterThanOrEqual(width < 900 ? 100 : 160);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -61,7 +63,7 @@ test("personal garden shows the selected class's week separately from lifetime a
   await expect(week).toContainText("1 phút 5 giây");
   await expect(week).toContainText("Chưa đủ lịch sử cả tuần");
   await hero
-    .getByRole("button", { name: "Tiếp tục luyện tập", exact: true })
+    .getByRole("button", { name: "Học tiếp", exact: true })
     .click();
-  await expect(page.locator(".chapter-card").first()).toBeVisible();
+  await expect(page.locator(".practice-layout")).toBeVisible();
 });

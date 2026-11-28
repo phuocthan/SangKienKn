@@ -1,5 +1,9 @@
 # Thiết kế giao diện GreenEdu
 
+## Giao diện theo mock — 28/11/2026 (hiện hành)
+
+Thay các quyết định menu phụ/tab con, sidebar xanh đậm, avatar + tên trong header và nền ảnh trường. Khung và thành phần theo `artifacts/redesign-20261128/mocks/`: sidebar kem có nhóm, mục chọn nền `#216b4a`; điện thoại thanh dưới 4 mục + Thêm, header dính có icon trang, tiêu đề, nút tài khoản và ô chọn lớp. Thẻ số liệu `mk-stat`, ô `mk-tile`, huy hiệu `mk-badges`, chip chương. Badge sửa sai vẫn tròn đỏ chữ trắng.
+
 ## Bố cục ít chữ — 28/11/2026
 
 Sidebar và thanh dưới nền kem `#fffefa`, mục chọn nền `#216b4a` chữ kem; nhãn điều hướng 1–2 từ. Thẻ số liệu: icon 52px (mobile 42px) + số + nhãn, không dòng mô tả. Chọn chương bằng chip tròn 44px, cuộn ngang trên điện thoại. Tab con điện thoại xanh/kem như desktop. Thay quyết định sidebar xanh đậm và tab đất nung trước đây.

@@ -26,6 +26,8 @@ import "./motion.css";
 import "./refresh.css";
 import "./greenedu-icons.css";
 import "./compact.css";
+import "./mk.css";
+import "./shell.css";
 import "katex/dist/katex.min.css";
 import "./formula.css";
 import { installMotionInput } from "./motion";

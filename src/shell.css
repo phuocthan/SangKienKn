@@ -1,0 +1,833 @@
+/* 28/11/2026 — app shell after artifacts/redesign-20261128/mocks: plain cream canvas,
+   light grouped sidebar, compact header (page icon + title, class pill, avatar),
+   phone bottom bar with four destinations + "Thêm" sheet. Loaded last. */
+
+.app-shell {
+  background: var(--mk-bg);
+  color: var(--mk-ink);
+}
+.app-shell::before,
+.app-shell::after {
+  display: none !important;
+}
+
+/* ---------- Sidebar (desktop / landscape) ---------- */
+@media (min-width: 1101px), (min-width: 701px) and (orientation: landscape) {
+  .app-shell .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 232px;
+    height: 100vh;
+    margin: 0;
+    padding: 20px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    border: 0;
+    border-right: 1px solid var(--mk-line);
+    border-radius: 0;
+    background: var(--mk-card);
+    box-shadow: none;
+    color: var(--mk-ink);
+  }
+  .app-shell .sidebar .logo {
+    margin: 0 6px 6px;
+  }
+  .app-shell .sidebar .logo,
+  .app-shell .sidebar .logo :is(strong, span, small, b) {
+    color: var(--mk-ink);
+  }
+  .app-shell .sidebar .logo small {
+    color: var(--mk-muted);
+  }
+  .app-shell > .main-shell {
+    margin-left: 232px;
+  }
+  .app-shell .sidebar .workspace-label,
+  .app-shell .sidebar .sidebar-note,
+  .app-shell .sidebar .sidebar-version,
+  .app-shell .sidebar .garden-note {
+    display: none;
+  }
+  .app-shell .sidebar nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+  }
+  .app-shell .sidebar .nav-group {
+    margin: 14px 12px 4px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--mk-muted);
+  }
+  .app-shell .sidebar .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--mk-ink);
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+  }
+  .app-shell .sidebar .nav-item::before,
+  .app-shell .sidebar .nav-item::after {
+    display: none;
+  }
+  .app-shell .sidebar .nav-item svg {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    color: var(--mk-brand);
+  }
+  .app-shell .sidebar .nav-item:hover:not(.active) {
+    background: var(--mk-soft);
+  }
+  .app-shell .sidebar .nav-item.active {
+    background: var(--mk-brand);
+    color: #fff;
+  }
+  .app-shell .sidebar .nav-item.active svg {
+    color: #fff;
+    --gi-fill: #2f8a60;
+  }
+  .app-shell .sidebar .nav-label {
+    flex: 1;
+    min-width: 0;
+  }
+  .app-shell .sidebar .nav-count {
+    position: static;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 11px;
+    background: #c62828;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: none;
+  }
+  .app-shell .sidebar .nav-item.active .nav-count {
+    background: #c62828;
+    color: #fff;
+  }
+  .app-shell .sidebar .nav-more,
+  .app-shell .sidebar .nav-more-extra,
+  .app-shell .sidebar .nav-more-backdrop {
+    display: none;
+  }
+  .app-shell .sidebar .sidebar-bottom {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--mk-line);
+  }
+  .app-shell .sidebar .sidebar-bottom .nav-item {
+    min-height: 40px;
+    font-size: 14px;
+    color: var(--mk-muted);
+  }
+}
+
+/* ---------- Header ---------- */
+.app-shell .workspace-topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.app-shell .topbar-page-icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  color: var(--mk-brand);
+}
+.app-shell .workspace-heading-slot h1 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--mk-ink);
+}
+.app-shell .workspace-heading-slot :is(p, .page-heading p) {
+  display: none;
+}
+.app-shell .topbar .profile {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.app-shell .topbar .profile > div {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.app-shell .topbar .profile .avatar {
+  width: 44px;
+  height: 44px;
+  box-shadow: 0 0 0 1px var(--mk-line);
+}
+.app-shell .topbar .class-switch {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--mk-line);
+  border-radius: 999px;
+  background: var(--mk-card);
+  box-shadow: none;
+  font-weight: 700;
+}
+.app-shell .topbar .class-switch select {
+  font-weight: 700;
+}
+
+@media (min-width: 1101px), (min-width: 701px) and (orientation: landscape) {
+  .app-shell .workspace-topbar {
+    padding: 22px 0 6px;
+  }
+}
+
+/* ---------- Phone / portrait: bottom bar + "Thêm" sheet ---------- */
+@media (max-width: 1100px) and (orientation: portrait) {
+  .app-shell .workspace-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "icon title actions"
+      "right right right";
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--mk-line);
+    background: #f8f7f0f0;
+    backdrop-filter: blur(8px);
+  }
+  .app-shell .topbar-page-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+  .app-shell .workspace-heading-slot {
+    min-width: 0;
+  }
+  .app-shell .workspace-heading-slot h1 {
+    overflow: hidden;
+    font-size: 21px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-shell .workspace-heading-slot > * {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 0;
+  }
+  .app-shell .workspace-topbar .topbar-right {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    margin: 0;
+  }
+  .app-shell .topbar .class-switch {
+    width: auto;
+    max-width: 128px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .app-shell .topbar .class-switch > svg:last-child {
+    display: none;
+  }
+  .app-shell .topbar .class-switch select {
+    max-width: 92px;
+    padding: 0;
+    text-overflow: ellipsis;
+  }
+  .app-shell .topbar .profile .avatar {
+    width: 44px;
+    height: 44px;
+  }
+
+  .app-shell .sidebar {
+    height: auto;
+    min-height: 72px;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+    border: 0;
+    border-top: 1px solid var(--mk-line);
+    border-radius: 0;
+    background: var(--mk-card);
+    box-shadow: 0 -8px 24px -18px #164b3580;
+  }
+  .app-shell .sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+  }
+  .app-shell .sidebar .nav-entry {
+    display: contents;
+  }
+  .app-shell .sidebar .nav-group,
+  .app-shell .sidebar .nav-entry.is-overflow {
+    display: none;
+  }
+  .app-shell .sidebar nav .nav-item {
+    width: auto;
+    height: auto;
+    min-height: 60px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--mk-muted);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .app-shell .sidebar nav .nav-item::before,
+  .app-shell .sidebar nav .nav-item::after {
+    display: none !important;
+  }
+  .app-shell .sidebar nav .nav-item > svg {
+    width: 56px;
+    height: 32px;
+    padding: 4px 16px;
+    border-radius: 16px;
+    color: var(--mk-muted);
+    box-sizing: border-box;
+  }
+  .app-shell .sidebar nav .nav-item.active {
+    background: none;
+    color: var(--mk-ink);
+  }
+  .app-shell .sidebar nav .nav-item.active > svg {
+    background: var(--mk-brand);
+    color: #fff;
+    --gi-fill: #2f8a60;
+  }
+  .app-shell .sidebar nav .nav-label {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-shell .sidebar nav .nav-count {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 10px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 9px;
+    background: #c62828;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .app-shell .sidebar nav .nav-item {
+    position: relative;
+  }
+
+  /* "Thêm" sheet: overflow destinations + account actions above the bar. */
+  .app-shell .sidebar nav.is-more-open .nav-entry.is-overflow {
+    display: block;
+  }
+  .app-shell .sidebar nav.is-more-open {
+    position: relative;
+  }
+  .app-shell .sidebar nav.is-more-open::before {
+    content: "";
+    position: fixed;
+    inset: auto 0 calc(72px + env(safe-area-inset-bottom, 0px));
+    height: var(--more-sheet-height, 0);
+  }
+  .app-shell .sidebar nav.is-more-open .nav-entry.is-overflow,
+  .app-shell .sidebar .nav-more-extra {
+    position: relative;
+    z-index: 2;
+  }
+  .app-shell .sidebar nav.is-more-open {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .app-shell .sidebar nav.is-more-open .nav-entry.is-overflow {
+    order: -1;
+    grid-column: span 1;
+  }
+  .app-shell .sidebar nav.is-more-open .nav-entry.is-overflow .nav-item {
+    width: 100%;
+  }
+  .app-shell .sidebar .nav-more-extra {
+    order: -1;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 4px 10px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid var(--mk-line);
+  }
+  .app-shell .sidebar .nav-more-extra button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 60px;
+    padding: 6px 2px;
+    border: 1px solid var(--mk-line);
+    border-radius: 14px;
+    background: var(--mk-bg);
+    color: var(--mk-ink);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .app-shell .sidebar .nav-more-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    border: 0;
+    background: #164b3533;
+  }
+  .app-shell .sidebar nav.is-more-open .nav-more-backdrop {
+    order: 99;
+  }
+}
+
+/* ---------- Mock components used as buttons ---------- */
+.app-shell :is(.mk-tile, .mk-badges button) {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.app-shell .mk-badges button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: center;
+}
+.app-shell .mk-tile:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.app-shell .mk-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.app-shell :is(.mk-btn, .mk-tile, .mk-chip, .mk-ibtn, .mk-badges button):focus-visible {
+  outline: 3px solid #e0a82e;
+  outline-offset: 2px;
+}
+.student-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.student-overview .mk-lv--hero {
+  width: 168px;
+  height: 168px;
+}
+.student-overview .mk-lv--xs {
+  width: 26px;
+  height: 26px;
+}
+@media (max-width: 899px) {
+  .student-overview {
+    gap: 14px;
+  }
+  .student-overview .mk-lv--hero {
+    width: 112px;
+    height: 112px;
+  }
+}
+.app-shell :is(.mk-tile, .mk-badges button) > svg {
+  width: 40px;
+  height: 40px;
+}
+.app-shell .mk-stat > svg {
+  width: 44px;
+  height: 44px;
+}
+.app-shell .mk-h2 > svg {
+  width: 22px;
+  height: 22px;
+}
+@media (max-width: 899px) {
+  .app-shell :is(.mk-tile, .mk-badges button) > svg {
+    width: 34px;
+    height: 34px;
+  }
+  .app-shell .mk-stat > svg {
+    width: 32px;
+    height: 32px;
+  }
+}
+@media (max-width: 1100px) and (orientation: portrait) {
+  .app-shell .workspace-topbar .workspace-heading-slot {
+    display: block;
+  }
+  .app-shell .workspace-heading-slot .group-heading-illustration {
+    display: none;
+  }
+  .app-shell .workspace-heading-slot :is(.button, button) {
+    min-height: 40px;
+  }
+}
+
+/* ---------- Class garden page ---------- */
+.app-shell .community-toolbar {
+  margin-bottom: 4px;
+}
+.app-shell .community-toolbar .ranking-scope {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.app-shell .mk-mini-stats > span > svg,
+.app-shell .mk-mini-stats .student-level-icon,
+.app-shell .mk-mini-stats > span > :first-child {
+  width: 22px;
+  height: 22px;
+  color: var(--mk-brand);
+}
+.app-shell .community-columns {
+  grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+  margin-top: 16px;
+}
+.app-shell .community-columns > * {
+  margin: 0 !important;
+  min-width: 0;
+}
+.app-shell .community-columns > :nth-child(n + 2) {
+  grid-column: 2;
+}
+.app-shell .community-columns > :first-child {
+  grid-row: 1 / span 3;
+}
+.app-shell .community-columns :is(.class-honors, .garden-honors, .student-garden) {
+  border: 1px solid var(--mk-line);
+  border-radius: var(--mk-radius);
+  background: var(--mk-card);
+  box-shadow: none;
+}
+.app-shell .community-columns .class-honors {
+  padding: 20px;
+}
+.app-shell .community-columns :is(.honors-eyebrow, .eyebrow-quote, .honors-tie-note, .garden-honors-heading p) {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .app-shell .community-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .community-columns > :nth-child(n) {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+.app-shell .main-content .community-columns section.class-honors.card {
+  background: var(--mk-card) !important;
+  border-color: var(--mk-line) !important;
+}
+.app-shell .mk-mini-stats .student-level-icon {
+  position: static;
+}
+
+/* ---------- Teacher roster ---------- */
+.app-shell .roster-stats {
+  margin-bottom: 20px;
+}
+.app-shell .roster-stats + .section-title h2,
+.app-shell .roster-stats ~ .section-title h2 {
+  font-size: 18px;
+}
+.app-shell .roster-card {
+  border: 1px solid var(--mk-line);
+  border-radius: var(--mk-radius);
+  background: var(--mk-card);
+  box-shadow: none;
+}
+.app-shell .student-roster thead th {
+  background: transparent;
+  color: var(--mk-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+.app-shell .student-roster tbody tr:hover {
+  background: var(--mk-bg);
+}
+.app-shell .student-roster td,
+.app-shell .student-roster th {
+  border-color: var(--mk-line);
+}
+
+/* ---------- Hunt / reviews: quieter cards, fewer words ---------- */
+.app-shell .main-content :is(.learning-section, .hunt-chapter, .learning-card).card {
+  border: 1px solid var(--mk-line);
+  border-radius: var(--mk-radius);
+  background: var(--mk-card);
+  box-shadow: none;
+}
+.app-shell .main-content .learning-chapter.card {
+  border: 1px solid var(--mk-line);
+  border-radius: var(--mk-radius);
+  background: var(--mk-card);
+  box-shadow: none;
+}
+.app-shell .main-content .learning-chapter .chapter-title,
+.app-shell .main-content .learning-chapter h3 {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--mk-ink);
+}
+.app-shell .main-content .learning-chapter :is(.hunt-entry-requirements, .hunt-current-level) {
+  border-radius: 14px;
+  background: var(--mk-bg);
+}
+.app-shell section[aria-labelledby="learning-eligibility"] > p {
+  display: none;
+}
+.app-shell section[aria-labelledby="learning-eligibility"] > h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 800;
+}
+.app-shell .main-content .learning-chapter.card:nth-child(n) {
+  background: var(--mk-card) !important;
+}
+@media (max-width: 1100px) and (orientation: portrait) {
+  .app-shell .workspace-topbar .topbar-right {
+    flex-wrap: nowrap !important;
+    justify-content: flex-end;
+  }
+  .app-shell .workspace-topbar .topbar-right > * {
+    flex: 0 0 auto;
+  }
+  .app-shell .workspace-topbar .workspace-heading-slot h1 {
+    margin: 0;
+    padding: 0;
+  }
+}
+
+/* ---------- Login ---------- */
+.login-page .login-story {
+  background: radial-gradient(120% 90% at 20% 0%, #fffefa 0%, #eef4e6 55%, #dcebd2 100%);
+  color: var(--mk-ink);
+}
+.login-page .login-story::before,
+.login-page .login-story::after {
+  display: none;
+}
+.login-page .login-story :is(h1, .logo, .logo strong, .logo small, .login-copyright) {
+  color: var(--mk-ink);
+  text-shadow: none;
+}
+.login-page .login-story h1 {
+  font-size: clamp(30px, 3.4vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.login-page .login-levels {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 28px 0 0;
+  padding: 0 0 16px;
+  list-style: none;
+  border-bottom: 3px solid #c9ddb9;
+}
+.login-page .login-levels li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mk-muted);
+}
+.login-page .login-levels li:nth-child(1) .mk-lv { width: 64px; height: 64px; }
+.login-page .login-levels li:nth-child(2) .mk-lv { width: 80px; height: 80px; }
+.login-page .login-levels li:nth-child(3) .mk-lv { width: 98px; height: 98px; }
+.login-page .login-levels li:nth-child(4) .mk-lv { width: 114px; height: 114px; }
+.login-page .login-levels li:nth-child(5) .mk-lv { width: 132px; height: 132px; }
+@media (max-width: 899px) {
+  .login-page .login-levels {
+    justify-content: center;
+    gap: 2px;
+  }
+  .login-page .login-levels li { font-size: 11px; }
+  .login-page .login-levels li:nth-child(1) .mk-lv { width: 40px; height: 40px; }
+  .login-page .login-levels li:nth-child(2) .mk-lv { width: 48px; height: 48px; }
+  .login-page .login-levels li:nth-child(3) .mk-lv { width: 58px; height: 58px; }
+  .login-page .login-levels li:nth-child(4) .mk-lv { width: 68px; height: 68px; }
+  .login-page .login-levels li:nth-child(5) .mk-lv { width: 78px; height: 78px; }
+}
+.login-page .login-form-side {
+  background: var(--mk-bg) !important;
+}
+.login-page .login-form-side::before,
+.login-page .login-form-side::after {
+  display: none !important;
+}
+.login-page .login-story-content {
+  justify-content: center;
+}
+
+/* ---------- Practice chapters ---------- */
+.app-shell .main-content .chapter-grid .chapter-card.card,
+.app-shell .main-content .chapter-grid .chapter-card.card:nth-child(n) {
+  border: 1px solid var(--mk-line);
+  border-radius: var(--mk-radius);
+  background: var(--mk-card);
+  box-shadow: none;
+}
+.app-shell .main-content .chapter-card > :first-child {
+  background: var(--mk-soft);
+}
+.app-shell .main-content .chapter-card .chapter-title,
+.app-shell .main-content .chapter-card h3 {
+  padding: 0;
+  background: none;
+  font-weight: 800;
+  color: var(--mk-ink);
+}
+.app-shell .main-content .chapter-card .progress-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--mk-soft);
+}
+.app-shell .main-content .chapter-card .chapter-progress em,
+.app-shell .main-content .chapter-card .chapter-progress small {
+  font-style: normal;
+  background: none;
+}
+
+@media (max-width: 1100px) and (orientation: portrait) {
+  .app-shell .workspace-topbar > .topbar-page-icon { grid-area: icon; }
+  .app-shell .workspace-topbar > .workspace-heading-slot { grid-area: title; }
+  .app-shell .workspace-topbar > .portrait-actions {
+    grid-area: actions;
+    position: static;
+    display: flex;
+    gap: 4px;
+    margin: 0;
+  }
+  .app-shell .workspace-topbar > .portrait-actions .icon-button {
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--mk-line);
+    border-radius: 12px;
+    background: var(--mk-card);
+    color: var(--mk-ink);
+  }
+  .app-shell .workspace-topbar > .topbar-right {
+    grid-area: right;
+    width: 100%;
+  }
+  .app-shell .workspace-topbar > .topbar-right .class-switch {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+  .app-shell .workspace-topbar > .topbar-right .class-switch select {
+    max-width: none;
+    width: 100%;
+  }
+  .app-shell .sidebar .nav-more-extra {
+    display: none;
+  }
+}
+
+.app-shell .sidebar .nav-count {
+  aspect-ratio: 1;
+  min-width: 22px;
+  height: auto;
+  padding: 0 4px;
+  border-radius: 50% !important;
+  background: #c62828 !important;
+  color: #fff !important;
+}
+@media (max-width: 899px) {
+  .app-shell .community-toolbar .mk-mini-stats {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .app-shell .community-toolbar .mk-mini-stats > span {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 10px;
+  }
+}
+@media (max-width: 899px) {
+  .app-shell .community-toolbar {
+    flex-wrap: nowrap;
+  }
+  .app-shell .community-toolbar > * {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* Medium widths (sidebar + narrow content): fewer columns, nothing wider than the page. */
+.app-shell .mk-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.app-shell .mk-stat {
+  min-width: 0;
+}
+.app-shell .mk-stat b {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1180px) {
+  .app-shell .mk-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-shell .student-overview .mk-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .student-overview .mk-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .app-shell .student-overview .mk-hero .mk-btn {
+    grid-column: 1 / -1;
+  }
+}

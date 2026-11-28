@@ -7,7 +7,7 @@ test("rankings can be limited to one chapter and return to the whole class", asy
   await page.getByRole("button", { name: "Vào nhanh Học sinh" }).click();
   await page
     .getByRole("navigation", { name: "Điều hướng chính" })
-    .getByRole("button", { name: "Lớp học của tôi", exact: true })
+    .getByRole("button", { name: "Khu vườn của lớp", exact: true })
     .click();
   const honors = page.getByRole("region", { name: "Vinh danh Top 10" });
   await expect(honors.getByText("Cả lớp · tất cả chương")).toBeVisible();

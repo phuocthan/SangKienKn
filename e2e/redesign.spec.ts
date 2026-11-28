@@ -84,69 +84,6 @@ test("online creation opens on demand, keeps draft on failure and saves without 
   await row.screenshot({ path: info.outputPath("exam-card-redesign.png") });
 });
 
-test("submenu is one row above the portrait dock and leaves focused content visible", async ({
-  page,
-}, info) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await teacher(page);
-  await navigateTo(page, { name: "Ôn tập", exact: true });
-  for (const size of [
-    { width: 320, height: 720 },
-    { width: 390, height: 844 },
-    { width: 768, height: 1024 },
-    { width: 1440, height: 1000 },
-  ]) {
-    await page.setViewportSize(size);
-    const tabs = page.getByRole("tablist", { name: "Ôn tập", exact: true });
-    await expect(tabs).toBeVisible();
-    const tops = await tabs
-      .getByRole("tab")
-      .evaluateAll((nodes) =>
-        nodes.map((node) => node.getBoundingClientRect().top),
-      );
-    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(2);
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
-    if (size.width < 1100) {
-      for (const tab of await tabs.getByRole("tab").all()) {
-        await expect(tab).toBeInViewport({ ratio: 1 });
-        expect(
-          await tab
-            .locator(".workspace-tab-label")
-            .evaluate((node) => node.scrollWidth <= node.clientWidth),
-        ).toBe(true);
-      }
-      await expect(tabs).toHaveCSS("position", "fixed");
-      await expect
-        .poll(async () => {
-          const menu = (await tabs.boundingBox())!;
-          const dock = (await page.locator(".sidebar").boundingBox())!;
-          return Math.abs(menu.y + menu.height - dock.y);
-        })
-        .toBeLessThan(2);
-      const bottomControl = page
-        .locator("#workspace-tab-panel button:enabled:visible")
-        .last();
-      await bottomControl.evaluate((node) => {
-        (node as HTMLElement).focus();
-        node.scrollIntoView({ block: "end" });
-      });
-      const control = (await bottomControl.boundingBox())!;
-      const menu = (await tabs.boundingBox())!;
-      expect(control.y + control.height).toBeLessThanOrEqual(menu.y);
-      expect(control.y).toBeGreaterThanOrEqual(
-        (await page.locator(".topbar").boundingBox())!.height,
-      );
-      await expect(bottomControl).toBeFocused();
-    } else await expect(tabs).not.toHaveCSS("position", "fixed");
-    await page.screenshot({
-      path: info.outputPath(`submenu-${size.width}.png`),
-    });
-  }
-});
 
 test("student review and garden keep actions, all levels and decorative fence", async ({
   page,

@@ -85,7 +85,7 @@ test("student switches independent subject icons, sees all five stages and retai
       fullPage: true,
     });
     if (i === 0)
-      await page.locator(".student-stats").screenshot({
+      await page.locator(".student-overview .mk-stats").screenshot({
         path: `.local/correction-card-${info.project.name}.png`,
       });
     if (i === 4)

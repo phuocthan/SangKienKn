@@ -204,53 +204,53 @@ export function ClassCommunity({
         </div>
       ) : (
         <>
-          <div className="stats-grid community-stats">
-            <div className="stat-card card">
-              <span className="stat-icon rose">
+          <div className="mk-row-between community-toolbar">
+            {chapters.length > 0 ? (
+              <div className="ranking-scope">
+                <ChapterChips
+                  id="ranking-scope-select"
+                  label="Phạm vi xếp hạng"
+                  allLabel="Cả lớp"
+                  chapters={chapters}
+                  value={chapter ? chapterId : ""}
+                  onChange={setChapterId}
+                />
+              </div>
+            ) : (
+              <span />
+            )}
+            <div
+              className="mk-mini-stats community-stats"
+              role="list"
+              aria-label="Số liệu của lớp"
+            >
+              <span
+                role="listitem"
+                title="Thành viên có hoạt động"
+                aria-label={`Thành viên có hoạt động: ${data.board.activeStudents}/${data.board.participantCount}`}
+              >
+                <Users size={20} />
+                <b>{data.board.activeStudents}</b>/{data.board.participantCount}
+              </span>
+              <span
+                role="listitem"
+                title="Cây đã ra hoa"
+                aria-label={`Cây đã ra hoa: ${data.board.bloomedTrees}`}
+              >
                 <BloomingTreeIcon />
+                <b>{data.board.bloomedTrees}</b>
               </span>
-              <span className="stat-label">Cây đã ra hoa</span>
-              <strong>{data.board.bloomedTrees}</strong>
-              <small>Một cây cho mỗi học sinh/chương</small>
-            </div>
-            <div className="stat-card card">
-              <span className="stat-icon">
-                <Users size={21} />
+              <span
+                role="listitem"
+                title="Thời gian học của lớp"
+                aria-label={`Thời gian học của lớp: ${studyTime(data.board.totalSeconds)}`}
+              >
+                <Clock3 size={20} />
+                <b>{studyTime(data.board.totalSeconds)}</b>
               </span>
-              <span className="stat-label">Thành viên có hoạt động</span>
-              <strong>
-                {data.board.activeStudents}/{data.board.participantCount}
-              </strong>
-              <small>Đã học hoặc sửa sai trong lớp</small>
-            </div>
-            <div className="stat-card card">
-              <span className="stat-icon blue">
-                <Clock3 size={21} />
-              </span>
-              <span className="stat-label">Thời gian học của lớp</span>
-              <strong>{studyTime(data.board.totalSeconds)}</strong>
-              <small>Thời gian học có hoạt động được ghi nhận</small>
             </div>
           </div>
-          {chapters.length > 0 && (
-            <div className="ranking-scope card">
-              <label>
-                <strong>Phạm vi xếp hạng</strong>
-                <small>
-                  Áp dụng cho Vinh danh Top 10, Vinh danh Kết Trái và Khu vườn
-                  chung.
-                </small>
-              </label>
-              <ChapterChips
-                id="ranking-scope-select"
-                label="Phạm vi xếp hạng"
-                allLabel="Cả lớp"
-                chapters={chapters}
-                value={chapter ? chapterId : ""}
-                onChange={setChapterId}
-              />
-            </div>
-          )}
+          <div className="mk-cols mk-cols--honor community-columns">
           <ClassHonors
             students={
               chapter ? (chapterHonors?.honorees ?? []) : data.honorStudents
@@ -284,6 +284,7 @@ export function ClassCommunity({
                 : data.teacher?.avatarId
             }
           />
+          </div>
         </>
       )}
     </>

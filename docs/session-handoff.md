@@ -1,5 +1,19 @@
 # Bàn giao session GreenEdu
 
+## Dựng lại giao diện theo mock — 28/11/2026
+
+Người dùng: "sao k giống những file mock?" rồi "làm hết luôn, k cần hỏi, chỉ commit 1 lần khi xong". Mock: `artifacts/redesign-20261128/mocks/`. Dữ liệu trên mọi màn là dữ liệu thật; không thêm số giả.
+
+- **Khung** (`src/shell.css`, `src/SidebarNavigation.tsx`): sidebar kem có nhóm (HS: Học/Lớp; GV: Lớp/Nội dung/Quản lý), mọi đích là mục menu trực tiếp — bỏ tab con (`activeTabs` = undefined). Badge sửa sai giữ tròn đỏ chữ trắng (yêu cầu cũ). Điện thoại: thanh dưới 4 mục + **Thêm** (mở các mục còn lại); header dính có icon trang + tiêu đề + 3 nút tài khoản, hàng dưới là ô chọn lớp. Tiêu đề trang luôn portal vào header (`WorkspaceHeading`). Nền ảnh trường bỏ, nền kem trơn.
+- **Tổng quan HS** (`src/StudentOverview.tsx`): thẻ cây (cấp, tiến độ, thời gian còn, tuần này, nút Học tiếp mở đúng chương mà thẻ Mục tiêu cũ chọn), 4 số liệu, **Hôm nay** (chương, sửa sai, săn thưởng) và **Trong lớp** (hạng Top 10, điểm cộng đã duyệt, cây ra hoa của lớp — lấy từ API honors/learning/leaderboard, "—" khi chưa tải được). Hành trình từng chương giữ bên dưới.
+- **Sổ tay sửa sai**: dải số câu cần sửa, chip chương (radiogroup "Chương cần sửa"), dòng câu dạng `mk-miss` với nút Làm lại.
+- **Khu vườn lớp**: hàng chip chương + 3 số liệu dạng viên; Top 10 cột trái, Kết Trái + Vườn chung cột phải.
+- **Học sinh (GV)**: 4 số liệu trên bảng; tiêu đề theo trang con (Học sinh/Chương học/Cài đặt chung); nút **Xóa lớp** chỉ ở Cài đặt chung.
+- **Săn thưởng, Luyện tập**: thẻ nền kem, bỏ mô tả dài đầu mục. **Đăng nhập**: dải 5 cấp cây thay hình minh họa, nền kem.
+- CSS: `src/mk.css` (thành phần chép từ mock), `src/shell.css` (nạp cuối).
+- Kết quả đợt này (server/DB kiểm thử riêng): build/typecheck đạt; backend 218/218; E2E toàn bộ 269/284 khi chạy chung. Trong 15 lỗi: `login-layout` và `workspace-density` (hàng học sinh cao 138px do nút Cấp lại mật khẩu ở dòng riêng) lỗi từ trước; `honors-privacy`, `learning` (vé săn thưởng), `online-exams`, `question-*`, `accounts`, `avatars`, `class-roster` chạy riêng đều đạt (dùng chung DB giữa desktop/mobile); lỗi tràn ở 900px của Tổng quan đã sửa và chạy lại đạt. Quét tràn ngang 320–1440px mọi trang: không còn.
+- Test: thêm `e2e/shell-layout.spec.ts`; xóa test của thiết kế đã bỏ (parent-tabs, garden-note, warm-journey, teacher-menu, các test menu phụ trong redesign/review-library/workspace-density, test bố cục portrait cũ); `e2e/navigation.ts` ánh xạ tên cũ sang mục mới và tự mở **Thêm** trên điện thoại.
+
 ## Bố cục "ít chữ" — 28/11/2026
 
 Theo mock `artifacts/redesign-20261128/mocks/`, lớp `src/compact.css` (nạp cuối):

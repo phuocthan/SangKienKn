@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Hiện hành: giao diện theo mock — 28/11/2026
+
+Khung mới (sidebar nhóm, thanh dưới 4 mục + Thêm, không còn tab con) và các màn Tổng quan HS, Sổ tay, Vườn lớp, Học sinh, Săn thưởng, Đăng nhập theo `artifacts/redesign-20261128/mocks/`. Chi tiết và kết quả test ở đầu `docs/session-handoff.md`.
+
 ## Hiện hành: bố cục ít chữ — 28/11/2026
 
 `src/compact.css` + `ChapterChips`: sidebar/thanh dưới kem, nhãn ngắn, thẻ số liệu gọn, chip chương. Chi tiết đầu `docs/session-handoff.md`.

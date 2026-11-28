@@ -12,7 +12,7 @@ export function ChapterChips({
   id: string;
   label: string;
   allLabel: string;
-  chapters: { id: string; title: string }[];
+  chapters: { id: string; title: string; short?: string }[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -49,11 +49,12 @@ export function ChapterChips({
           type="button"
           role="radio"
           aria-checked={value === item.id}
+          data-value={item.id}
           className={`chapter-chip ${value === item.id ? "is-active" : ""}`}
           title={item.title}
           onClick={() => onChange(item.id)}
         >
-          {item.id ? item.title.split(" · ")[0] : allLabel}
+          {item.id ? (item.short ?? item.title.split(" · ")[0]) : allLabel}
         </button>
       ))}
     </div>

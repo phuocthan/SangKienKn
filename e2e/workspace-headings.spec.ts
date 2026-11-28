@@ -61,9 +61,8 @@ for (const role of ["teacher", "student"] as const) {
         await expect(heading).toBeVisible();
         if (name === "Hoạt động nhóm") {
           const illustration = page.locator(".group-heading-illustration");
-          if (viewport.width > viewport.height)
-            await expect(illustration).toBeHidden();
-          else await expect(illustration).toBeVisible();
+          // The header keeps only the title; the illustration stays out of it.
+          await expect(illustration).toBeHidden();
         }
         const slot = page.locator(".workspace-heading-slot");
         if (desktop) {
@@ -76,10 +75,8 @@ for (const role of ["teacher", "student"] as const) {
             topbar!.y + topbar!.height,
           );
         } else {
-          await expect(slot).toBeHidden();
-          await expect(
-            page.locator(".main-content").getByRole("heading", { level: 1 }),
-          ).toHaveCount(1);
+          // Phones keep the title in the sticky header too.
+          await expect(slot.getByRole("heading", { level: 1 })).toHaveCount(1);
         }
         expect(
           await page.evaluate(
@@ -110,7 +107,7 @@ for (const role of ["teacher", "student"] as const) {
       "Tài khoản & bảo mật",
     );
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.locator(".main-content h1")).toHaveText(
+    await expect(page.locator(".workspace-heading-slot h1")).toHaveText(
       "Tài khoản & bảo mật",
     );
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
