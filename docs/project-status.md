@@ -1,5 +1,10 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Icon nét đơn và nội dung gọn — 04/12/2026
+
+App giữ luồng quen thuộc, thay icon điều hướng/thao tác sang Phosphor nét đơn; trang chủ học sinh gọn hơn trên mobile, rút ngắn giải thích sửa sai. Chi tiết tại session-handoff.md.
+
+
 ## Giao diện quen thuộc, gọn hơn — 04/12/2026
 
 Tinh chỉnh CSS app hiện tại theo yêu cầu: thẻ thống kê, hình minh họa, khối việc cần làm và khoảng cách mobile gọn hơn, giữ menu/luồng/màu hiện có. Build và 28/28 E2E liên quan đạt; chi tiết ở đầu session-handoff.md. Không tạo preview mới, không thay backend hay dữ liệu.

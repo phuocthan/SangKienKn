@@ -327,6 +327,20 @@
   .app-shell :is(.teacher-home, .student-home) .stat-card.card {
     padding: 12px;
   }
+  .app-shell .student-home .student-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-shell .student-home .student-stats .stat-card:last-child {
+    grid-column: 1 / -1;
+  }
+  .app-shell .student-home .stat-correction-details {
+    padding: 8px 12px;
+    margin-top: 6px;
+  }
+  .student-home .stat-correction-details p {
+    margin-block: 0;
+    line-height: 1.45;
+  }
   .app-shell .student-home .student-welcome-hero {
     gap: 8px;
     padding: 16px;

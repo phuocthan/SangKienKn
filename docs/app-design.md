@@ -1,5 +1,10 @@
 # Thiết kế giao diện GreenEdu
 
+## Icon nét đơn và trang chủ gọn — 04/12/2026
+
+Thay icon ứng dụng qua src/icons.tsx bằng Phosphor regular nét đơn đồng nhất; giữ hình cây cấp độ, nhãn, vị trí và chức năng. Hai thống kê học sinh xếp cạnh nhau trên mobile; mô tả sửa sai ngắn hơn và vẫn có nút sổ tay. Quyết định này thay bộ icon Vườn tri thức cho các icon qua src/icons.tsx.
+
+
 ## Tinh chỉnh nhẹ giao diện hiện hành — 04/12/2026
 
 Giữ các vị trí, tên menu, chức năng và chủ đề xanh–kem quen thuộc. Thu gọn khung thống kê, khoảng đệm của Tiếp tục học/Việc cần làm, kích thước hình minh họa trên điện thoại, thẻ thao tác nhanh giáo viên và nhịp danh sách học sinh; không giảm vùng chạm các nút. Thực hiện trực tiếp app, không tạo nhánh hay bản preview mới.

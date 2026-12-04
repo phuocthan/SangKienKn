@@ -1,5 +1,10 @@
 # Bàn giao session GreenEdu
 
+## Bộ icon nét gọn và nội dung súc tích — 04/12/2026
+
+Theo yêu cầu tiếp theo, giữ menu và chức năng quen thuộc; đổi icon điều hướng và thao tác dùng qua src/icons.tsx sang Phosphor nét đơn regular, giữ nhãn trợ năng và hình cây cấp độ. Thẻ thống kê học sinh trên mobile xếp hai cột, thẻ sửa sai giữ toàn bộ chức năng nhưng rút ngắn lời giải thích; không đổi điểm, quyền hoặc API. Đã build/typecheck; 12/12 E2E icon, danh sách lớp và cấp lại mật khẩu desktop/mobile đạt trên database riêng. Ảnh so sánh dữ liệu giả tại localhost:5182 được cập nhật. Không test ghi Railway; push không chứng minh deploy.
+
+
 ## Tinh chỉnh gọn giao diện đang dùng — 04/12/2026
 
 Người dùng yêu cầu giữ giao diện và cách sử dụng quen thuộc của vợ, chỉ làm đẹp và bớt lãng phí không gian, sửa trực tiếp app, không tạo preview mới. `src/refresh.css` giảm chiều cao/khoảng cách thẻ thống kê trang chủ, khoảng đệm khối việc cần làm, phần đệm lồng và kích thước hình cây tại Tiếp tục học; thu gọn nút thao tác nhanh giáo viên và khoảng cách thẻ học sinh trên mobile. Giữ menu, thứ tự nội dung, chữ, nút, ngưỡng vùng chạm, màu xanh–kem, API và quyền. QA mới: build/typecheck đạt; 28/28 E2E điều hướng portrait, menu giáo viên, cấp lại mật khẩu và UI clarity desktop/mobile đạt trên database riêng. Rà 6 viewport 320x700, 390x844, 768x1024, 844x390, 1024x768, 1440x900 ở 3 trang mỗi vai trò không tràn ngang; đã xem ảnh trước/sau trên dữ liệu giả. Không thử ghi Railway. Local 5173 cập nhật qua HMR; push Git không chứng minh Railway đã deploy.

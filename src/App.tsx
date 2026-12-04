@@ -1922,16 +1922,14 @@ function StudentStats({
         icon={<Notebook size={21} />}
         label="Câu cần sửa sai"
         value={String(open)}
-        note="Mỗi lỗi sai là một cơ hội"
         color="amber"
       >
         {onCorrections && (
           <div className="stat-correction-details">
-            <strong>Sai một câu, hiểu thêm một điều.</strong>
             <p>
               {open
-                ? "Cùng biến lỗi sai trong sổ tay thành kiến thức nhé."
-                : "Các câu chưa đúng sẽ được lưu vào sổ tay để bạn có thể quay lại và làm tốt hơn."}
+                ? "Xem lại các câu chưa đúng trong sổ tay."
+                : "Câu trả lời chưa đúng sẽ được lưu vào sổ tay."}
             </p>
             <LinkButton onClick={onCorrections}>Mở sổ tay</LinkButton>
           </div>
