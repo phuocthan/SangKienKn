@@ -32,7 +32,7 @@ test("copy roster, configure exam credit, delete owned copy and keep original ac
   const originalRoster = await (
     await page.request.get("/api/classrooms/learning-class/students")
   ).json();
-  await navigateTo(page, { name: "Cài đặt chung", exact: true });
+  await navigateTo(page, { name: "Quản lý lớp", exact: true });
   await page.getByRole("button", { name: "Xóa lớp", exact: true }).click();
   modal = page.getByRole("dialog", { name: "Xóa lớp học" });
   await expect(modal).toContainText("Tài khoản học sinh");

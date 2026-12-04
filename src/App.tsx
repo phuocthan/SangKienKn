@@ -72,14 +72,6 @@ import { ClassCommunity } from "./ClassCommunity";
 import { Feedback } from "./Feedback";
 import { AdminWorkspace } from "./Accounts";
 import { PortraitActions } from "./PortraitActions";
-import { StudentOverview } from "./StudentOverview";
-import { ChapterChips } from "./ChapterChips";
-import {
-  CauCanSua,
-  LamLai,
-  ThanhVienHoatDong,
-  TyLeDung,
-} from "./green-icons";
 import { SidebarNavigation, type NavigationItem } from "./SidebarNavigation";
 import { Avatar, AvatarPicker } from "./Avatars";
 import {
@@ -633,143 +625,112 @@ export default function App() {
     );
   const nav: NavigationItem<Page>[] = isTeacher
     ? [
-        { id: "home", label: "Tổng quan", icon: LayoutDashboard, group: "Lớp" },
-        {
-          id: "classes",
-          label: "Khu vườn của lớp",
-          short: "Lớp học",
-          icon: ClassroomIcon,
-          group: "Lớp",
-        },
-        {
-          id: "groups",
-          label: "Hoạt động nhóm",
-          short: "Nhóm",
-          icon: Users,
-          group: "Lớp",
-          overflow: true,
-        },
-        {
-          id: "questions",
-          label: "Ngân hàng câu hỏi",
-          short: "Câu hỏi",
-          icon: NganHangCauHoi,
-          group: "Nội dung",
-        },
-        {
-          id: "learning",
-          label: "Ôn tập",
-          icon: GraduationCap,
-          group: "Nội dung",
-          overflow: true,
-        },
-        {
-          id: "hunt",
-          label: "Săn thưởng",
-          icon: SanThuong,
-          group: "Nội dung",
-          overflow: true,
-        },
-        {
-          id: "online-exams",
-          label: "Kiểm tra online",
-          short: "Kiểm tra",
-          icon: KiemTraOnline,
-          group: "Nội dung",
-          overflow: true,
-        },
+        { id: "home", label: "Tổng quan", icon: LayoutDashboard },
+        { id: "classes", label: "Lớp học của tôi", icon: ClassroomIcon },
+        { id: "questions", label: "Ngân hàng câu hỏi", icon: NganHangCauHoi },
+        { id: "learning", label: "Ôn tập", icon: GraduationCap },
         {
           id: "class-settings",
-          label: "Học sinh",
-          icon: HocSinh,
-          group: "Quản lý",
-        },
-        {
-          id: "class-chapters",
-          label: "Chương học",
-          short: "Chương",
-          icon: Books,
-          group: "Quản lý",
-          overflow: true,
-        },
-        {
-          id: "class-general",
-          label: "Cài đặt chung",
-          short: "Cài đặt",
+          label: "Quản lý lớp",
           icon: QuanLyLop,
-          group: "Quản lý",
-          overflow: true,
+        },
+      ]
+    : [
+        { id: "home", label: "Khu vườn của tôi", icon: Sprout },
+        { id: "practice", label: "Luyện tập", icon: BookOpen },
+        { id: "learning", label: "Ôn tập", icon: GraduationCap },
+        { id: "online-exams", label: "Kiểm tra", icon: KiemTraOnline },
+        { id: "garden", label: "Lớp học của tôi", icon: TreeIcon },
+      ];
+  const parentPage: Page =
+    page === "hunt" || (isTeacher && page === "online-exams")
+      ? "learning"
+      : page === "leaderboard"
+        ? "garden"
+        : isTeacher && isClassManagementPage
+          ? "class-settings"
+          : isTeacher &&
+              (page === "groups" || page === "progress" || page === "garden")
+            ? "classes"
+            : !isTeacher && page === "corrections"
+              ? "practice"
+              : !isTeacher && page === "groups"
+                ? "garden"
+                : !isTeacher && page === "progress"
+                  ? "home"
+                  : page;
+  const tabGroups: {
+    parent: Page;
+    label: string;
+    items: WorkspaceTab<Page>[];
+  }[] = isTeacher
+    ? [
+        {
+          parent: "class-settings",
+          label: "Quản lý lớp",
+          items: [
+            { id: "class-settings", label: "Học sinh", icon: HocSinh },
+            { id: "class-chapters", label: "Chương học", icon: Books },
+            { id: "class-general", label: "Cài đặt chung", icon: Settings },
+          ],
+        },
+        {
+          parent: "classes",
+          label: "Lớp học của tôi",
+          items: [
+            { id: "classes", label: "Khu vườn của lớp", icon: VuonCuaLop },
+            { id: "groups", label: "Hoạt động nhóm", icon: Users },
+          ],
         },
       ]
     : [
         {
-          id: "home",
-          label: "Khu vườn của tôi",
-          short: "Tổng quan",
-          icon: Sprout,
-          group: "Học",
-        },
-        { id: "practice", label: "Luyện tập", icon: BookOpen, group: "Học" },
-        {
-          id: "corrections",
-          label: "Sổ tay sửa sai",
-          short: "Sửa sai",
-          icon: Notebook,
-          group: "Học",
-          count: current?.chapters.reduce((sum, chapter) => sum + chapter.openCorrections, 0) ?? 0,
-        },
-        {
-          id: "learning",
-          label: "Ôn tập",
-          icon: GraduationCap,
-          group: "Học",
-          overflow: true,
+          parent: "practice",
+          label: "Luyện tập",
+          items: [
+            { id: "practice", label: "Luyện tập", icon: BookOpen },
+            {
+              id: "corrections",
+              label: "Sổ tay sửa sai",
+              icon: Notebook,
+              count:
+                current?.chapters.reduce(
+                  (sum, chapter) => sum + chapter.openCorrections,
+                  0,
+                ) ?? 0,
+            },
+          ],
         },
         {
-          id: "hunt",
-          label: "Săn thưởng",
-          icon: SanThuong,
-          group: "Học",
-          overflow: true,
-        },
-        {
-          id: "online-exams",
-          label: "Kiểm tra",
-          icon: KiemTraOnline,
-          group: "Học",
-          overflow: true,
-        },
-        {
-          id: "garden",
+          parent: "garden",
           label: "Khu vườn của lớp",
-          short: "Vườn lớp",
-          icon: TreeIcon,
-          group: "Lớp",
-        },
-        {
-          id: "groups",
-          label: "Hoạt động nhóm",
-          short: "Nhóm",
-          icon: Users,
-          group: "Lớp",
-          overflow: true,
+          items: [
+            { id: "garden", label: "Khu vườn của lớp", icon: TreeIcon },
+            { id: "groups", label: "Hoạt động nhóm", icon: Users },
+          ],
         },
       ];
-  // Sub-views without their own menu entry highlight their natural parent.
-  const parentPage: Page =
-    page === "progress"
-      ? isTeacher
-        ? "classes"
-        : "home"
-      : page === "leaderboard"
-        ? isTeacher
-          ? "classes"
-          : "garden"
-        : isTeacher && page === "garden"
-          ? "classes"
-          : page;
-  const PageIcon = nav.find((item) => item.id === parentPage)?.icon;
-  const activeTabs = undefined;
+  const activeTabs =
+    !study && current
+      ? ["learning", "hunt", "online-exams"].includes(page)
+        ? {
+            label: "Ôn tập",
+            items: [
+              { id: "learning" as const, label: "Ôn tập", icon: BookOpen },
+              {
+                id: "hunt" as const,
+                label: "Săn thưởng",
+                icon: SanThuong,
+              },
+              {
+                id: "online-exams" as const,
+                label: "Kiểm tra online",
+                icon: KiemTraOnline,
+              },
+            ],
+          }
+        : tabGroups.find((group) => group.parent === parentPage)
+      : undefined;
   const totalSeconds =
     current?.chapters.reduce((n, c) => n + c.seconds, 0) ?? 0;
   const openCorrections = classes.reduce(
@@ -786,27 +747,16 @@ export default function App() {
           {isTeacher ? "TRANG GIÁO VIÊN" : "TRANG HỌC TẬP"}
         </div>
         <SidebarNavigation
-          items={nav}
+          items={nav.map((item) =>
+            !isTeacher && item.id === "practice"
+              ? { ...item, count: openCorrections }
+              : item,
+          )}
           page={parentPage}
           onNavigate={navigate}
-          extra={
-            <>
-              <button type="button" onClick={() => navigate("feedback")}>
-                <MessageSquare size={20} />
-                {isTeacher ? "Quản lý góp ý" : "Góp ý"}
-              </button>
-              <button type="button" onClick={() => navigate("settings")}>
-                <UserCircle size={20} />
-                Tài khoản
-              </button>
-              <button type="button" onClick={() => void logout()}>
-                <LogOut size={20} />
-                Đăng xuất
-              </button>
-            </>
-          }
         />
         <div className="sidebar-bottom">
+          <GardenNote isTeacher={isTeacher} />
           <button
             className={`nav-item ${page === "feedback" ? "active" : ""}`}
             aria-current={page === "feedback" ? "page" : undefined}
@@ -840,11 +790,6 @@ export default function App() {
             onAccount={() => navigate("settings")}
             onLogout={() => void logout()}
           />
-          {PageIcon && (
-            <span className="topbar-page-icon" aria-hidden="true">
-              <PageIcon size={30} />
-            </span>
-          )}
           <WorkspaceHeadingSlot />
           <div className="topbar-right">
             {current && (
@@ -1045,21 +990,82 @@ export default function App() {
                 ) : (
                   <div className="student-home">
                     <PageHeading title="Khu vườn của tôi" />
-                    <StudentOverview
+                    <HomeTasks
+                      key={current.id}
                       classroom={current}
-                      userId={user.id}
+                      teacher={false}
                       onNavigate={navigate}
-                      onPractice={(chapter) =>
-                        setStudy({ chapter, mode: "practice" })
-                      }
-                    >
-                      <HomeTasks
-                        key={current.id}
+                    />
+                    <div className="garden-welcome-grid">
+                      <div className="garden-hero student-welcome-hero">
+                        <div className="hero-copy">
+                          <h2>Tiếp tục học</h2>
+                          <p>
+                            {totalSeconds
+                              ? `${duration(totalSeconds)} đã học · ${current.subject}`
+                              : "Chọn một chương để bắt đầu."}
+                          </p>
+                          <p className="student-study-week">
+                            <Clock3 size={19} aria-hidden="true" />
+                            <span>
+                              Tuần này:{" "}
+                              <strong>
+                                {current.studyWeek
+                                  ? current.studyWeek.seconds === null
+                                    ? "Chưa có lịch sử"
+                                    : `${duration(current.studyWeek.seconds)}${current.studyWeek.seconds % 60 ? ` ${current.studyWeek.seconds % 60} giây` : ""}`
+                                  : "Chưa có dữ liệu tuần"}
+                              </strong>
+                              <small>
+                                Thứ Hai – Chủ nhật · Giờ Việt Nam
+                                {current.studyWeek?.coverage === "partial"
+                                  ? " · Chưa đủ lịch sử cả tuần"
+                                  : ""}
+                              </small>
+                            </span>
+                          </p>
+                          <div className="garden-hero-actions">
+                            <button
+                              className="button primary"
+                              onClick={() => navigate("practice")}
+                            >
+                              {totalSeconds
+                                ? "Tiếp tục luyện tập"
+                                : "Bắt đầu luyện tập"}
+                              <ArrowRight size={18} />
+                            </button>
+                            <button
+                              className="button outline"
+                              onClick={() =>
+                                document
+                                  .getElementById("student-journey")
+                                  ?.scrollIntoView({
+                                    behavior: window.matchMedia(
+                                      "(prefers-reduced-motion: reduce)",
+                                    ).matches
+                                      ? "auto"
+                                      : "smooth",
+                                    block: "start",
+                                  })
+                              }
+                            >
+                              <TrendingUp size={17} /> Xem hành trình
+                            </button>
+                          </div>
+                        </div>
+                        <GardenIllustration className="hero-illustration" />
+                      </div>
+                      <GardenGoal
                         classroom={current}
-                        teacher={false}
-                        onNavigate={navigate}
+                        onPractice={(chapter) =>
+                          setStudy({ chapter, mode: "practice" })
+                        }
                       />
-                    </StudentOverview>
+                    </div>
+                    <StudentStats
+                      classroom={current}
+                      onCorrections={() => navigate("corrections")}
+                    />
                     <section
                       id="student-journey"
                       style={{ scrollMarginTop: 100 }}
@@ -1166,16 +1172,9 @@ export default function App() {
               {isClassManagementPage && (
                 <>
                   <PageHeading
-                    title={
-                      page === "class-chapters"
-                        ? "Chương học"
-                        : page === "class-general"
-                          ? "Cài đặt chung"
-                          : "Học sinh"
-                    }
+                    title="Quản lý lớp"
                     action={
-                      current.canManageClass &&
-                      page === "class-general" && (
+                      current.canManageClass && (
                         <button
                           className="button danger"
                           onClick={() => {
@@ -1736,14 +1735,12 @@ function Login({
             <br />
             Bạn cũng vậy.
           </h1>
-          <ul className="mk-levels login-levels" aria-label="Năm cấp cây">
-            {STUDENT_LEVEL_NAMES.map((name, index) => (
-              <li key={name}>
-                <StudentLevelIcon level={index + 1} className="mk-lv" />
-                {name}
-              </li>
-            ))}
-          </ul>
+          <span className="eyebrow">MỖI NỖ LỰC LÀ MỘT HẠT MẦM</span>
+          <GardenIllustration className="login-illustration" />
+          <div className="story-caption">
+            <Leaf size={17} />
+            Gieo tri thức, gặt tương lai
+          </div>
         </div>
         <span className="login-copyright">GREENEDU · TRANG HỌC TẬP XANH</span>
       </section>
@@ -2293,58 +2290,32 @@ function Corrections({
   const filteredRows = chapterId
     ? rows.filter((q) => q.chapterId === chapterId)
     : rows;
-  const study = (q: (typeof rows)[number]) => {
-    const chapter = classes
-      .flatMap((c) => c.chapters)
-      .find((c) => c.id === q.chapterId);
-    if (chapter)
-      return onStudy({ chapter, mode: "correction", questionId: q.id });
-    void api<Chapter>(`/chapters/${q.chapterId}`)
-      .then((archived) =>
-        onStudy({ chapter: archived, mode: "correction", questionId: q.id }),
-      )
-      .catch((e) => setError(errorMessage(e)));
-  };
-  const multiClass = new Set(rows.map((q) => q.className)).size > 1;
-  const chapterChips = classes.flatMap((classroom) =>
-    classroom.chapters
-      .filter(
-        (chapter) =>
-          chapter.id === chapterId ||
-          rows.some((q) => q.chapterId === chapter.id),
-      )
-      .map((chapter) => ({
-        id: chapter.id,
-        title: `${classroom.name} · ${chapter.title}`,
-        short: multiClass
-          ? `${classroom.name} · ${chapter.title.split(" · ")[0]}`
-          : chapter.title.split(" · ")[0],
-      })),
-  );
-  const shortChapter = (title: string) =>
-    title.split(" · ")[0].replace(/^Chươngs*/i, "C");
   return (
     <>
       <PageHeading title="Sổ tay sửa sai" />
-      <section className="mk-water" aria-label="Tiến độ sửa sai">
-        <CauCanSua size={64} />
-        <div className="mk-water-body">
-          <b>
-            {loading ? "…" : filteredRows.length} <small>câu cần sửa</small>
-          </b>
-          <small>Làm đúng lại để cây được tưới.</small>
-        </div>
-      </section>
-      {chapterChips.length > 0 && (
-        <ChapterChips
-          id="correction-filter"
-          label="Chương cần sửa"
-          allLabel="Tất cả"
-          chapters={chapterChips}
-          value={chapterId}
-          onChange={onChapterChange}
-        />
-      )}
+      <div className="correction-filter">
+        <label>
+          Chương cần sửa
+          <select
+            value={chapterId}
+            onChange={(e) => onChapterChange(e.target.value)}
+          >
+            <option value="">Tất cả chương</option>
+            {classes.map((classroom) => (
+              <optgroup
+                key={classroom.id}
+                label={`${classroom.name} · ${classroom.subject}`}
+              >
+                {classroom.chapters.map((chapter) => (
+                  <option key={chapter.id} value={chapter.id}>
+                    {chapter.title}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      </div>
       {error ? (
         <div className="error-banner" role="alert">
           {error}
@@ -2359,32 +2330,63 @@ function Corrections({
               ? "Chương này đã sạch lỗi sai"
               : "Sổ tay đang sạch những lỗi sai"
           }
-          text="Câu trả lời chưa đúng sẽ tự vào đây."
+          text="Khi bạn trả lời chưa đúng, câu hỏi sẽ tự động được lưu ở đây. Làm đúng trong sổ tay để đánh dấu đã khắc phục."
         />
       ) : (
-        <ul className="mk-misses">
-          {filteredRows.map((q) => (
-            <li className="mk-miss correction-card" key={q.id}>
-              <span className="mk-tag" title={`${q.className} · ${q.chapterTitle}`}>
-                {shortChapter(q.chapterTitle)}
-              </span>
-              <p title={q.text}>{q.text}</p>
-              <span className="mk-pill mk-pill--warn">
-                <CauCanSua size={16} /> Cần sửa
-              </span>
-              <span className="mk-acts">
+        <>
+          <div className="info-panel">
+            <BookOpen size={21} />
+            <p>
+              Bạn có <strong>{filteredRows.length} câu</strong> cần làm lại. Các
+              câu sẽ được đánh dấu đã khắc phục khi bạn trả lời đúng trong sổ
+              tay.
+            </p>
+          </div>
+          <div className="correction-list">
+            {filteredRows.map((q, i) => (
+              <div className="card correction-card" key={q.id}>
+                <span className="chapter-index">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div>
+                  <span className="eyebrow">
+                    {q.className} · {q.chapterTitle}
+                  </span>
+                  <h3>{q.text}</h3>
+                  <span className="pill amber">Cần ôn lại</span>
+                </div>
                 <button
-                  type="button"
-                  className="mk-btn mk-btn--primary"
-                  onClick={() => study(q)}
+                  className="button outline small"
+                  onClick={() => {
+                    const chapter = classes
+                      .flatMap((c) => c.chapters)
+                      .find((c) => c.id === q.chapterId);
+                    if (!chapter) {
+                      void api<Chapter>(`/chapters/${q.chapterId}`)
+                        .then((archived) =>
+                          onStudy({
+                            chapter: archived,
+                            mode: "correction",
+                            questionId: q.id,
+                          }),
+                        )
+                        .catch((e) => setError(errorMessage(e)));
+                    }
+                    if (chapter)
+                      onStudy({
+                        chapter,
+                        mode: "correction",
+                        questionId: q.id,
+                      });
+                  }}
                 >
-                  <LamLai size={20} />
                   Làm lại
+                  <ArrowRight size={16} />
                 </button>
-              </span>
-            </li>
-          ))}
-        </ul>
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </>
   );
@@ -2504,37 +2506,8 @@ function Roster({
   const filtered = rows
     .filter((s) => searchText(`${s.name} ${s.email}`).includes(query))
     .sort((a, b) => a.name.localeCompare(b.name, "vi", { numeric: true }));
-  const rosterTotal = rows.reduce((n, r) => n + r.total, 0);
-  const rosterCorrect = rows.reduce((n, r) => n + r.correct, 0);
   return (
     <>
-      {!loading && !error && (
-        <div className="mk-stats roster-stats" role="list" aria-label="Số liệu lớp">
-          <div className="mk-stat" role="listitem">
-            <HocSinh size={44} />
-            <b>{rows.length}</b>
-            <span>Học sinh</span>
-          </div>
-          <div className="mk-stat" role="listitem">
-            <ThanhVienHoatDong size={44} />
-            <b>{rows.filter((r) => r.seconds > 0).length}</b>
-            <span>Hoạt động</span>
-          </div>
-          <div className="mk-stat" role="listitem">
-            <TyLeDung size={44} />
-            <b>
-              {rosterTotal ? Math.round((rosterCorrect / rosterTotal) * 100) : "—"}
-              {rosterTotal ? <small>%</small> : null}
-            </b>
-            <span>Đúng</span>
-          </div>
-          <div className="mk-stat mk-stat--warn" role="listitem">
-            <CauCanSua size={44} />
-            <b>{rows.reduce((n, r) => n + r.openCorrections, 0)}</b>
-            <span>Cần sửa</span>
-          </div>
-        </div>
-      )}
       <SectionTitle
         title="Quản lý học sinh"
         action={

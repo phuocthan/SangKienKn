@@ -1,20 +1,16 @@
 # Tiến độ và lộ trình GreenEdu
 
-## Hiện hành: giao diện theo mock — 28/11/2026
+## Hoàn tác ba commit và xem trước riêng — 04/12/2026
 
-Khung mới (sidebar nhóm, thanh dưới 4 mục + Thêm, không còn tab con) và các màn Tổng quan HS, Sổ tay, Vườn lớp, Học sinh, Săn thưởng, Đăng nhập theo `artifacts/redesign-20261128/mocks/`. Chi tiết và kết quả test ở đầu `docs/session-handoff.md`.
+Đã hoàn tác bbce1ad, 1eca1ee và 77468f8 theo yêu cầu; giữ tài liệu sạch thay vì khôi phục dấu xung đột. Đề xuất giao diện riêng tại http://localhost:5180/de-xuat.html, dùng dữ liệu minh họa, chưa áp dụng vào app. Chi tiết ở đầu session-handoff.md.
 
-## Hiện hành: bố cục ít chữ — 28/11/2026
-
-`src/compact.css` + `ChapterChips`: sidebar/thanh dưới kem, nhãn ngắn, thẻ số liệu gọn, chip chương. Chi tiết đầu `docs/session-handoff.md`.
-
-## Hiện hành: bộ icon Vườn tri thức — 28/11/2026
-
-84 icon mới thay Phosphor qua alias trong `src/icons.tsx`; mock giao diện ít chữ ở `artifacts/redesign-20261128/mocks/` chưa lắp. Chi tiết đầu `docs/session-handoff.md`.
 
 ## Hiện hành: vị trí cấp lại mật khẩu học sinh — 28/11/2026
 
 Trong Quản lý lớp → Học sinh, nút **Cấp lại mật khẩu** nằm dưới thông tin từng học sinh thay vì ở cột cuối dễ bị khuất khi cuộn ngang. Giữ modal và quyền giáo viên; giao diện thẻ mobile vẫn dùng được. Build/typecheck và 8/8 E2E desktop/mobile đạt trên dữ liệu kiểm thử riêng; chi tiết ở đầu session-handoff. Push Git không xác nhận Railway đã triển khai.
+## Hiện hành: bộ icon Vườn tri thức — 28/11/2026
+
+84 icon mới thay Phosphor qua alias trong `src/icons.tsx`; mock giao diện ít chữ ở `artifacts/redesign-20261128/mocks/` chưa lắp. Chi tiết đầu `docs/session-handoff.md`.
 
 ## Hiện hành: khu vườn chung và điểm cộng theo chương — 25/11/2026
 

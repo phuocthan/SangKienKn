@@ -14,11 +14,13 @@ test("management owns the roster, preserves honors and confirms chapter deletion
   await expect(
     page.getByRole("region", { name: "Vinh danh Top 10" }),
   ).toBeVisible();
-  await navigateTo(page, { name: "Học sinh", exact: true });
-  await expect(page.locator(".roster-card")).toBeVisible();
   await navigateTo(page, { name: "Chương học", exact: true });
+  await expect(page.locator(".roster-card")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Quản lý chương", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Quản lý cấp độ", exact: true }),
   ).toBeVisible();
   const title = `Chương thử xóa ${info.project.name}`;
   const created = await page.request.post(

@@ -48,16 +48,7 @@ export function WorkspaceHeading({
 }) {
   const context = useContext(HeadingContext);
   const heading = <div className={className}>{children}</div>;
-  // Page titles live in the shell header on every size. Exam and practice
-  // headers carry timers and controls, so phones keep those in the content.
-  const pageTitle = className
-    .split(" ")
-    .some((name) =>
-      ["page-heading", "learning-page-heading", "group-page-heading"].includes(
-        name,
-      ),
-    );
-  return context?.target && (context.desktop || pageTitle)
+  return context?.desktop && context.target
     ? createPortal(heading, context.target)
     : heading;
 }

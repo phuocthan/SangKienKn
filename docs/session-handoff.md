@@ -1,41 +1,21 @@
 # Bàn giao session GreenEdu
 
-## Dựng lại giao diện theo mock — 28/11/2026
+## Hoàn tác ba commit giao diện và bản so sánh riêng — 04/12/2026
 
-Người dùng: "sao k giống những file mock?" rồi "làm hết luôn, k cần hỏi, chỉ commit 1 lần khi xong". Mock: `artifacts/redesign-20261128/mocks/`. Dữ liệu trên mọi màn là dữ liệu thật; không thêm số giả.
+Theo yêu cầu, hoàn tác bbce1ad, 1eca1ee và 77468f8; commit cuối chỉ dọn dấu xung đột nên giữ tài liệu sạch và nội dung hai phía, không đưa marker trở lại. Bản đề xuất mới nằm riêng tại design-preview/de-xuat.html (http://localhost:5180/de-xuat.html), dùng dữ liệu minh họa, không gọi API; giao diện local http://localhost:5173 dùng Railway. Các màn mẫu: tổng quan, luyện tập, vườn lớp và học sinh, responsive ngang/dọc. Không coi mock là app thật hoặc thay đổi nghiệp vụ. Kiểm tra mới: build app và build preview đạt; 24/24 E2E menu, portrait, redesign và cấp lại mật khẩu đạt trên database riêng; preview kiểm tra bốn màn ở 320x700, 390x844, 768x1024, 844x390, 1024x768, 1440x900, không tràn trang, không gọi API, chọn đáp án/lọc chương/tìm học sinh đạt. Không xác minh Railway deploy.
 
-- **Khung** (`src/shell.css`, `src/SidebarNavigation.tsx`): sidebar kem có nhóm (HS: Học/Lớp; GV: Lớp/Nội dung/Quản lý), mọi đích là mục menu trực tiếp — bỏ tab con (`activeTabs` = undefined). Badge sửa sai giữ tròn đỏ chữ trắng (yêu cầu cũ). Điện thoại: thanh dưới 4 mục + **Thêm** (mở các mục còn lại); header dính có icon trang + tiêu đề + 3 nút tài khoản, hàng dưới là ô chọn lớp. Tiêu đề trang luôn portal vào header (`WorkspaceHeading`). Nền ảnh trường bỏ, nền kem trơn.
-- **Tổng quan HS** (`src/StudentOverview.tsx`): thẻ cây (cấp, tiến độ, thời gian còn, tuần này, nút Học tiếp mở đúng chương mà thẻ Mục tiêu cũ chọn), 4 số liệu, **Hôm nay** (chương, sửa sai, săn thưởng) và **Trong lớp** (hạng Top 10, điểm cộng đã duyệt, cây ra hoa của lớp — lấy từ API honors/learning/leaderboard, "—" khi chưa tải được). Hành trình từng chương giữ bên dưới.
-- **Sổ tay sửa sai**: dải số câu cần sửa, chip chương (radiogroup "Chương cần sửa"), dòng câu dạng `mk-miss` với nút Làm lại.
-- **Khu vườn lớp**: hàng chip chương + 3 số liệu dạng viên; Top 10 cột trái, Kết Trái + Vườn chung cột phải.
-- **Học sinh (GV)**: 4 số liệu trên bảng; tiêu đề theo trang con (Học sinh/Chương học/Cài đặt chung); nút **Xóa lớp** chỉ ở Cài đặt chung.
-- **Săn thưởng, Luyện tập**: thẻ nền kem, bỏ mô tả dài đầu mục. **Đăng nhập**: dải 5 cấp cây thay hình minh họa, nền kem.
-- CSS: `src/mk.css` (thành phần chép từ mock), `src/shell.css` (nạp cuối).
-- Kết quả đợt này (server/DB kiểm thử riêng): build/typecheck đạt; backend 218/218; E2E toàn bộ 269/284 khi chạy chung. Trong 15 lỗi: `login-layout` và `workspace-density` (hàng học sinh cao 138px do nút Cấp lại mật khẩu ở dòng riêng) lỗi từ trước; `honors-privacy`, `learning` (vé săn thưởng), `online-exams`, `question-*`, `accounts`, `avatars`, `class-roster` chạy riêng đều đạt (dùng chung DB giữa desktop/mobile); lỗi tràn ở 900px của Tổng quan đã sửa và chạy lại đạt. Quét tràn ngang 320–1440px mọi trang: không còn.
-- Test: thêm `e2e/shell-layout.spec.ts`; xóa test của thiết kế đã bỏ (parent-tabs, garden-note, warm-journey, teacher-menu, các test menu phụ trong redesign/review-library/workspace-density, test bố cục portrait cũ); `e2e/navigation.ts` ánh xạ tên cũ sang mục mới và tự mở **Thêm** trên điện thoại.
-
-## Bố cục "ít chữ" — 28/11/2026
-
-Theo mock `artifacts/redesign-20261128/mocks/`, lớp `src/compact.css` (nạp cuối):
-- Sidebar desktop nền kem, mục đang chọn nền xanh; ẩn thẻ trích dẫn. Thanh dưới điện thoại nền kem, icon 26px trên nhãn một dòng. Nhãn ngắn qua `short` của `NavigationItem` (Vườn tôi, Vườn lớp, Lớp học, Câu hỏi, Quản lý); tên đầy đủ vẫn là aria-label.
-- Thẻ số liệu: icon + số lớn + nhãn; dòng mô tả `small` chỉ còn cho trình đọc màn hình. Điện thoại 2 cột.
-- Tab con trên điện thoại đổi từ đất nung sang xanh/kem.
-- `src/ChapterChips.tsx`: chọn chương bằng chip (radiogroup) ở Phạm vi xếp hạng và Điểm thưởng; trên 8 chương thì về select.
-- Test: build đạt; E2E liên quan (icon, roster, chương, portrait, điểm cộng, vườn) 26/28, 2 lỗi roster chỉ khi chạy chung DB, chạy riêng đạt. Full run trước đó: `warm-journey`, `chapter-management`, `login-layout`, `workspace-density` lỗi có sẵn (đã chạy lại trên 9d890f6, cũng lỗi).
-- Chưa làm: rút gọn chữ trong nội dung từng trang (thẻ Tiếp tục học, Mục tiêu tiếp theo, mô tả vinh danh), nút "i"/tooltip cho mô tả dài.
-
-## Bộ icon "Vườn tri thức" — 28/11/2026
-
-Người dùng muốn nhiều icon, ít chữ. Prompt thiết kế: `docs/redesign-brief-20261128.md`; sản phẩm (84 icon SVG, CSS, mock, bảng đối chiếu) do phiên thiết kế riêng làm ở `artifacts/redesign-20261128/`. Người dùng duyệt "lắp đi".
-
-- Đã lắp: `src/green-icons.tsx` (chép từ `react/GreenIcons.tsx`), `src/greenedu-icons.css` nạp sau `refresh.css`. `src/icons.tsx` chỉ còn alias tên cũ → icon mới theo cột "mặc định" của `mapping/icon-mapping.md`, nên mọi import cũ vẫn chạy. Điều hướng dùng icon riêng: Ngân hàng câu hỏi, Học sinh, Quản lý lớp, Khu vườn của lớp, Săn thưởng, Kiểm tra/Kiểm tra online.
-- Chưa làm: bố cục "ít chữ" theo mock (thanh dưới mobile, chip chương, thẻ số liệu gọn); chọn icon theo ngữ cảnh cho các tên nhiều nghĩa (Users, Clock3, CheckCircle2, Download, X…); bỏ gói `@phosphor-icons/react`.
 
 ## Nút cấp lại mật khẩu dễ thấy trên desktop — 28/11/2026
 
 Người dùng báo nút **Cấp lại mật khẩu** bị khuất ở một số màn hình desktop. Kiểm tra danh sách Quản lý lớp → Học sinh: nút nằm ở cột cuối của bảng cuộn ngang. Chuyển nút vào một dòng riêng ngay dưới thông tin đúng học sinh, bỏ cột Tài khoản; nút có nền/viền rõ, vùng bấm tối thiểu44px, focus bàn phím và tên trợ năng gắn với học sinh. Bố cục thẻ mobile tiếp tục dùng cùng nút, giữ luồng modal và điều kiện khóa của giáo viên chỉ xem; không đổi API/mật khẩu hoặc dữ liệu thật.
 
 Khởi điểm checkout27ae24c, fetch/pull fast-forward lên f93da17 trước sửa, giữ PDF chưa theo dõi. QA mới: build/typecheck đạt; 8/8 E2E desktop/mobile (41,8 giây) gồm bảng/thống kê, hiển thị nút ngay khi bảng ở mép trái tại320/390/768/1024/1100/1280/1440/1920px, không tràn trang, mở/đóng modal bằng bàn phím và trả focus, khóa với giáo viên chỉ xem. Đã xem ảnh desktop/mobile, test dùng database riêng; log `.local/roster-password-e2e-20261128.log`. Rà theo redesign-existing-projects và web-design-guidelines; không test ghi Railway. Theo quyết định hiện hành, commit/push Git khi xong, không chờ hoặc kiểm tra Railway deploy.
+## Bộ icon "Vườn tri thức" — 28/11/2026
+
+Người dùng muốn nhiều icon, ít chữ. Prompt thiết kế: `docs/redesign-brief-20261128.md`; sản phẩm (84 icon SVG, CSS, mock, bảng đối chiếu) do phiên thiết kế riêng làm ở `artifacts/redesign-20261128/`. Người dùng duyệt "lắp đi".
+
+- Đã lắp: `src/green-icons.tsx` (chép từ `react/GreenIcons.tsx`), `src/greenedu-icons.css` nạp sau `refresh.css`. `src/icons.tsx` chỉ còn alias tên cũ → icon mới theo cột "mặc định" của `mapping/icon-mapping.md`, nên mọi import cũ vẫn chạy. Điều hướng dùng icon riêng: Ngân hàng câu hỏi, Học sinh, Quản lý lớp, Khu vườn của lớp, Săn thưởng, Kiểm tra/Kiểm tra online.
+- Chưa làm: bố cục "ít chữ" theo mock (thanh dưới mobile, chip chương, thẻ số liệu gọn); chọn icon theo ngữ cảnh cho các tên nhiều nghĩa (Users, Clock3, CheckCircle2, Download, X…); bỏ gói `@phosphor-icons/react`.
 
 ## Khu vườn chung và Điểm cộng theo chương — 25/11/2026
 

@@ -14,8 +14,10 @@ test("empty goals do not promise progress and student home fits narrow screens",
     data: { email: "levels@greenedu.test", password: "LevelsTest123!" },
   });
   await page.goto("/");
-  const goal = page.getByRole("region", { name: "Cây của em" });
-  await expect(goal.getByRole("button", { name: "Học tiếp" })).toBeDisabled();
+  const goal = page.getByRole("region", { name: "Mục tiêu học tập kế tiếp" });
+  await expect(goal).toContainText("Chưa có bài luyện tập mở");
+  await expect(goal.getByRole("progressbar")).toHaveCount(0);
+  await expect(goal.getByRole("button")).toHaveCount(0);
   for (const width of [320, 768, 1440]) {
     await page.setViewportSize({ width, height: width === 1440 ? 1000 : 900 });
     expect(
@@ -44,20 +46,20 @@ test("student goal opens a ready chapter and correction counts survive grouped n
     await route.fulfill({ response, json: classrooms });
   });
   await page.goto("/");
-  const goal = page.getByRole("region", { name: "Cây của em" });
+  const goal = page.getByRole("region", { name: "Mục tiêu học tập kế tiếp" });
   await expect(goal).toContainText("Chương ôn II");
-  const notebook = page
-    .getByRole("navigation", { name: "Điều hướng chính" })
-    .getByRole("button", { name: "Sổ tay sửa sai", exact: true });
-  await expect(notebook.locator(".nav-count")).toHaveText("2");
-  await navigateTo(page, { name: "Sổ tay sửa sai", exact: true });
-  await expect(notebook).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".sidebar nav .nav-count")).toHaveText("2");
+  await navigateTo(page, { name: "Luyện tập", exact: true });
+  const tab = page.getByRole("tab", { name: "Sổ tay sửa sai", exact: true });
+  await expect(tab.locator(".workspace-tab-count")).toHaveText("2");
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
   await navigateTo(page, { name: "Khu vườn của tôi", exact: true });
   await page.screenshot({
     path: `.local/polish-${info.project.name}-student.png`,
     fullPage: true,
   });
-  await goal.getByRole("button", { name: "Học tiếp", exact: true }).click();
+  await goal.getByRole("button", { name: "Luyện tập", exact: true }).click();
   await expect(page.locator(".practice-layout")).toContainText("Chương ôn II");
   await expect(
     page.getByRole("button", { name: "Kết thúc phiên" }),

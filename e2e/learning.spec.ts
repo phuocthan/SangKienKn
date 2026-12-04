@@ -299,16 +299,10 @@ test("student reviews semester, resumes exact question and repairs without revea
   await page
     .getByRole("button", { name: "Mở sổ tay · Chương ôn I", exact: true })
     .click();
-  const filter = page.getByRole("radiogroup", { name: "Chương cần sửa" });
-  const pick = (id: string) => filter.locator(`[data-value="${id}"]`).click();
-  const expectValue = (id: string) =>
-    expect(filter.locator(`[data-value="${id}"]`)).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
-  await expectValue("learning-ch1");
+  const filter = page.getByLabel("Chương cần sửa");
+  await expect(filter).toHaveValue("learning-ch1");
   for (const chapterId of ["learning-ch1", "learning-ch2", ""]) {
-    await pick(chapterId);
+    await filter.selectOption(chapterId);
     const expected = corrections.filter(
       (q: { chapterId: string }) => !chapterId || q.chapterId === chapterId,
     );
@@ -325,10 +319,10 @@ test("student reviews semester, resumes exact question and repairs without revea
     fullPage: true,
   });
   // The sidebar still opens the full notebook rather than retaining a shortcut filter.
-  await pick("learning-ch2");
+  await filter.selectOption("learning-ch2");
   await navigateTo(page, { name: "Sổ tay sửa sai" });
-  await expectValue("");
-  await pick("learning-ch1");
+  await expect(filter).toHaveValue("");
+  await filter.selectOption("learning-ch1");
   await page.locator(".correction-card").first().getByRole("button").click();
   await page.locator(".choices .choice").nth(1).click();
   await page.getByRole("button", { name: "Kiểm tra đáp án" }).click();

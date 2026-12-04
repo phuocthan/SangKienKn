@@ -39,7 +39,7 @@ test("login aligns title and form, and forgotten-password help preserves fields 
     await page.evaluate(() => window.scrollTo(0, 0));
     const title = (await page.locator(".login-story h1").boundingBox())!;
     const caption = (await page
-      .locator(".login-story-content > .login-levels")
+      .locator(".login-story-content > .eyebrow")
       .boundingBox())!;
     const card = (await form.boundingBox())!;
     const formTitle = (await form

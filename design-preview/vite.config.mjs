@@ -11,7 +11,7 @@ export default defineConfig({
     outDir: "../.local/garden-preview-build",
     emptyOutDir: true,
     rollupOptions: {
-      input: { studio: `${root}index.html`, canvas: `${root}canvas.html` },
+      input: { studio: `${root}index.html`, canvas: `${root}canvas.html`, proposal: `${root}de-xuat.html` },
     },
   },
 });

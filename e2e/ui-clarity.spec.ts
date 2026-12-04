@@ -101,7 +101,11 @@ test("teacher imports both formats from one action and reaches paired classroom 
   });
   await expect(dialog).toContainText("Câu nhập xem trước");
   await page.keyboard.press("Escape");
-  await navigateTo(page, { name: "Cài đặt chung", exact: true });
+  await navigateTo(page, { name: "Quản lý lớp", exact: true });
+  await page
+    .getByRole("tablist", { name: "Quản lý lớp", exact: true })
+    .getByRole("tab", { name: "Cài đặt chung" })
+    .click();
   await expect(page.locator("#class-general")).toBeVisible();
   await expect(
     page.getByRole("group", { name: "Rời tab · lần", exact: true }),
@@ -119,7 +123,10 @@ test("teacher imports both formats from one action and reaches paired classroom 
   await expect(
     page.getByRole("button", { name: "Lưu thay đổi", exact: true }),
   ).toBeDisabled();
-  await navigateTo(page, { name: "Học sinh", exact: true });
+  await page
+    .getByRole("tablist", { name: "Quản lý lớp", exact: true })
+    .getByRole("tab", { name: "Học sinh", exact: true })
+    .click();
   await expect(page.locator("#class-students")).toBeVisible();
   expect(
     await page.evaluate(

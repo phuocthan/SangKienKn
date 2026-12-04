@@ -1,20 +1,16 @@
 # Thiết kế giao diện GreenEdu
 
-## Giao diện theo mock — 28/11/2026 (hiện hành)
+## Đề xuất giao diện xem riêng — 04/12/2026
 
-Thay các quyết định menu phụ/tab con, sidebar xanh đậm, avatar + tên trong header và nền ảnh trường. Khung và thành phần theo `artifacts/redesign-20261128/mocks/`: sidebar kem có nhóm, mục chọn nền `#216b4a`; điện thoại thanh dưới 4 mục + Thêm, header dính có icon trang, tiêu đề, nút tài khoản và ô chọn lớp. Thẻ số liệu `mk-stat`, ô `mk-tile`, huy hiệu `mk-badges`, chip chương. Badge sửa sai vẫn tròn đỏ chữ trắng.
+Ba commit bbce1ad, 1eca1ee và 77468f8 được hoàn tác theo yêu cầu; phần dọn dấu xung đột vẫn được giữ. Mẫu thiết kế mới tại design-preview/de-xuat.html chỉ để so sánh trên màn hình ngang/dọc, dùng dữ liệu minh họa; chưa thay giao diện app hiện hành.
 
-## Bố cục ít chữ — 28/11/2026
-
-Sidebar và thanh dưới nền kem `#fffefa`, mục chọn nền `#216b4a` chữ kem; nhãn điều hướng 1–2 từ. Thẻ số liệu: icon 52px (mobile 42px) + số + nhãn, không dòng mô tả. Chọn chương bằng chip tròn 44px, cuộn ngang trên điện thoại. Tab con điện thoại xanh/kem như desktop. Thay quyết định sidebar xanh đậm và tab đất nung trước đây.
-
-## Bộ icon Vườn tri thức — 28/11/2026
-
-Icon toàn app là bộ "Vườn tri thức" (nét bo tròn, mảng kem-xanh qua `--gi-fill`), thay Phosphor duotone; icon trang trí `aria-hidden`, icon mang nghĩa truyền `label`. Hướng bố cục ít chữ tiếp theo theo `artifacts/redesign-20261128/mocks/`.
 
 ## Nút cấp lại mật khẩu học sinh — 28/11/2026
 
 Quản lý lớp → Học sinh đặt **Cấp lại mật khẩu** dưới tên, email và cấp cây của từng học sinh, có viền/nền nhẹ và vùng bấm tối thiểu44px. Trên desktop nút hiện trong vùng đầu bảng dù các cột thống kê phải cuộn; mobile giữ bố cục thẻ. Tên trợ năng kèm tên học sinh, focus rõ, quyền chỉ xem vẫn khóa nút; giữ popup và chức năng hiện có.
+## Bộ icon Vườn tri thức — 28/11/2026
+
+Icon toàn app là bộ "Vườn tri thức" (nét bo tròn, mảng kem-xanh qua `--gi-fill`), thay Phosphor duotone; icon trang trí `aria-hidden`, icon mang nghĩa truyền `label`. Hướng bố cục ít chữ tiếp theo theo `artifacts/redesign-20261128/mocks/`.
 
 ## Phạm vi chương cho Khu vườn chung và Điểm cộng — 25/11/2026
 

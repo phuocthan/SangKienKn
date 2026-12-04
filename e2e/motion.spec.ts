@@ -70,7 +70,7 @@ test("reduced motion removes transforms and mobile navigation never moves betwee
   await expect(dialog).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   const positions = () =>
-    page.locator(".sidebar .nav-item:visible > svg").evaluateAll((nodes) =>
+    page.locator(".sidebar .nav-item > svg").evaluateAll((nodes) =>
       nodes.map((n) => {
         const { x, y, width, height } = n.getBoundingClientRect();
         return { x, y, width, height };
@@ -78,10 +78,7 @@ test("reduced motion removes transforms and mobile navigation never moves betwee
     );
   const initial = await positions();
   const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
-  // Bottom-bar destinations only; "Thêm" opens a sheet by design.
-  for (const button of await nav
-    .locator("button.nav-item:visible:not(.nav-more)")
-    .all()) {
+  for (const button of await nav.getByRole("button").all()) {
     await button.click();
     expect(await positions()).toEqual(initial);
   }
