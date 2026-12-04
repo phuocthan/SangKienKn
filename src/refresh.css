@@ -295,3 +295,51 @@
     min-height: 44px;
   }
 }
+
+/* Keep the familiar layout while giving useful content more room. */
+.app-shell :is(.teacher-home, .student-home) .stats-grid {
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.app-shell :is(.teacher-home, .student-home) .stat-card.card {
+  min-height: 0;
+  padding: 15px 16px;
+  border-radius: 16px;
+}
+.app-shell :is(.teacher-home, .student-home) .stat-card > strong {
+  margin-top: 2px;
+}
+.app-shell :is(.teacher-home, .student-home) .stat-card > small {
+  margin-top: 3px;
+}
+.app-shell .student-home .student-welcome-hero .hero-copy {
+  padding: 0;
+}
+.app-shell .home-tasks {
+  padding-block: 13px;
+}
+
+@media (max-width: 700px) {
+  .app-shell :is(.teacher-home, .student-home) .stats-grid {
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  .app-shell :is(.teacher-home, .student-home) .stat-card.card {
+    padding: 12px;
+  }
+  .app-shell .student-home .student-welcome-hero {
+    gap: 8px;
+    padding: 16px;
+  }
+  .app-shell .student-home .student-welcome-hero .hero-illustration {
+    width: min(100%, 150px);
+  }
+  .app-shell .teacher-home .quick-actions > button.card {
+    min-height: 64px;
+    padding: 12px 14px;
+  }
+  .app-shell .student-roster tbody tr {
+    gap: 8px 12px;
+    padding: 12px;
+  }
+}

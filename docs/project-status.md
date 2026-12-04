@@ -1,5 +1,10 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Giao diện quen thuộc, gọn hơn — 04/12/2026
+
+Tinh chỉnh CSS app hiện tại theo yêu cầu: thẻ thống kê, hình minh họa, khối việc cần làm và khoảng cách mobile gọn hơn, giữ menu/luồng/màu hiện có. Build và 28/28 E2E liên quan đạt; chi tiết ở đầu session-handoff.md. Không tạo preview mới, không thay backend hay dữ liệu.
+
+
 ## Bản thiết kế xem bằng tài khoản thật — 04/12/2026
 
 Bản de-xuat.html tại localhost:5180 hỗ trợ đăng nhập tài khoản GreenEdu và đọc dữ liệu Railway theo quyền. Nội dung xem trước chỉ đọc; thao tác luyện tập/quản lý mở app chính. Kiểm thử bằng API/server giả, xem chi tiết ở đầu session-handoff.md.

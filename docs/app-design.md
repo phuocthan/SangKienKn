@@ -1,5 +1,10 @@
 # Thiết kế giao diện GreenEdu
 
+## Tinh chỉnh nhẹ giao diện hiện hành — 04/12/2026
+
+Giữ các vị trí, tên menu, chức năng và chủ đề xanh–kem quen thuộc. Thu gọn khung thống kê, khoảng đệm của Tiếp tục học/Việc cần làm, kích thước hình minh họa trên điện thoại, thẻ thao tác nhanh giáo viên và nhịp danh sách học sinh; không giảm vùng chạm các nút. Thực hiện trực tiếp app, không tạo nhánh hay bản preview mới.
+
+
 ## Bản đề xuất với dữ liệu thật — 04/12/2026
 
 Bản riêng de-xuat.html tại cổng 5180 đọc dữ liệu theo tài khoản và lớp, có giao diện đăng nhập, chọn lớp; các tác vụ thay đổi dữ liệu dẫn về app chính. Khung tổng quan/luyện tập/vườn lớp và danh sách học sinh phục vụ đánh giá thiết kế trên hai hướng màn hình, không phải thay giao diện chính.

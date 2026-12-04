@@ -1,5 +1,10 @@
 # Bàn giao session GreenEdu
 
+## Tinh chỉnh gọn giao diện đang dùng — 04/12/2026
+
+Người dùng yêu cầu giữ giao diện và cách sử dụng quen thuộc của vợ, chỉ làm đẹp và bớt lãng phí không gian, sửa trực tiếp app, không tạo preview mới. `src/refresh.css` giảm chiều cao/khoảng cách thẻ thống kê trang chủ, khoảng đệm khối việc cần làm, phần đệm lồng và kích thước hình cây tại Tiếp tục học; thu gọn nút thao tác nhanh giáo viên và khoảng cách thẻ học sinh trên mobile. Giữ menu, thứ tự nội dung, chữ, nút, ngưỡng vùng chạm, màu xanh–kem, API và quyền. QA mới: build/typecheck đạt; 28/28 E2E điều hướng portrait, menu giáo viên, cấp lại mật khẩu và UI clarity desktop/mobile đạt trên database riêng. Rà 6 viewport 320x700, 390x844, 768x1024, 844x390, 1024x768, 1440x900 ở 3 trang mỗi vai trò không tràn ngang; đã xem ảnh trước/sau trên dữ liệu giả. Không thử ghi Railway. Local 5173 cập nhật qua HMR; push Git không chứng minh Railway đã deploy.
+
+
 ## Tài khoản thật trong bản đề xuất — 04/12/2026
 
 Bản http://localhost:5180/de-xuat.html dùng tài khoản/phiên GreenEdu và API Railway qua proxy loopback tương tự 5173. Sau đăng nhập, học sinh/giáo viên xem lớp, chương, khu vườn, vinh danh học sinh hoặc danh sách học sinh theo quyền server; không dùng tên/số liệu mẫu. Bản này chỉ đọc nội dung, đăng nhập là POST duy nhất; nút luyện tập, sửa sai và quản lý chuyển về ứng dụng chính, nơi thao tác có thể ghi dữ liệu thật. Admin và tài khoản cần đổi mật khẩu được dẫn về app chính. Phiên cookie có thể được chia sẻ trên localhost giữa hai cổng. Các trang preview cũ vẫn độc lập. Test mới: build preview đạt; kiểm tra luồng login, vai trò, lớp, hiển thị và tìm kiếm trên API mô phỏng ở 1440x900, 390x844, 844x390; proxy kiểm tra origin, cookie và từ chối cross-site với server giả, không dùng tài khoản hoặc ghi dữ liệu production. Không suy Railway deploy từ push.
