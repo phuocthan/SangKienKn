@@ -1,5 +1,10 @@
 # Thiết kế giao diện GreenEdu
 
+## Bản đề xuất với dữ liệu thật — 04/12/2026
+
+Bản riêng de-xuat.html tại cổng 5180 đọc dữ liệu theo tài khoản và lớp, có giao diện đăng nhập, chọn lớp; các tác vụ thay đổi dữ liệu dẫn về app chính. Khung tổng quan/luyện tập/vườn lớp và danh sách học sinh phục vụ đánh giá thiết kế trên hai hướng màn hình, không phải thay giao diện chính.
+
+
 ## Đề xuất giao diện xem riêng — 04/12/2026
 
 Ba commit bbce1ad, 1eca1ee và 77468f8 được hoàn tác theo yêu cầu; phần dọn dấu xung đột vẫn được giữ. Mẫu thiết kế mới tại design-preview/de-xuat.html chỉ để so sánh trên màn hình ngang/dọc, dùng dữ liệu minh họa; chưa thay giao diện app hiện hành.

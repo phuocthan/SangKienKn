@@ -1,5 +1,10 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Bản thiết kế xem bằng tài khoản thật — 04/12/2026
+
+Bản de-xuat.html tại localhost:5180 hỗ trợ đăng nhập tài khoản GreenEdu và đọc dữ liệu Railway theo quyền. Nội dung xem trước chỉ đọc; thao tác luyện tập/quản lý mở app chính. Kiểm thử bằng API/server giả, xem chi tiết ở đầu session-handoff.md.
+
+
 ## Hoàn tác ba commit và xem trước riêng — 04/12/2026
 
 Đã hoàn tác bbce1ad, 1eca1ee và 77468f8 theo yêu cầu; giữ tài liệu sạch thay vì khôi phục dấu xung đột. Đề xuất giao diện riêng tại http://localhost:5180/de-xuat.html, dùng dữ liệu minh họa, chưa áp dụng vào app. Chi tiết ở đầu session-handoff.md.

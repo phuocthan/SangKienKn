@@ -1,5 +1,10 @@
 # Bàn giao session GreenEdu
 
+## Tài khoản thật trong bản đề xuất — 04/12/2026
+
+Bản http://localhost:5180/de-xuat.html dùng tài khoản/phiên GreenEdu và API Railway qua proxy loopback tương tự 5173. Sau đăng nhập, học sinh/giáo viên xem lớp, chương, khu vườn, vinh danh học sinh hoặc danh sách học sinh theo quyền server; không dùng tên/số liệu mẫu. Bản này chỉ đọc nội dung, đăng nhập là POST duy nhất; nút luyện tập, sửa sai và quản lý chuyển về ứng dụng chính, nơi thao tác có thể ghi dữ liệu thật. Admin và tài khoản cần đổi mật khẩu được dẫn về app chính. Phiên cookie có thể được chia sẻ trên localhost giữa hai cổng. Các trang preview cũ vẫn độc lập. Test mới: build preview đạt; kiểm tra luồng login, vai trò, lớp, hiển thị và tìm kiếm trên API mô phỏng ở 1440x900, 390x844, 844x390; proxy kiểm tra origin, cookie và từ chối cross-site với server giả, không dùng tài khoản hoặc ghi dữ liệu production. Không suy Railway deploy từ push.
+
+
 ## Hoàn tác ba commit giao diện và bản so sánh riêng — 04/12/2026
 
 Theo yêu cầu, hoàn tác bbce1ad, 1eca1ee và 77468f8; commit cuối chỉ dọn dấu xung đột nên giữ tài liệu sạch và nội dung hai phía, không đưa marker trở lại. Bản đề xuất mới nằm riêng tại design-preview/de-xuat.html (http://localhost:5180/de-xuat.html), dùng dữ liệu minh họa, không gọi API; giao diện local http://localhost:5173 dùng Railway. Các màn mẫu: tổng quan, luyện tập, vườn lớp và học sinh, responsive ngang/dọc. Không coi mock là app thật hoặc thay đổi nghiệp vụ. Kiểm tra mới: build app và build preview đạt; 24/24 E2E menu, portrait, redesign và cấp lại mật khẩu đạt trên database riêng; preview kiểm tra bốn màn ở 320x700, 390x844, 768x1024, 844x390, 1024x768, 1440x900, không tràn trang, không gọi API, chọn đáp án/lọc chương/tìm học sinh đạt. Không xác minh Railway deploy.

@@ -1,6 +1,6 @@
 # Preview GreenEdu · Khu vườn ấm áp
 
-Bản thiết kế tương tác để duyệt **trước khi cập nhật app**. Nguồn riêng trong `design-preview/`, không import `src/App.tsx`, không gọi API, không đăng nhập hoặc kết nối SQLite/Railway. Tên, số liệu, câu hỏi, lớp và biểu mẫu là dữ liệu minh họa. Thẻ mục tiêu ngày là ý tưởng trình bày, chưa bổ sung nghiệp vụ vào app.
+Trang `/de-xuat.html` là bản mới có đăng nhập tài khoản thật và đọc dữ liệu Railway qua proxy localhost; các trang studio/canvas cũ dưới đây vẫn dùng dữ liệu minh họa. Thao tác luyện tập/quản lý của trang mới mở ứng dụng chính và có thể ghi dữ liệu thật. Bản thiết kế tương tác để duyệt **trước khi cập nhật app**. Nguồn riêng trong `design-preview/`, không import `src/App.tsx`, không gọi API, không đăng nhập hoặc kết nối SQLite/Railway. Tên, số liệu, câu hỏi, lớp và biểu mẫu là dữ liệu minh họa. Thẻ mục tiêu ngày là ý tưởng trình bày, chưa bổ sung nghiệp vụ vào app.
 
 ## Chạy và quản lý
 
