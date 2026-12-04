@@ -1,5 +1,10 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Nút thao tác dễ nhận biết — 04/12/2026
+
+Nút outline và Xem sổ tay ở bảng học sinh dùng nền xanh dương/chữ trắng; giữ nút nguy hiểm và nút bị khóa riêng. Chi tiết kiểm tra ở session-handoff.md.
+
+
 ## Icon nét đơn và nội dung gọn — 04/12/2026
 
 App giữ luồng quen thuộc, thay icon điều hướng/thao tác sang Phosphor nét đơn; trang chủ học sinh gọn hơn trên mobile, rút ngắn giải thích sửa sai. Chi tiết tại session-handoff.md.

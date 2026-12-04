@@ -1,5 +1,10 @@
 # Bàn giao session GreenEdu
 
+## Làm rõ nút thao tác — 04/12/2026
+
+Theo góp ý, nút viền nhạt trong app và nút Xem sổ tay của bảng học sinh dùng nền xanh dương đậm, chữ trắng; giữ nút nguy hiểm và trạng thái vô hiệu riêng. Không đổi luồng hoặc dữ liệu. Build/typecheck đạt; 14/14 E2E UI/roster-password trước thay đổi cuối tại bảng, sau thay đổi cuối build và 4/4 E2E class-roster desktop/mobile đạt trên DB riêng. Không test ghi Railway; push không xác nhận deploy.
+
+
 ## Bộ icon nét gọn và nội dung súc tích — 04/12/2026
 
 Theo yêu cầu tiếp theo, giữ menu và chức năng quen thuộc; đổi icon điều hướng và thao tác dùng qua src/icons.tsx sang Phosphor nét đơn regular, giữ nhãn trợ năng và hình cây cấp độ. Thẻ thống kê học sinh trên mobile xếp hai cột, thẻ sửa sai giữ toàn bộ chức năng nhưng rút ngắn lời giải thích; không đổi điểm, quyền hoặc API. Đã build/typecheck; 12/12 E2E icon, danh sách lớp và cấp lại mật khẩu desktop/mobile đạt trên database riêng. Ảnh so sánh dữ liệu giả tại localhost:5182 được cập nhật. Không test ghi Railway; push không chứng minh deploy.

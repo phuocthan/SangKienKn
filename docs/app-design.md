@@ -1,5 +1,10 @@
 # Thiết kế giao diện GreenEdu
 
+## Nút dễ nhận biết — 04/12/2026
+
+Nút outline trong app và nút Xem sổ tay trong danh sách học sinh dùng nền xanh dương đậm/chữ trắng, có hover rõ; giữ trạng thái disabled và nguy hiểm riêng. Các chức năng và vị trí giữ nguyên.
+
+
 ## Icon nét đơn và trang chủ gọn — 04/12/2026
 
 Thay icon ứng dụng qua src/icons.tsx bằng Phosphor regular nét đơn đồng nhất; giữ hình cây cấp độ, nhãn, vị trí và chức năng. Hai thống kê học sinh xếp cạnh nhau trên mobile; mô tả sửa sai ngắn hơn và vẫn có nút sổ tay. Quyết định này thay bộ icon Vườn tri thức cho các icon qua src/icons.tsx.

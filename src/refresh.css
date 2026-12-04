@@ -297,6 +297,31 @@
 }
 
 /* Keep the familiar layout while giving useful content more room. */
+.app-shell .button.outline:not(:disabled) {
+  background: #386c94;
+  border-color: #386c94;
+  color: #fff;
+  box-shadow: 0 2px 5px #183f5529;
+}
+.app-shell .button.outline:not(:disabled):hover {
+  background: #285878;
+  border-color: #285878;
+}
+.app-shell .button.outline:not(:disabled):active {
+  background: #204b68;
+}
+.app-shell .student-roster .roster-corrections-cell .text-button:not(:disabled) {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #386c94;
+  border-radius: 8px;
+  background: #386c94;
+  color: #fff;
+}
+.app-shell .student-roster .roster-corrections-cell .text-button:not(:disabled):hover {
+  border-color: #285878;
+  background: #285878;
+}
 .app-shell :is(.teacher-home, .student-home) .stats-grid {
   gap: 12px;
   margin-bottom: 22px;
