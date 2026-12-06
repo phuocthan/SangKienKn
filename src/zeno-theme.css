@@ -1,0 +1,465 @@
+/* 06/12/2026 — ZenoGreen visual layer: colours, shapes and type only.
+   Loaded last. Keeps layout, menu names, features, the 5-level tree art,
+   gold/silver/bronze honors and the garden illustration untouched. */
+:root {
+  --zg-bg: #f9fcf9;
+  --zg-surface: #fff;
+  --zg-surface-soft: #f3f9f5;
+  --zg-mint: #e6f3ea;
+  --zg-mint-strong: #d3eadb;
+  --zg-ink: #152b22;
+  --zg-forest: #124938;
+  --zg-forest-hover: #0d3a2c;
+  --zg-green: #1b7a52;
+  --zg-muted: #4d6157;
+  --zg-border: #e1ede6;
+  --zg-border-strong: #c9ded1;
+  --zg-accent: #b4560f;
+  --zg-accent-soft: #fff1e2;
+  --zg-accent-border: #f3cfa6;
+  --zg-shadow: 0 10px 28px rgba(18, 73, 56, 0.06);
+  --zg-shadow-sm: 0 2px 6px rgba(18, 73, 56, 0.08);
+  --zg-ring: 0 0 0 3px rgba(27, 122, 82, 0.22);
+  --zg-radius-card: 18px;
+  --zg-radius-button: 12px;
+  --zg-font: "Plus Jakarta Sans", "Be Vietnam Pro", "Segoe UI", system-ui,
+    sans-serif;
+
+  /* Old tokens follow the new palette. */
+  --green: var(--zg-green);
+  --deep: var(--zg-forest);
+  --muted: var(--zg-muted);
+  --border: var(--zg-border);
+  --soft: var(--zg-surface-soft);
+  --radius: var(--zg-radius-card);
+  --gi-fill: var(--zg-mint);
+  --forest-leaf: var(--zg-surface);
+  --forest-leaf-border: var(--zg-border);
+
+  font-family: var(--zg-font);
+  color: var(--zg-ink);
+  background: var(--zg-bg);
+}
+
+:is(.app-shell, .login-page),
+:is(.app-shell, .login-page) :is(button, input, select, textarea) {
+  font-family: var(--zg-font);
+}
+
+/* ---------- Canvas ---------- */
+.app-shell {
+  background:
+    radial-gradient(ellipse 90% 420px at 50% -120px, #e3f3e8 0, transparent 70%),
+    var(--zg-bg);
+  color: var(--zg-ink);
+}
+.app-shell::before {
+  opacity: 0;
+}
+.app-shell :is(h1, h2, h3) {
+  color: var(--zg-ink);
+}
+.app-shell .eyebrow,
+.app-shell :is(.page-heading, .learning-heading) > div > .eyebrow {
+  color: var(--zg-green);
+}
+
+/* ---------- Desktop sidebar ---------- */
+@media (min-width: 701px) {
+  .app-shell .sidebar {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(14px);
+    border-right: 1px solid var(--zg-border);
+    color: var(--zg-ink);
+    box-shadow: none;
+  }
+  .app-shell .sidebar .logo {
+    color: var(--zg-forest);
+  }
+  .app-shell .sidebar .logo small,
+  .app-shell .sidebar .sidebar-version {
+    color: var(--zg-muted);
+  }
+  .app-shell .sidebar .workspace-label {
+    color: var(--zg-muted);
+  }
+  .app-shell .sidebar .nav-item {
+    color: #34493f;
+    font-weight: 600;
+    border: 1px solid transparent;
+    border-radius: var(--zg-radius-button);
+  }
+  .app-shell .sidebar .nav-item:hover:not(.active) {
+    background: var(--zg-surface-soft);
+    color: var(--zg-forest);
+  }
+  .app-shell .sidebar .nav-item.active {
+    background: var(--zg-mint);
+    color: var(--zg-forest);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px var(--zg-mint-strong);
+  }
+  .app-shell .sidebar .nav-item:focus-visible {
+    outline: none;
+    box-shadow: var(--zg-ring);
+  }
+  .app-shell .sidebar .sidebar-note {
+    border: 1px solid var(--zg-border);
+    background: var(--zg-surface-soft);
+  }
+  .app-shell .sidebar .sidebar-note strong {
+    color: var(--zg-forest);
+  }
+  .app-shell .sidebar .sidebar-note p {
+    color: var(--zg-muted);
+  }
+}
+
+/* ---------- Topbar ---------- */
+.app-shell .topbar {
+  background: rgba(249, 252, 249, 0.9);
+  backdrop-filter: blur(12px);
+  border-bottom-color: var(--zg-border);
+}
+.app-shell .topbar .class-switch,
+.app-shell .topbar .profile {
+  border: 1px solid var(--zg-border);
+  border-radius: 999px;
+  background: var(--zg-surface);
+  box-shadow: var(--zg-shadow-sm);
+  color: var(--zg-ink);
+}
+.app-shell .topbar .class-switch select {
+  background: transparent;
+  border-color: transparent;
+  color: var(--zg-ink);
+}
+.app-shell .topbar .profile small {
+  color: var(--zg-muted);
+}
+.app-shell .topbar .avatar {
+  background: var(--zg-mint);
+  color: var(--zg-forest);
+}
+
+/* ---------- Cards ---------- */
+.app-shell .main-content .card,
+.app-shell .main-content .stat-card.card,
+.app-shell .main-content .stat-card.card:nth-child(n),
+.app-shell .main-content .ranking-scope.card,
+.app-shell .main-content .home-tasks,
+.app-shell .main-content .quick-actions > button.card,
+.app-shell .main-content .quick-actions > button.card:nth-child(n),
+.app-shell .main-content .chapter-card.card,
+.app-shell .main-content .workspace-stat.card,
+.app-shell .main-content .group-roster.card,
+.app-shell .main-content .progress-table,
+.app-shell .main-content .roster-card,
+.app-shell .main-content .learning-workspace .learning-section {
+  background: var(--zg-surface);
+  border-color: var(--zg-border);
+  border-radius: var(--zg-radius-card);
+  box-shadow: var(--zg-shadow);
+}
+.app-shell
+  .main-content
+  .chapter-card.card[data-progress-state="untouched"] {
+  background: var(--zg-surface);
+  border-color: var(--zg-border);
+}
+.app-shell .main-content .chapter-list .chapter-row,
+.app-shell .main-content .learning-list > .learning-row,
+.app-shell .main-content .student-learning .learning-chapter,
+.app-shell .main-content .student-learning .learning-chapter:nth-child(2n),
+.app-shell .main-content .learning-chapter-settings,
+.app-shell .main-content .existing-chapters {
+  background: var(--zg-surface-soft);
+  border-color: var(--zg-border);
+}
+.app-shell .learning-page-heading {
+  border-color: var(--zg-border);
+  background: linear-gradient(135deg, #fff, #f1f9f4 55%, #e6f4eb);
+}
+.app-shell .learning-page-heading h1 {
+  color: var(--zg-ink);
+}
+@media (hover: hover) and (pointer: fine) {
+  .app-shell
+    .main-content
+    :is(
+      .quick-actions > .card,
+      .class-card,
+      .chapter-card,
+      .group-activity-card
+    ):hover {
+    border-color: var(--zg-border-strong);
+    box-shadow: 0 14px 32px rgba(18, 73, 56, 0.1);
+  }
+}
+.app-shell .main-content .card:is(
+    .class-card.selected,
+    .feedback-item.selected,
+    .bank-question-selected
+  ) {
+  border-color: var(--zg-green);
+  box-shadow:
+    inset 3px 0 var(--zg-green),
+    var(--zg-shadow);
+}
+
+/* Hero "Tiếp tục học" */
+.app-shell .main-content .student-welcome-hero {
+  background: linear-gradient(135deg, #fff, #f1f9f4 55%, #e6f4eb);
+  border: 1px solid var(--zg-border);
+  border-radius: 22px;
+  box-shadow: var(--zg-shadow);
+}
+
+.app-shell .student-home .stat-correction-details {
+  background: var(--zg-surface-soft);
+}
+.app-shell .student-home .stat-correction-details > strong,
+.app-shell .student-home .stat-correction-details .text-button {
+  color: var(--zg-forest);
+}
+
+/* Stat icons */
+.app-shell .stat-icon,
+.app-shell .stat-icon.green,
+.app-shell .stat-icon.blue {
+  background: var(--zg-mint);
+  color: var(--zg-forest);
+}
+.app-shell .stat-icon.amber,
+.app-shell .stat-icon.rose {
+  background: var(--zg-accent-soft);
+  color: var(--zg-accent);
+}
+.app-shell .stat-label,
+.app-shell .stat-card > small {
+  color: var(--zg-muted);
+}
+
+/* ---------- Buttons ---------- */
+:is(.app-shell, .login-page) .button {
+  border-radius: var(--zg-radius-button);
+}
+:is(.app-shell, .login-page) .button.primary:not(:disabled) {
+  background: var(--zg-forest);
+  border-color: var(--zg-forest);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(18, 73, 56, 0.16);
+}
+:is(.app-shell, .login-page) .button.primary:not(:disabled):hover {
+  background: var(--zg-forest-hover);
+  border-color: var(--zg-forest-hover);
+}
+.app-shell .button.outline:not(:disabled),
+.app-shell .button.secondary:not(:disabled),
+.app-shell .student-roster .roster-corrections-cell .text-button:not(:disabled),
+.app-shell .student-roster .roster-reset-password:not(:disabled) {
+  background: var(--zg-surface);
+  border: 1.5px solid var(--zg-forest);
+  border-radius: var(--zg-radius-button);
+  color: var(--zg-forest);
+  font-weight: 600;
+  box-shadow: none;
+}
+.app-shell .button.outline:not(:disabled):hover,
+.app-shell .button.secondary:not(:disabled):hover,
+.app-shell
+  .student-roster
+  .roster-corrections-cell
+  .text-button:not(:disabled):hover,
+.app-shell .student-roster .roster-reset-password:not(:disabled):hover {
+  background: var(--zg-mint);
+  border-color: var(--zg-forest);
+  color: var(--zg-forest);
+}
+.app-shell .button.outline:not(:disabled):active,
+.app-shell .button.secondary:not(:disabled):active {
+  background: var(--zg-mint-strong);
+}
+:is(.app-shell, .login-page)
+  :is(.button, .text-button, .icon-button):focus-visible {
+  outline: none;
+  box-shadow: var(--zg-ring);
+}
+.app-shell .text-button {
+  color: var(--zg-green);
+}
+
+/* ---------- Pills & labels ---------- */
+.app-shell .pill {
+  background: var(--zg-mint);
+  color: var(--zg-forest);
+  border-color: var(--zg-mint-strong);
+  border-radius: 999px;
+}
+.app-shell .pill.amber {
+  background: var(--zg-accent-soft);
+  color: #8a3f08;
+  border-color: var(--zg-accent-border);
+}
+.app-shell :is(.chapter-body, .chapter-level-card, .hunt-chapter) > h3 {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--zg-mint);
+  color: var(--zg-forest);
+}
+.app-shell .chapter-level-next {
+  border-radius: 999px;
+  background: var(--zg-accent-soft);
+  color: #8a3f08;
+  opacity: 1;
+}
+
+/* ---------- Section tabs (filter style) ---------- */
+.app-shell .workspace-tabs {
+  background: var(--zg-surface-soft);
+  border: 1px solid var(--zg-border);
+  border-radius: 14px;
+}
+.app-shell .workspace-tabs > button {
+  color: var(--zg-muted);
+  border-radius: 10px;
+}
+.app-shell .workspace-tabs > button:hover:not([aria-selected="true"]) {
+  background: #fff;
+  color: var(--zg-forest);
+}
+.app-shell .workspace-tabs > button[aria-selected="true"] {
+  background: var(--zg-surface);
+  border-color: var(--zg-border);
+  color: var(--zg-forest);
+  font-weight: 700;
+  box-shadow: var(--zg-shadow-sm);
+}
+.app-shell .workspace-tabs [role="tab"]:focus-visible {
+  outline: none;
+  box-shadow: var(--zg-ring);
+}
+
+/* ---------- Form fields ---------- */
+:is(.app-shell, .login-page) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) {
+  background-color: var(--zg-surface);
+  border: 1px solid var(--zg-border-strong);
+  border-radius: 12px;
+  color: var(--zg-ink);
+}
+:is(.app-shell, .login-page) :is(input, select, textarea):focus {
+  border-color: var(--zg-green);
+  outline: none;
+  box-shadow: var(--zg-ring);
+}
+.app-shell :is(.ranking-scope, .reward-scope) select {
+  background-color: var(--zg-surface);
+  border-color: var(--zg-border-strong);
+}
+
+/* ---------- Tables ---------- */
+.app-shell table th {
+  background: var(--zg-surface-soft);
+  color: #3f5a4c;
+}
+.app-shell .community-ranking tbody th {
+  background: transparent;
+}
+
+/* ---------- Login ---------- */
+.login-page {
+  background: var(--zg-bg);
+  color: var(--zg-ink);
+}
+.login-page .login-form-side {
+  background:
+    radial-gradient(ellipse 80% 360px at 50% 0, #e3f3e8 0, transparent 70%),
+    var(--zg-bg);
+}
+.login-page .login-form-wrap {
+  padding: 32px;
+  border: 1px solid var(--zg-border);
+  border-radius: 24px;
+  background: var(--zg-surface);
+  box-shadow: 0 24px 60px rgba(18, 73, 56, 0.12);
+}
+.login-page .login-form-wrap h2 {
+  color: var(--zg-ink);
+}
+.login-page .login-forgot {
+  color: var(--zg-green);
+}
+.login-page .quick-login-box {
+  border: 1px solid var(--zg-border);
+  border-radius: 16px;
+  background: var(--zg-surface-soft);
+}
+.login-page .quick-login-option {
+  border: 1px solid var(--zg-border);
+  border-radius: 12px;
+  background: var(--zg-surface);
+  color: var(--zg-ink);
+}
+.login-page .quick-login-option:hover:not(:disabled) {
+  border-color: var(--zg-border-strong);
+  background: var(--zg-mint);
+}
+@media (max-width: 700px) {
+  .login-page .login-form-wrap {
+    padding: 22px 18px;
+    border-radius: 20px;
+  }
+}
+
+/* ---------- Phones & portrait tablets ---------- */
+@media (max-width: 1100px) and (orientation: portrait), (max-width: 700px) {
+  .app-shell .topbar.workspace-topbar {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--zg-border);
+    box-shadow: 0 4px 16px rgba(18, 73, 56, 0.05);
+  }
+  .app-shell .portrait-actions .icon-button {
+    background: var(--zg-surface);
+    border-color: var(--zg-border);
+    color: var(--zg-forest);
+  }
+  .app-shell .topbar .class-switch select {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    color: var(--zg-ink);
+  }
+  .app-shell .sidebar {
+    border-top: 1px solid var(--zg-border);
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 -6px 20px rgba(18, 73, 56, 0.06);
+  }
+  .app-shell .sidebar nav .nav-item {
+    color: #4a6155;
+  }
+  .app-shell .sidebar nav .nav-item:hover:not(.active) {
+    background: var(--zg-surface-soft);
+    color: var(--zg-forest);
+  }
+  .app-shell .sidebar nav .nav-item.active {
+    border-color: var(--zg-mint-strong);
+    background: var(--zg-mint);
+    color: var(--zg-forest);
+    font-weight: 700;
+    box-shadow: none;
+  }
+  /* Plus Jakarta Sans is taller: keep two-line dock labels unclipped. */
+  .app-shell .sidebar nav .nav-label-text {
+    line-height: 1.25;
+  }
+  .app-shell .sidebar nav .nav-item + .nav-item:not(.active)::after {
+    background: var(--zg-border);
+  }
+  .app-shell .main-content .workspace-tabs {
+    background: rgba(243, 249, 245, 0.96);
+    border-color: var(--zg-border);
+    box-shadow: 0 -6px 20px rgba(18, 73, 56, 0.06);
+  }
+}

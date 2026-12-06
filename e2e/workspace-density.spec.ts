@@ -40,7 +40,7 @@ test("portrait submenu stays above the bottom navigation and tab changes return 
   await expect(tabs).toHaveCSS("position", "fixed");
   await expect(tabs.getByRole("tab", { name: "Hoạt động nhóm" })).toHaveCSS(
     "background-color",
-    "rgb(169, 87, 55)",
+    "rgb(255, 255, 255)",
   );
   await page.screenshot({ path: ".local/workspace-tabs-portrait.png" });
 });

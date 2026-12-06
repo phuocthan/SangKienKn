@@ -1,5 +1,10 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Giao diện ZenoGreen — 06/12/2026
+
+Lớp `src/zeno-theme.css` + font Plus Jakarta Sans đổi màu/hình khối/font desktop và mobile theo ZenoGreen; giữ bố cục, menu, chức năng, cây cấp độ, vinh danh, minh họa. Build đạt; E2E giao diện chỉ còn các ca lỗi sẵn từ trước (warm-journey, workspace-density compact rows, login-layout). Đã commit, chưa push. Chi tiết đầu session-handoff.md.
+
+
 ## Nút thao tác dễ nhận biết — 04/12/2026
 
 Nút outline và Xem sổ tay ở bảng học sinh dùng nền xanh dương/chữ trắng; giữ nút nguy hiểm và nút bị khóa riêng. Chi tiết kiểm tra ở session-handoff.md.

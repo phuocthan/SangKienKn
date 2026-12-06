@@ -1,5 +1,12 @@
 # Bàn giao session GreenEdu
 
+## Giao diện phong cách ZenoGreen — 06/12/2026
+
+Yêu cầu: đổi giao diện desktop/mobile sang phong cách ZenoGreen (zenogreen.com/bai-viet), chỉ màu/hình khối/font; giữ vị trí, tên menu, chức năng, ảnh cây 5 cấp, bục vinh danh và minh họa khu vườn. Đã làm: `src/zeno-theme.css` (token `--zg-*`, ghi đè bằng `.app-shell`/`.login-page`, nạp sau `formula.css`), font `@fontsource/plus-jakarta-sans` 400–800 trong `src/main.tsx`. Không sửa CSS cũ, không đổi TSX/API/dữ liệu. Nút outline/Xem sổ tay/Cấp lại mật khẩu đổi từ xanh dương sang trắng viền forest (thay quyết định 04/12). Nhãn dock mobile dùng line-height 1.25 vì font mới cao hơn. Chi tiết thiết kế ở đầu `docs/app-design.md`.
+
+QA mới (DB kiểm thử riêng, không chạm Railway): `tsc --noEmit` và `npm run build` đạt. Lượt đầu 10 spec giao diện: 36/54 đạt; sau khi cập nhật kỳ vọng màu (parent-tabs: dock sáng viền 1px, chữ #4a6155; workspace-density: tab chọn nền trắng; warm-journey: nút thẻ chương trắng viền forest, viền thẻ #e1ede6) và sửa nhãn dock, chạy lại parent-tabs/portrait-navigation/workspace-density/warm-journey: 14/20 đạt. 6 ca còn lỗi (warm-journey ×4 kiểm 6/7 mục menu cũ, workspace-density "compact rows" ×2 tìm tab "Quản lý lớp" cũ) cũng lỗi trên bản HEAD trước thay đổi; login-layout ×2 (tìm `.pill` không còn trên form) lỗi sẵn tương tự — không liên quan theme, chưa sửa. Log `.local/zeno-e2e-*.log`. Ảnh 1440/390 (đăng nhập; HS: Khu vườn của tôi, Luyện tập, Lớp học của tôi; GV: Tổng quan, Quản lý lớp, Ngân hàng câu hỏi) tại `.local/zeno-shots-20261206/`: không tràn ngang; tương phản chữ ≥6:1 (accent #b4560f 4.42:1 chỉ dùng cho icon). Chưa push — chờ người dùng đồng ý vì push đưa giao diện lên Railway.
+
+
 ## Làm rõ nút thao tác — 04/12/2026
 
 Theo góp ý, nút viền nhạt trong app và nút Xem sổ tay của bảng học sinh dùng nền xanh dương đậm, chữ trắng; giữ nút nguy hiểm và trạng thái vô hiệu riêng. Không đổi luồng hoặc dữ liệu. Build/typecheck đạt; 14/14 E2E UI/roster-password trước thay đổi cuối tại bảng, sau thay đổi cuối build và 4/4 E2E class-roster desktop/mobile đạt trên DB riêng. Không test ghi Railway; push không xác nhận deploy.

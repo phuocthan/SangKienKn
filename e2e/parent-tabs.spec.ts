@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { navigateTo } from "./navigation";
 
 for (const role of ["teacher", "student"] as const) {
-  test(`${role} groups only requested destinations and keeps portrait menu dark`, async ({
+  test(`${role} groups only requested destinations and keeps the light ZenoGreen portrait menu`, async ({
     page,
   }, info) => {
     const errors: string[] = [];
@@ -148,11 +148,11 @@ for (const role of ["teacher", "student"] as const) {
         );
         await expect(page.locator(".sidebar")).toHaveCSS(
           "border-top-width",
-          "2px",
+          "1px",
         );
         await expect(
           nav.locator("button.nav-item:not(.active)").first(),
-        ).toHaveCSS("color", "rgb(216, 230, 214)");
+        ).toHaveCSS("color", "rgb(74, 97, 85)");
         expect(
           (await page.locator(".sidebar").boundingBox())!.y,
         ).toBeGreaterThan(0);

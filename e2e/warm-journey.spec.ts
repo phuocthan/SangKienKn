@@ -36,7 +36,11 @@ for (const role of ["teacher", "student"] as const) {
       const chapter = page.locator(".chapter-card").first();
       await expect(chapter.locator(".button")).toHaveCSS(
         "background-color",
-        "rgb(49, 93, 62)",
+        "rgb(255, 255, 255)",
+      );
+      await expect(chapter.locator(".button")).toHaveCSS(
+        "border-top-color",
+        "rgb(18, 73, 56)",
       );
       await expect(chapter.locator(".chapter-progress > span")).toHaveCSS(
         "font-style",
@@ -48,7 +52,7 @@ for (const role of ["teacher", "student"] as const) {
       );
       await expect(page.locator(".chapter-card").nth(1)).toHaveCSS(
         "border-top-color",
-        "rgb(199, 221, 181)",
+        "rgb(225, 237, 230)",
       );
       await expect(chapter.locator(".chapter-progress")).toContainText(
         "để lên Chồi",

@@ -1,5 +1,15 @@
 # Thiết kế giao diện GreenEdu
 
+## Phong cách ZenoGreen — 06/12/2026
+
+Hiện hành: giao diện desktop/mobile dùng phong cách ZenoGreen (tham chiếu zenogreen.com/bai-viet) — chỉ đổi màu, hình khối và font; giữ vị trí, tên menu, chức năng, ảnh cây 5 cấp, bục vinh danh vàng/bạc/đồng và minh họa khu vườn. Lớp `src/zeno-theme.css` nạp sau cùng (sau `formula.css`), chỉ ghi đè bằng tiền tố `.app-shell`/`.login-page`; font Plus Jakarta Sans (`@fontsource/plus-jakarta-sans`, có subset tiếng Việt), dự phòng Be Vietnam Pro.
+
+- Token `--zg-*` (nền #f9fcf9, mint #e6f3ea, forest #124938, green #1b7a52, chữ #152b22, viền #e1ede6, accent #b4560f); biến cũ `--green/--deep/--muted/--border/--soft/--radius/--gi-fill/--forest-leaf*` trỏ về token mới.
+- Nền app sáng + quầng mint, ẩn ảnh trường trong app (trang đăng nhập vẫn giữ ảnh). Sidebar desktop trắng mờ, mục chọn là viên mint chữ forest. Dock mobile đổi từ xanh đậm sang trắng mờ, mục chọn viên mint.
+- Thẻ trắng bo 18px, viền #e1ede6, bóng nhẹ; hero Tiếp tục học gradient trắng→mint bo 22px. Thẻ chương chưa học vẫn giữ cây/nhãn xám, thẻ hoàn thành giữ khung xanh đậm.
+- Nút chính nền forest; nút outline/secondary, Xem sổ tay, Cấp lại mật khẩu: nền trắng, viền 1.5px forest, chữ forest, hover mint. **Thay quyết định nút xanh dương 04/12/2026.** Nút nguy hiểm/disabled giữ riêng.
+- Tab phụ dạng bộ lọc: khung #f3f9f5, tab chọn nền trắng chữ forest đậm (cả desktop và mobile, thay tab đất nung mobile). Pill mint; nhãn "Chương N" pill mint; dòng "Còn … để lên …" accent-soft.
+
 ## Nút dễ nhận biết — 04/12/2026
 
 Nút outline trong app và nút Xem sổ tay trong danh sách học sinh dùng nền xanh dương đậm/chữ trắng, có hover rõ; giữ trạng thái disabled và nguy hiểm riêng. Các chức năng và vị trí giữ nguyên.
