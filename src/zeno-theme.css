@@ -22,6 +22,10 @@
   --zg-ring: 0 0 0 3px rgba(27, 122, 82, 0.22);
   --zg-radius-card: 18px;
   --zg-radius-button: 12px;
+  /* Green navigation surface kept for the GreenEdu theme (06/12/2026). */
+  --zg-nav-bg: linear-gradient(165deg, #124938, #0f3d2f);
+  --zg-nav-ink: #d6e7dc;
+  --zg-nav-muted: #a9c7b6;
   --zg-font: "Plus Jakarta Sans", "Be Vietnam Pro", "Segoe UI", system-ui,
     sans-serif;
 
@@ -67,41 +71,40 @@
 /* ---------- Desktop sidebar ---------- */
 @media (min-width: 701px) {
   .app-shell .sidebar {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(14px);
-    border-right: 1px solid var(--zg-border);
-    color: var(--zg-ink);
+    background: var(--zg-nav-bg);
+    border-right: 1px solid #0d3a2c;
+    color: #fff;
     box-shadow: none;
   }
   .app-shell .sidebar .logo {
-    color: var(--zg-forest);
+    color: #fff;
   }
   .app-shell .sidebar .logo small,
   .app-shell .sidebar .sidebar-version {
-    color: var(--zg-muted);
+    color: var(--zg-nav-muted);
   }
   .app-shell .sidebar .workspace-label {
-    color: var(--zg-muted);
+    color: var(--zg-nav-muted);
   }
   .app-shell .sidebar .nav-item {
-    color: #34493f;
+    color: var(--zg-nav-ink);
     font-weight: 600;
     border: 1px solid transparent;
     border-radius: var(--zg-radius-button);
   }
   .app-shell .sidebar .nav-item:hover:not(.active) {
-    background: var(--zg-surface-soft);
-    color: var(--zg-forest);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
   }
   .app-shell .sidebar .nav-item.active {
     background: var(--zg-mint);
     color: var(--zg-forest);
     font-weight: 700;
-    box-shadow: inset 0 0 0 1px var(--zg-mint-strong);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   }
   .app-shell .sidebar .nav-item:focus-visible {
-    outline: none;
-    box-shadow: var(--zg-ring);
+    outline: 2px solid #9fe0bd;
+    outline-offset: 2px;
   }
   .app-shell .sidebar .sidebar-note {
     border: 1px solid var(--zg-border);
@@ -431,17 +434,16 @@
     color: var(--zg-ink);
   }
   .app-shell .sidebar {
-    border-top: 1px solid var(--zg-border);
-    background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(14px);
-    box-shadow: 0 -6px 20px rgba(18, 73, 56, 0.06);
+    border-top: 1px solid #0d3a2c;
+    background: var(--zg-nav-bg);
+    box-shadow: 0 -6px 20px rgba(18, 73, 56, 0.14);
   }
   .app-shell .sidebar nav .nav-item {
-    color: #4a6155;
+    color: var(--zg-nav-ink);
   }
   .app-shell .sidebar nav .nav-item:hover:not(.active) {
-    background: var(--zg-surface-soft);
-    color: var(--zg-forest);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
   }
   .app-shell .sidebar nav .nav-item.active {
     border-color: var(--zg-mint-strong);
@@ -455,7 +457,7 @@
     line-height: 1.25;
   }
   .app-shell .sidebar nav .nav-item + .nav-item:not(.active)::after {
-    background: var(--zg-border);
+    background: rgba(214, 231, 220, 0.25);
   }
   .app-shell .main-content .workspace-tabs {
     background: rgba(243, 249, 245, 0.96);
