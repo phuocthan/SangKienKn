@@ -2,7 +2,7 @@
 
 ## IP và thiết bị phiên luyện tập — 08/12/2026
 
-Bắt đầu phiên luyện tập ghi `study_session_clients` (IP, user-agent, mã thiết bị trình duyệt), giữ 90 ngày. Chỉ giáo viên có quyền sửa lớp xem được (tài khoản chỉ xem bị 403); hiển thị cuối modal thống kê học sinh với cờ “Cùng thiết bị”. IP chỉ hiển thị, không gắn cờ trùng vì học sinh có thể ở cùng nhà/dùng chung wifi (người dùng chốt 08/12). Đây là tín hiệu để giáo viên hỏi lại, không tự kết luận gian lận.
+Bắt đầu phiên luyện tập ghi `study_session_clients` (IP, user-agent, mã thiết bị trình duyệt), giữ 90 ngày. Chỉ giáo viên có quyền sửa lớp xem được (tài khoản chỉ xem bị 403); hiển thị cuối modal thống kê học sinh với cờ “Cùng thiết bị và IP” khi hai tài khoản trùng **cả** mã thiết bị lẫn IP. Chỉ trùng IP (cùng nhà/chung wifi) hoặc chỉ trùng thiết bị ở IP khác không gắn cờ (người dùng chốt 08/12). Đây là tín hiệu để giáo viên hỏi lại, không tự kết luận gian lận.
 
 ## Giờ luyện tập chỉ tính khi có trả lời — 08/12/2026
 

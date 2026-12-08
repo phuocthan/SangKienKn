@@ -284,6 +284,17 @@ test("statistics refresh credited practice time while open and keep confirmed da
   });
   expect(start.ok()).toBe(true);
   const { sessionId } = await start.json();
+  // Practice time is credited only near an answer (08/12/2026).
+  const answer = await learner.post("/api/attempts", {
+    data: {
+      questionId: "learning-ch2-q1",
+      selected: 1,
+      mode: "practice",
+      requestId: crypto.randomUUID(),
+      studySessionId: sessionId,
+    },
+  });
+  expect(answer.ok()).toBe(true);
   try {
     await expect
       .poll(

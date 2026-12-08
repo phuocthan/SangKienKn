@@ -6,6 +6,7 @@ import { createApp } from "./app.js";
 import {
   clientIp,
   deviceLabel,
+  recordSessionClient,
   SESSION_CLIENT_RETENTION_MS,
 } from "./session-clients.js";
 
@@ -127,6 +128,25 @@ test("study start records device; teachers see shared devices, students and view
   assert.equal(stored.length, 3);
   assert.equal(stored[0].ip, "127.0.0.1");
   assert.match(String(stored[0].user_agent), /Windows/);
+  // Same device but another IP (e.g. a phone used at school and at home) is not flagged.
+  const nganId = String(
+    f.db
+      .prepare("SELECT id FROM users WHERE email=?")
+      .get("baongan@greenedu.nk")!.id,
+  );
+  recordSessionClient(f.db, {
+    sessionId: randomUUID(),
+    studentId: nganId,
+    chapterId: "chapter-1",
+    at: Number(
+      f.db
+        .prepare("SELECT MAX(created_at) AS at FROM study_session_clients")
+        .get()!.at,
+    ),
+    ip: "203.0.113.9",
+    userAgent: ua["User-Agent"],
+    deviceId: device,
+  });
 
   const teacher = await f.login("giaovien@greenedu.nk");
   const classId = "class-demo";
@@ -136,10 +156,15 @@ test("study start records device; teachers see shared devices, students and view
     teacher,
   );
   assert.equal(whole.status, 200);
-  assert.equal(whole.data.groups.length, 1, "shared IP alone is not flagged");
+  assert.equal(
+    whole.data.groups.length,
+    1,
+    "only same device and same IP is flagged",
+  );
   const deviceGroup = whole.data.groups[0];
   assert.deepEqual(deviceGroup.students, ["Lê Minh Khôi", "Trần Hà Linh"]);
   assert.equal(deviceGroup.device, "Windows · Chrome");
+  assert.equal(deviceGroup.ip, "127.0.0.1");
 
   const one = await f.request(
     `/classrooms/${classId}/session-clients?student=student-demo`,

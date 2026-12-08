@@ -127,6 +127,7 @@ export type SessionClientRow = {
 };
 export type SharedGroup = {
   key: string;
+  ip: string;
   device: string;
   students: string[];
   sessions: number;
@@ -134,7 +135,8 @@ export type SharedGroup = {
 };
 
 // Only classmates' names are revealed, never other classes' students.
-// Shared IP is not flagged: classmates at one home or school share wifi.
+// Flag only same device AND same IP (user's choice 08/12/2026): IP alone is
+// common (one home, school wifi).
 export function sessionClientReport(
   db: DatabaseSync,
   classroomId: string,
@@ -156,13 +158,14 @@ export function sessionClientReport(
     )
     .all(classroomId, since)
     .filter((r) => members.has(String(r.student_id)));
-  const byDevice = new Map<string, Set<string>>();
+  const pairKey = (r: Record<string, unknown>) =>
+    r.device_id && r.ip ? `${r.device_id}|${r.ip}` : null;
+  const byPair = new Map<string, Set<string>>();
   for (const r of rows) {
-    const sid = String(r.student_id);
-    if (r.device_id) {
-      const set = byDevice.get(String(r.device_id)) ?? new Set();
-      byDevice.set(String(r.device_id), set.add(sid));
-    }
+    const key = pairKey(r);
+    if (!key) continue;
+    const set = byPair.get(key) ?? new Set();
+    byPair.set(key, set.add(String(r.student_id)));
   }
   const others = (set: Set<string> | undefined, self: string) =>
     [...(set ?? [])]
@@ -181,18 +184,17 @@ export function sessionClientReport(
           ip: String(r.ip),
           device: deviceLabel(String(r.user_agent)),
           deviceKey: r.device_id ? shortKey(String(r.device_id)) : null,
-          sharedDevice: r.device_id
-            ? others(byDevice.get(String(r.device_id)), studentId)
-            : [],
+          sharedDevice: others(byPair.get(pairKey(r) ?? ""), studentId),
         })),
     };
   }
   const groups: SharedGroup[] = [];
-  for (const [key, set] of byDevice) {
+  for (const [key, set] of byPair) {
     if (set.size < 2) continue;
-    const matching = rows.filter((r) => String(r.device_id) === key);
+    const matching = rows.filter((r) => pairKey(r) === key);
     groups.push({
       key: shortKey(key),
+      ip: String(matching[0].ip),
       device: deviceLabel(String(matching[0].user_agent)),
       students: [...set]
         .map((id) => members.get(id)!)

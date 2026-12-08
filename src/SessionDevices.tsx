@@ -11,6 +11,7 @@ type SessionRow = {
 };
 type SharedGroup = {
   key: string;
+  ip: string;
   device: string;
   students: string[];
   sessions: number;
@@ -67,9 +68,10 @@ export function SessionDevices({
         {studentId ? "IP và thiết bị khi luyện tập" : "Thiết bị dùng chung"}
       </h3>
       <p className="session-devices-note">
-        Ghi khi học sinh bắt đầu luyện tập, giữ 90 ngày. Chỉ đánh dấu khi cùng
-        mã thiết bị (cùng một trình duyệt trên một máy); IP trùng không bị đánh
-        dấu vì học sinh có thể ở cùng nhà hoặc dùng chung wifi.
+        Ghi khi học sinh bắt đầu luyện tập, giữ 90 ngày. Chỉ cảnh báo khi hai
+        tài khoản dùng cùng thiết bị (cùng một trình duyệt trên một máy) và cùng
+        IP; chỉ trùng IP thì không cảnh báo vì có thể ở cùng nhà hoặc chung
+        wifi.
       </p>
       {error && (
         <div className="error-banner" role="alert">
@@ -91,7 +93,7 @@ export function SessionDevices({
                 </span>
                 {s.sharedDevice.length > 0 && (
                   <span className="session-devices-flag device">
-                    Cùng thiết bị: {s.sharedDevice.join(", ")}
+                    Cùng thiết bị và IP: {s.sharedDevice.join(", ")}
                   </span>
                 )}
               </li>
@@ -108,7 +110,7 @@ export function SessionDevices({
             {data.groups.map((g) => (
               <li key={g.key} className="device">
                 <strong>
-                  Cùng thiết bị ({g.device}, mã {g.key})
+                  Cùng thiết bị và IP ({g.device}, mã {g.key}, IP {g.ip})
                 </strong>
                 <span>
                   {g.students.length} học sinh: {g.students.join(", ")}
@@ -120,7 +122,9 @@ export function SessionDevices({
             ))}
           </ul>
         ) : (
-          <p className="muted">Chưa thấy thiết bị dùng chung.</p>
+          <p className="muted">
+            Chưa thấy hai tài khoản dùng chung thiết bị và IP.
+          </p>
         ))}
     </section>
   );
