@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import type { DatabaseSync } from "node:sqlite";
 import type { IncomingHttpHeaders } from "node:http";
 
@@ -30,9 +31,10 @@ const PRIVATE = [
 const normalize = (ip: string) => ip.trim().replace(/^::ffff:/, "");
 const isPrivate = (ip: string) => PRIVATE.some((r) => r.test(ip));
 
-// Behind Railway the socket address is the platform proxy. Walk the forwarded
-// chain from the right (entries appended by trusted hops) and take the first
-// public address; a client-supplied prefix cannot override the real hop.
+// Behind Railway the socket address is the platform proxy. Railway documents
+// X-Real-IP as the client's address; production data on 08/12/2026 showed the
+// right-most public X-Forwarded-For hop was an edge node, not the student.
+// Fall back to that walk only when X-Real-IP is missing or not an IP.
 export function clientIp(
   headers: IncomingHttpHeaders,
   socketAddress: string | undefined,
@@ -40,6 +42,8 @@ export function clientIp(
 ): string {
   const socket = normalize(socketAddress ?? "");
   if (!trustForwarded) return socket;
+  const real = normalize(String(headers["x-real-ip"] ?? ""));
+  if (isIP(real)) return real;
   const chain = String(headers["x-forwarded-for"] ?? "")
     .split(",")
     .map(normalize)

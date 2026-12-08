@@ -24,6 +24,27 @@ test("client IP takes the nearest public forwarded hop only behind the platform 
     "203.0.113.9",
   );
   assert.equal(clientIp({}, "::ffff:127.0.0.1", true), "127.0.0.1");
+  // Railway's documented X-Real-IP wins over the forwarded chain.
+  assert.equal(
+    clientIp(
+      {
+        "x-real-ip": "14.161.2.3",
+        "x-forwarded-for": "14.161.2.3, 152.233.33.4",
+      },
+      "10.0.0.5",
+      true,
+    ),
+    "14.161.2.3",
+  );
+  assert.equal(
+    clientIp({ "x-real-ip": "junk", ...h("203.0.113.9") }, "10.0.0.5", true),
+    "203.0.113.9",
+  );
+  // Not behind the platform: X-Real-IP is ignored too.
+  assert.equal(
+    clientIp({ "x-real-ip": "14.161.2.3" }, "::ffff:127.0.0.1", false),
+    "127.0.0.1",
+  );
   // Without a trusted proxy the header is ignored entirely.
   assert.equal(
     clientIp(h("203.0.113.9"), "::ffff:127.0.0.1", false),
