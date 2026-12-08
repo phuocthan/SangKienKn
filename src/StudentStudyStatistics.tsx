@@ -13,6 +13,7 @@ import {
   validStudyDate,
 } from "../shared/study-statistics";
 import "./study-statistics.css";
+import { SessionDevices } from "./SessionDevices";
 
 const dateFormatter = new Intl.DateTimeFormat("vi-VN", {
   day: "2-digit",
@@ -551,6 +552,7 @@ export function StudentStudyStatistics({
             </>
           )
         )}
+        <SessionDevices classroomId={classroom.id} studentId={studentId} />
       </div>
     </Modal>
   );

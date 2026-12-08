@@ -79,6 +79,12 @@ import {
 } from "./study-history.js";
 import { answerBackedEnd } from "./answer-credit.js";
 import {
+  clientIp,
+  recordSessionClient,
+  sessionClientReport,
+  SESSION_CLIENT_RETENTION_MS,
+} from "./session-clients.js";
+import {
   studyDate,
   validStudyDate,
   type StudyPeriod,
@@ -1287,6 +1293,35 @@ export function createApp(
       });
     },
   );
+  // IP/device of practice sessions: class owner only, never read-only viewers.
+  app.get("/api/classrooms/:id/session-clients", (req: AppRequest, res) => {
+    teacher(req);
+    if (req.user!.readOnly)
+      fail(403, "Tài khoản chỉ xem không được xem IP và thiết bị.");
+    const classId = String(req.params.id);
+    classroom(req, classId);
+    const studentId =
+      typeof req.query.student === "string" && req.query.student
+        ? req.query.student
+        : null;
+    if (
+      studentId &&
+      !db
+        .prepare(
+          "SELECT 1 FROM memberships WHERE classroom_id=? AND student_id=?",
+        )
+        .get(classId, studentId)
+    )
+      fail(404, "Học sinh không thuộc lớp này.");
+    res.json(
+      sessionClientReport(
+        db,
+        classId,
+        studentId,
+        now() - SESSION_CLIENT_RETENTION_MS,
+      ),
+    );
+  });
   app.get("/api/classrooms/:id/study-statistics", (req: AppRequest, res) => {
     teacher(req);
     const classId = String(req.params.id);
@@ -2171,6 +2206,19 @@ export function createApp(
     db.prepare(
       "INSERT INTO study_session_controls(session_id,student_id,chapter_id,created_at) VALUES(?,?,?,?)",
     ).run(sessionId, req.user!.id, id, now());
+    recordSessionClient(db, {
+      sessionId,
+      studentId: req.user!.id,
+      chapterId: id,
+      at: now(),
+      ip: clientIp(
+        req.headers,
+        req.socket.remoteAddress,
+        !!options.production,
+      ),
+      userAgent: String(req.headers["user-agent"] ?? ""),
+      deviceId: req.body?.deviceId,
+    });
     res.json({ sessionId, policy: chapterPolicy(db, id) });
   });
   app.post("/api/study/:id/tab", (req: AppRequest, res) => {

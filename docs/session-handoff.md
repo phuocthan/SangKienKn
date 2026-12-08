@@ -1,5 +1,9 @@
 # Bàn giao session GreenEdu
 
+## Lưu IP + thiết bị phiên luyện tập — 08/12/2026
+
+Mỗi lần học sinh bắt đầu phiên (`/api/study/start`) server ghi bảng `study_session_clients` (migration bổ sung trong `server/session-clients.ts`): IP, user-agent và mã thiết bị ngẫu nhiên của trình duyệt (`localStorage` `greenedu-device-id`, gửi từ `src/Practice.tsx`). Giữ 90 ngày, tự xóa bản cũ khi ghi mới. IP sau proxy Railway lấy từ `X-Forwarded-For` (bỏ dải nội bộ) chỉ khi chạy production; **chưa xác minh trên Railway** — sau khi deploy có thể kiểm bằng truy vấn chỉ đọc nếu người dùng cho phép. Giáo viên (không phải tài khoản chỉ xem) xem ở cuối modal thống kê học sinh (`src/SessionDevices.tsx`, `GET /api/classrooms/:id/session-clients?student=`): từng phiên với thiết bị/IP và cờ “Cùng thiết bị”/“Cùng IP” với bạn cùng lớp. Cùng IP có thể chỉ là chung wifi/4G; cùng mã thiết bị là cùng một trình duyệt trên một máy. Phiên cũ trước bản này không có dữ liệu. QA: tsc, build, backend 225/225; E2E study-statistics/teacher-viewer/class-roster/learning 27/28, ca hunt-ticket mobile chập chờn đạt khi chạy lại riêng. Còn việc chưa làm: rate-limit đăng nhập vẫn dùng `req.ip` (IP proxy).
+
 ## Chặn cộng giờ khi không trả lời và rà gian lận — 08/12/2026
 
 Giáo viên báo học sinh lên cấp cây cao với ít/0 câu. Đã truy vấn **chỉ đọc** database Railway (node:sqlite readOnly) theo cho phép của người dùng: hai lớp đang dùng đặt 60 phút/cấp, idle đóng 120 giây; nguyên nhân là phiên Luyện tập để mở hàng giờ không nộp câu (có em đạt cấp cuối một chương với 0 câu). Danh sách từng học sinh chỉ lưu local trong `.local/`, không đưa lên Git vì repo công khai. Không sửa dữ liệu production.

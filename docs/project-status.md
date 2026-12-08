@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## IP + thiết bị khi luyện tập — 08/12/2026
+
+Server ghi IP, trình duyệt/thiết bị và mã thiết bị mỗi phiên luyện tập (giữ 90 ngày); giáo viên xem trong modal thống kê học sinh, có cờ dùng chung thiết bị/IP với bạn cùng lớp. Backend 225/225. Chi tiết đầu session-handoff.md.
+
 ## Giờ chăm cây cần có câu trả lời — 08/12/2026
 
 Giờ Luyện tập chỉ cộng trong 5 phút sau câu trả lời gần nhất cùng chương; ngồi lướt/bấm không nộp câu không làm cây lớn. Đã rà Railway (chỉ đọc) thấy 26/82 học sinh hai lớp có dấu hiệu bất thường. Backend 222/222, E2E liên quan đạt; đã commit, chưa push. Chi tiết đầu session-handoff.md.

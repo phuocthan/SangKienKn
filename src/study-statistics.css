@@ -144,3 +144,75 @@
     margin: 0;
   }
 }
+
+/* 08/12/2026 — IP and device of practice sessions (teacher only). */
+.session-devices {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.session-devices h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.session-devices-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.session-devices-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.session-devices-list li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.session-devices-list li > span:not(.session-devices-flag) {
+  font-size: 14px;
+  color: var(--muted);
+}
+.session-devices-flag {
+  display: block;
+  width: fit-content;
+  margin-bottom: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff1e2;
+  color: #8a3f08;
+  font-size: 13px;
+  font-weight: 600;
+}
+.session-devices-flag.device {
+  background: #fdecea;
+  color: #a12a1f;
+}
+.session-devices-groups {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.session-devices-groups li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.session-devices-groups li.device {
+  border-color: #f2c4bd;
+  background: #fff8f7;
+}

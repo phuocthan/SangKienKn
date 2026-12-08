@@ -11,6 +11,7 @@ import { ensureGroupDiscussionSchema } from "./group-discussion.js";
 import { ensureChapterArchiveSchema } from "./chapter-archive.js";
 import { ensureChapterOrderSchema } from "./chapter-order.js";
 import { ensureStudyHistorySchema } from "./study-history.js";
+import { ensureSessionClientSchema } from "./session-clients.js";
 import { ensureClassManagementSchema } from "./class-management.js";
 import { ensureWeeklyPracticeSchema } from "./weekly-practice.js";
 
@@ -210,6 +211,7 @@ export function openDatabase(path: string) {
   ensureWeeklyPracticeSchema(db);
   ensureClassManagementSchema(db);
   ensureLevelSettingsSchema(db);
+  ensureSessionClientSchema(db);
   ensureLessonSchema(db);
   ensureWelcomeSchema(db);
   ensureFeedbackSchema(db);

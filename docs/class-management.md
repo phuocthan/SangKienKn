@@ -1,5 +1,9 @@
 # Quản lý lớp: quyền học tập và quy tắc phiên
 
+## IP và thiết bị phiên luyện tập — 08/12/2026
+
+Bắt đầu phiên luyện tập ghi `study_session_clients` (IP, user-agent, mã thiết bị trình duyệt), giữ 90 ngày. Chỉ giáo viên có quyền sửa lớp xem được (tài khoản chỉ xem bị 403); hiển thị cuối modal thống kê học sinh với cờ “Cùng thiết bị”/“Cùng IP”. Đây là tín hiệu để giáo viên hỏi lại, không tự kết luận gian lận.
+
 ## Giờ luyện tập chỉ tính khi có trả lời — 08/12/2026
 
 Hiện hành: giờ chăm cây từ phiên Luyện tập/Sổ tay/Ôn tập chỉ được cộng trong **5 phút sau câu trả lời gần nhất** của học sinh trong cùng chương (`ANSWER_CREDIT_WINDOW_SECONDS = 300`, `server/answer-credit.ts`). Bấm, cuộn, gõ phím mà không nộp câu vẫn giữ phiên mở (không bị đóng idle) nhưng không cộng giờ; heartbeat trả `awaitingAnswer` và trang luyện tập hiện "Trả lời câu hỏi để tiếp tục tính giờ". Áp dụng cho heartbeat và stop; ngưỡng idle/tab, cấp theo giờ và tính giờ Săn thưởng/Kiểm tra giữ nguyên. Giờ và cấp cây đã ghi trước đây **không bị tính lại**. Lý do: dữ liệu Railway (đọc 08/12) có 43 phiên ≥30 phút không nộp câu nào, khoảng 51 giờ được cộng lên cấp.
