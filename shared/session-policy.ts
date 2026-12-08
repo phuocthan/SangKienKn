@@ -27,3 +27,6 @@ export function validSessionPolicy(p: SessionPolicy): boolean {
     p.closeIdleSeconds <= 3600
   );
 }
+// Practice time counts only within this many seconds after the latest answer
+// in the chapter (08/12/2026). Shared so the page can explain a paused timer.
+export const ANSWER_CREDIT_WINDOW_SECONDS = 300;

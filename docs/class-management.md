@@ -1,5 +1,9 @@
 # Quản lý lớp: quyền học tập và quy tắc phiên
 
+## Giờ luyện tập chỉ tính khi có trả lời — 08/12/2026
+
+Hiện hành: giờ chăm cây từ phiên Luyện tập/Sổ tay/Ôn tập chỉ được cộng trong **5 phút sau câu trả lời gần nhất** của học sinh trong cùng chương (`ANSWER_CREDIT_WINDOW_SECONDS = 300`, `server/answer-credit.ts`). Bấm, cuộn, gõ phím mà không nộp câu vẫn giữ phiên mở (không bị đóng idle) nhưng không cộng giờ; heartbeat trả `awaitingAnswer` và trang luyện tập hiện "Trả lời câu hỏi để tiếp tục tính giờ". Áp dụng cho heartbeat và stop; ngưỡng idle/tab, cấp theo giờ và tính giờ Săn thưởng/Kiểm tra giữ nguyên. Giờ và cấp cây đã ghi trước đây **không bị tính lại**. Lý do: dữ liệu Railway (đọc 08/12) có 43 phiên ≥30 phút không nộp câu nào, khoảng 51 giờ được cộng lên cấp.
+
 ## Ngưỡng điểm Săn thưởng riêng từng lớp — 26/10/2026
 
 Giáo viên đặt **Điểm tối thiểu để xét điểm cộng** trong Săn thưởng, mặc định8, từ0–10 với tối đa một chữ số thập phân. Lượt nộp mới đạt ngưỡng đề xuất +1, chỉ ghi nhận khi chủ lớp duyệt; không giới hạn10 bạn ở Săn thưởng. Thay ngưỡng không chấm lại bài cũ, không thay đề xuất/điểm đã duyệt. Bảng bổ sung classroom_reward_settings lưu theo lớp, endpoint POST /classrooms/:id/reward-settings kiểm tra chủ lớp và giá trị; overview trả rewardRules/huntMinimumScore.

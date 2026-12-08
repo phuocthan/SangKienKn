@@ -17,7 +17,10 @@ async function fixture(t: TestContext) {
     "teacher",
   );
   let time = Date.UTC(2026, 9, 14, 16, 59, 45);
-  const server = createApp(db, { now: () => time }).listen(0, "127.0.0.1");
+  const server = createApp(db, {
+    now: () => time,
+    answerBackedStudy: false,
+  }).listen(0, "127.0.0.1");
   await new Promise<void>((r) => server.once("listening", r));
   const address = server.address();
   assert.ok(address && typeof address !== "string");

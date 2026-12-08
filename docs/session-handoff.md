@@ -1,5 +1,14 @@
 # Bàn giao session GreenEdu
 
+## Chặn cộng giờ khi không trả lời và rà gian lận — 08/12/2026
+
+Giáo viên báo học sinh lên cấp cây cao với ít/0 câu. Đã truy vấn **chỉ đọc** database Railway (node:sqlite readOnly) theo cho phép của người dùng: hai lớp đang dùng đặt 60 phút/cấp, idle đóng 120 giây; nguyên nhân là phiên Luyện tập để mở hàng giờ không nộp câu (có em đạt cấp cuối một chương với 0 câu). Danh sách từng học sinh chỉ lưu local trong `.local/`, không đưa lên Git vì repo công khai. Không sửa dữ liệu production.
+
+Đã sửa theo cách người dùng chọn: giờ chỉ cộng trong 5 phút sau câu trả lời gần nhất cùng chương (chi tiết đầu `docs/class-management.md`). Mã: `server/answer-credit.ts`, `shared/session-policy.ts`, heartbeat/stop trong `server/app.ts`, thông báo trong `src/Practice.tsx`. Test cơ chế phiên cũ tắt quy tắc bằng `createApp(..., { answerBackedStudy: false })`; quy tắc mới có `server/answer-credit.test.ts`. QA mới: tsc đạt; backend 222/222; build đạt; E2E learning/student-levels/student-activity/study-statistics/weekly-practice/workflow/question-mistakes 49/50, ca hunt-ticket mobile lỗi một lần rồi đạt khi chạy lại riêng. Chưa push (cần người dùng đồng ý; push đổi cách tính giờ cho học sinh thật).
+
+Đề xuất chưa làm (chờ người dùng chọn): lưu IP/thiết bị phiên học (cần `trust proxy`), thu hẹp cửa sổ/giới hạn giờ mỗi câu, chống trả lời lại câu đã biết đáp án làm tăng tỷ lệ đúng, áp quy tắc trả lời cho giờ Săn thưởng/Kiểm tra, báo cáo phiên bất thường cho giáo viên, tính lại cấp đã bị thổi phồng.
+
+
 ## Giao diện phong cách ZenoGreen — 06/12/2026
 
 Yêu cầu: đổi giao diện desktop/mobile sang phong cách ZenoGreen (zenogreen.com/bai-viet), chỉ màu/hình khối/font; giữ vị trí, tên menu, chức năng, ảnh cây 5 cấp, bục vinh danh và minh họa khu vườn. Đã làm: `src/zeno-theme.css` (token `--zg-*`, ghi đè bằng `.app-shell`/`.login-page`, nạp sau `formula.css`), font `@fontsource/plus-jakarta-sans` 400–800 trong `src/main.tsx`. Không sửa CSS cũ, không đổi TSX/API/dữ liệu. Nút outline/Xem sổ tay/Cấp lại mật khẩu đổi từ xanh dương sang trắng viền forest (thay quyết định 04/12). Nhãn dock mobile dùng line-height 1.25 vì font mới cao hơn. Chi tiết thiết kế ở đầu `docs/app-design.md`.

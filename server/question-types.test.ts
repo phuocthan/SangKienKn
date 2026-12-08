@@ -38,7 +38,10 @@ async function fixture(t: TestContext) {
     "teacher",
   );
   let clock = 1_000_000;
-  const server = createApp(db, { now: () => clock }).listen(0, "127.0.0.1");
+  const server = createApp(db, {
+    now: () => clock,
+    answerBackedStudy: false,
+  }).listen(0, "127.0.0.1");
   await new Promise<void>((r) => server.once("listening", r));
   const address = server.address();
   assert.ok(address && typeof address !== "string");

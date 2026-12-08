@@ -24,7 +24,10 @@ async function fixture(
   const db = openDatabase(":memory:");
   seedDemo(db);
   let clock = initialTime;
-  const server = createApp(db, { now: () => clock }).listen(0, "127.0.0.1");
+  const server = createApp(db, {
+    now: () => clock,
+    answerBackedStudy: false,
+  }).listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address();
   assert.ok(address && typeof address !== "string");

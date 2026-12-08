@@ -77,6 +77,7 @@ import {
   classroomStudyStatistics,
   studyRangeReport,
 } from "./study-history.js";
+import { answerBackedEnd } from "./answer-credit.js";
 import {
   studyDate,
   validStudyDate,
@@ -119,9 +120,20 @@ export function createApp(
     demo?: boolean;
     quickLogin?: boolean;
     welcomeEmail?: boolean;
+    // Tests of session mechanics may turn off the answer-backed credit rule.
+    answerBackedStudy?: boolean;
   } = {},
 ) {
   const now = options.now ?? Date.now;
+  const creditedEnd = (
+    studentId: string,
+    chapterId: string,
+    start: number,
+    end: number,
+  ) =>
+    options.answerBackedStudy === false
+      ? end
+      : answerBackedEnd(db, studentId, chapterId, start, end);
   startStudyHistory(db, now());
   startWeeklyPractice(db, now());
   const publicUser = (u: Row) => ({
@@ -2232,10 +2244,20 @@ export function createApp(
       timestamp,
       s.last_activity + policy.closeIdleSeconds * 1000,
     );
-    const seconds =
+    const eligible =
       req.body.active && s.active && delta <= 30000
-        ? Math.max(0, end - s.last_received) / 1000
+        ? Math.max(0, end - s.last_received)
         : 0;
+    // Only time near a submitted answer grows the tree.
+    const seconds =
+      (creditedEnd(
+        req.user!.id,
+        String(s.chapter_id),
+        s.last_received,
+        s.last_received + eligible,
+      ) -
+        s.last_received) /
+      1000;
     creditStudyInterval(
       db,
       req.user!.id,
@@ -2257,6 +2279,7 @@ export function createApp(
     res.json({
       ...summary(s.chapter_id, req.user!.id),
       creditedSeconds: seconds,
+      awaitingAnswer: eligible > 0 && seconds * 1000 < eligible,
       policy,
     });
   });
@@ -2290,17 +2313,23 @@ export function createApp(
       }
       const timestamp = now(),
         delta = Math.max(0, timestamp - s.last_received);
-      const seconds =
-        req.body?.active !== false &&
-        req.body?.active !== false &&
-        s.active &&
-        delta <= 30000
+      const eligible =
+        req.body?.active !== false && s.active && delta <= 30000
           ? Math.max(
               0,
               Math.min(timestamp, s.last_activity + idleSeconds * 1000) -
                 s.last_received,
-            ) / 1000
+            )
           : 0;
+      const seconds =
+        (creditedEnd(
+          req.user!.id,
+          String(s.chapter_id),
+          s.last_received,
+          s.last_received + eligible,
+        ) -
+          s.last_received) /
+        1000;
       creditStudyInterval(
         db,
         req.user!.id,

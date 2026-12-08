@@ -58,6 +58,8 @@ export function Practice({
   const [retryKey, setRetryKey] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [recordedSeconds, setRecordedSeconds] = useState<number | null>(null);
+  // Server pauses credit when no answer was submitted in the last few minutes.
+  const [awaitingAnswer, setAwaitingAnswer] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
   const [offline, setOffline] = useState(!navigator.onLine);
   const studySession = useRef<string | undefined>(undefined);
@@ -220,6 +222,7 @@ export function Practice({
         if (exited) return;
         const response = await api<{
           creditedSeconds?: number;
+          awaitingAnswer?: boolean;
           policy?: SessionPolicy;
         }>("/study/heartbeat", {
           sessionId,
@@ -236,6 +239,7 @@ export function Practice({
         if (!disposed) {
           failed = false;
           setSessionError("");
+          setAwaitingAnswer(response.awaitingAnswer === true);
           if (typeof response.creditedSeconds === "number")
             setRecordedSeconds(
               (s) => (s ?? 0) + Math.max(0, response.creditedSeconds!),
@@ -443,6 +447,7 @@ export function Practice({
         },
       );
       setResult(r);
+      setAwaitingAnswer(false);
       if (reviewId)
         localStorage.removeItem(
           `greenedu-review:${reviewId}:${questions[index].id}`,
@@ -613,7 +618,9 @@ export function Practice({
               ? "Chưa ghi nhận thời gian"
               : paused || hidden
                 ? "Đã tạm dừng tính giờ"
-                : "Đang ghi nhận thời gian"}
+                : awaitingAnswer
+                  ? "Trả lời câu hỏi để tiếp tục tính giờ"
+                  : "Đang ghi nhận thời gian"}
           </span>
           <span className="practice-elapsed" aria-label="Thời gian phiên học">
             <small>Phiên này · tạm tính</small>

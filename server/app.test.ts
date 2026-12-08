@@ -141,7 +141,11 @@ async function fixture(t: TestContext) {
   const db = openDatabase(":memory:");
   seedDemo(db);
   let clock = 1000000;
-  const app = createApp(db, { now: () => clock, demo: true });
+  const app = createApp(db, {
+    now: () => clock,
+    demo: true,
+    answerBackedStudy: false,
+  });
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address();

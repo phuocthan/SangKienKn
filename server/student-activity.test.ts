@@ -19,7 +19,10 @@ async function fixture(t: TestContext) {
     "INSERT INTO memberships VALUES('other-class','student-demo')",
   ).run();
   let clock = Date.now();
-  const server = createApp(db, { now: () => clock }).listen(0, "127.0.0.1");
+  const server = createApp(db, {
+    now: () => clock,
+    answerBackedStudy: false,
+  }).listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", resolve));
   const address = server.address();
   assert.ok(address && typeof address !== "string");
