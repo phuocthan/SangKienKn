@@ -8,12 +8,10 @@ type SessionRow = {
   device: string;
   deviceKey: string | null;
   sharedDevice: string[];
-  sharedIp: string[];
 };
 type SharedGroup = {
-  kind: "device" | "ip";
   key: string;
-  device?: string;
+  device: string;
   students: string[];
   sessions: number;
   lastAt: number;
@@ -66,12 +64,12 @@ export function SessionDevices({
       aria-labelledby="session-devices-title"
     >
       <h3 id="session-devices-title">
-        {studentId ? "IP và thiết bị khi luyện tập" : "Thiết bị/IP dùng chung"}
+        {studentId ? "IP và thiết bị khi luyện tập" : "Thiết bị dùng chung"}
       </h3>
       <p className="session-devices-note">
-        Ghi khi học sinh bắt đầu luyện tập, giữ 90 ngày. Cùng IP có thể chỉ là
-        chung wifi trường/nhà hoặc mạng 4G; cùng mã thiết bị nghĩa là cùng một
-        trình duyệt trên một máy.
+        Ghi khi học sinh bắt đầu luyện tập, giữ 90 ngày. Chỉ đánh dấu khi cùng
+        mã thiết bị (cùng một trình duyệt trên một máy); IP trùng không bị đánh
+        dấu vì học sinh có thể ở cùng nhà hoặc dùng chung wifi.
       </p>
       {error && (
         <div className="error-banner" role="alert">
@@ -96,11 +94,6 @@ export function SessionDevices({
                     Cùng thiết bị: {s.sharedDevice.join(", ")}
                   </span>
                 )}
-                {s.sharedIp.length > 0 && (
-                  <span className="session-devices-flag">
-                    Cùng IP: {s.sharedIp.join(", ")}
-                  </span>
-                )}
               </li>
             ))}
           </ul>
@@ -113,11 +106,9 @@ export function SessionDevices({
         (data.groups.length ? (
           <ul className="session-devices-groups">
             {data.groups.map((g) => (
-              <li key={g.kind + g.key} className={g.kind}>
+              <li key={g.key} className="device">
                 <strong>
-                  {g.kind === "device"
-                    ? `Cùng thiết bị (${g.device}, mã ${g.key})`
-                    : `Cùng IP ${g.key}`}
+                  Cùng thiết bị ({g.device}, mã {g.key})
                 </strong>
                 <span>
                   {g.students.length} học sinh: {g.students.join(", ")}
@@ -129,7 +120,7 @@ export function SessionDevices({
             ))}
           </ul>
         ) : (
-          <p className="muted">Chưa thấy thiết bị hoặc IP dùng chung.</p>
+          <p className="muted">Chưa thấy thiết bị dùng chung.</p>
         ))}
     </section>
   );

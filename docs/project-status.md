@@ -2,7 +2,7 @@
 
 ## IP + thiết bị khi luyện tập — 08/12/2026
 
-Server ghi IP, trình duyệt/thiết bị và mã thiết bị mỗi phiên luyện tập (giữ 90 ngày); giáo viên xem trong modal thống kê học sinh, có cờ dùng chung thiết bị/IP với bạn cùng lớp. Backend 225/225. Chi tiết đầu session-handoff.md.
+Server ghi IP, trình duyệt/thiết bị và mã thiết bị mỗi phiên luyện tập (giữ 90 ngày); giáo viên xem trong modal thống kê học sinh, chỉ gắn cờ khi dùng chung thiết bị với bạn cùng lớp (IP trùng không gắn cờ). Backend 225/225. Chi tiết đầu session-handoff.md.
 
 ## Giờ chăm cây cần có câu trả lời — 08/12/2026
 

@@ -124,18 +124,17 @@ export type SessionClientRow = {
   device: string;
   deviceKey: string | null;
   sharedDevice: string[];
-  sharedIp: string[];
 };
 export type SharedGroup = {
-  kind: "device" | "ip";
   key: string;
-  device?: string;
+  device: string;
   students: string[];
   sessions: number;
   lastAt: number;
 };
 
 // Only classmates' names are revealed, never other classes' students.
+// Shared IP is not flagged: classmates at one home or school share wifi.
 export function sessionClientReport(
   db: DatabaseSync,
   classroomId: string,
@@ -157,16 +156,13 @@ export function sessionClientReport(
     )
     .all(classroomId, since)
     .filter((r) => members.has(String(r.student_id)));
-  const byDevice = new Map<string, Set<string>>(),
-    byIp = new Map<string, Set<string>>();
+  const byDevice = new Map<string, Set<string>>();
   for (const r of rows) {
     const sid = String(r.student_id);
     if (r.device_id) {
       const set = byDevice.get(String(r.device_id)) ?? new Set();
       byDevice.set(String(r.device_id), set.add(sid));
     }
-    const set = byIp.get(String(r.ip)) ?? new Set();
-    byIp.set(String(r.ip), set.add(sid));
   }
   const others = (set: Set<string> | undefined, self: string) =>
     [...(set ?? [])]
@@ -188,38 +184,25 @@ export function sessionClientReport(
           sharedDevice: r.device_id
             ? others(byDevice.get(String(r.device_id)), studentId)
             : [],
-          sharedIp: others(byIp.get(String(r.ip)), studentId),
         })),
     };
   }
   const groups: SharedGroup[] = [];
-  for (const [kind, map] of [
-    ["device", byDevice],
-    ["ip", byIp],
-  ] as const)
-    for (const [key, set] of map) {
-      if (set.size < 2) continue;
-      const matching = rows.filter((r) =>
-        kind === "device" ? String(r.device_id) === key : String(r.ip) === key,
-      );
-      groups.push({
-        kind,
-        key: kind === "device" ? shortKey(key) : key,
-        ...(kind === "device"
-          ? { device: deviceLabel(String(matching[0].user_agent)) }
-          : {}),
-        students: [...set]
-          .map((id) => members.get(id)!)
-          .sort((a, b) => a.localeCompare(b, "vi")),
-        sessions: matching.length,
-        lastAt: Number(matching[0].created_at),
-      });
-    }
+  for (const [key, set] of byDevice) {
+    if (set.size < 2) continue;
+    const matching = rows.filter((r) => String(r.device_id) === key);
+    groups.push({
+      key: shortKey(key),
+      device: deviceLabel(String(matching[0].user_agent)),
+      students: [...set]
+        .map((id) => members.get(id)!)
+        .sort((a, b) => a.localeCompare(b, "vi")),
+      sessions: matching.length,
+      lastAt: Number(matching[0].created_at),
+    });
+  }
   groups.sort(
-    (a, b) =>
-      (a.kind === "device" ? 0 : 1) - (b.kind === "device" ? 0 : 1) ||
-      a.students.length - b.students.length ||
-      b.lastAt - a.lastAt,
+    (a, b) => a.students.length - b.students.length || b.lastAt - a.lastAt,
   );
   return { groups };
 }

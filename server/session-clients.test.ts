@@ -136,11 +136,10 @@ test("study start records device; teachers see shared devices, students and view
     teacher,
   );
   assert.equal(whole.status, 200);
-  const deviceGroup = whole.data.groups.find((g: any) => g.kind === "device");
+  assert.equal(whole.data.groups.length, 1, "shared IP alone is not flagged");
+  const deviceGroup = whole.data.groups[0];
   assert.deepEqual(deviceGroup.students, ["Lê Minh Khôi", "Trần Hà Linh"]);
   assert.equal(deviceGroup.device, "Windows · Chrome");
-  const ipGroup = whole.data.groups.find((g: any) => g.kind === "ip");
-  assert.equal(ipGroup.students.length, 3);
 
   const one = await f.request(
     `/classrooms/${classId}/session-clients?student=student-demo`,
@@ -150,6 +149,7 @@ test("study start records device; teachers see shared devices, students and view
   assert.equal(one.status, 200);
   assert.equal(one.data.sessions.length, 1);
   assert.deepEqual(one.data.sessions[0].sharedDevice, ["Lê Minh Khôi"]);
+  assert.equal(one.data.sessions[0].sharedIp, undefined);
   assert.equal(one.data.sessions[0].deviceKey, device.slice(0, 8));
 
   assert.equal(
