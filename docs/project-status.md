@@ -2,7 +2,7 @@
 
 ## IP + thiết bị khi luyện tập — 08/12/2026
 
-Server ghi IP, trình duyệt/thiết bị và mã thiết bị mỗi phiên luyện tập (giữ 90 ngày); giáo viên xem trong modal thống kê học sinh, chỉ cảnh báo khi hai tài khoản cùng lớp trùng cả thiết bị lẫn IP. Backend 225/225. Chi tiết đầu session-handoff.md.
+Server ghi IP, trình duyệt/thiết bị và mã thiết bị mỗi phiên luyện tập (giữ 90 ngày); giáo viên xem trong modal thống kê học sinh, chỉ cảnh báo khi hai tài khoản cùng lớp trùng cả thiết bị lẫn IP. IP lấy từ `X-Real-IP` của Railway, đã xác nhận IP nhà mạng thật từ 23:23 ngày 08/12; phiên trước đó mang IP máy chủ trung gian. Backend 225/225. Chi tiết đầu session-handoff.md.
 
 ## Giờ chăm cây cần có câu trả lời — 08/12/2026
 
