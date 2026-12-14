@@ -55,7 +55,7 @@ test("true/false earns partial credit by correct statements; score scales to 10"
     ],
     { mc: 0, tf: "1100", sa: "60" },
     points,
-    (x) => (x as { id: string }).id,
+    (x) => (x as unknown as { id: string }).id,
   );
   assert.deepEqual(graded, { earned: 1, max: 1.5, score: 6.67 });
   assert.throws(() => parseExamPoints({ ...points, "true-false": -1 }));
