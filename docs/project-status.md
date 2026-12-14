@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Điểm theo loại câu — 14/12/2026
+
+Thi thử và Kiểm tra online cho giáo viên đặt điểm mỗi câu theo loại (nhiều phương án, đúng/sai, trả lời ngắn); đúng/sai chấm theo số ý đúng, điểm bài quy về thang 10 kèm điểm thô. Bài cũ giữ cách chấm cũ. Chi tiết đầu session-handoff.md.
+
 ## Thi thử — 14/12/2026
 
 Tab Thi thử trong Ôn tập: giáo viên tải đề Word/CSV như Kiểm tra online; học sinh tự làm có giờ, nộp xong thấy ngay điểm, câu sai, đáp án và lời giải, được làm lại. Bảng riêng, không ảnh hưởng thi chính thức/thưởng/giờ học. Chi tiết đầu session-handoff.md và [review-papers.md](review-papers.md).

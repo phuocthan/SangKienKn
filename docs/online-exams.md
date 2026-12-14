@@ -1,5 +1,9 @@
 # Kiểm tra online do giáo viên bắt đầu
 
+## Điểm theo loại câu — 14/12/2026
+
+Form tạo/sửa có **Tính điểm theo loại câu** (mặc định 0,25 · 1 · 0,25). Câu đúng/sai chấm theo số ý đúng (10% · 25% · 50% · 100%); điểm bài = điểm đạt/tổng tối đa quy về thang 10, lưu điểm thô ở `exam_runs.points_earned/points_max`. Lưu ở `online_exam_sessions.points`; bài cũ NULL giữ cách chấm cũ. Top 10, Excel dùng điểm thang 10 như trước.
+
 ## Top 10 chờ giáo viên duyệt điểm cộng — cập nhật 09/11/2026
 
 Người dùng xác nhận **top10 chỉ ở kiểm tra online**, tính riêng từng bài kiểm tra. Sau khi buổi kết thúc/giáo viên đóng, đề xuất tối đa10 học sinh đạt từ8điểm: điểm cao trước, bằng điểm ưu tiên thời gian làm ngắn hơn; tiếp tục bằng nhau dùng thời điểm nộp/ID để kết quả ổn định. **Từ 09/11/2026, lượt tự nộp do rời tab (`reason=tabs`) vẫn được xét Top10** theo yêu cầu mới; thay điều kiện loại lượt rời tab trước đây. Lượt tự nộp do không tương tác (`idle`) vẫn không được xét. Không đổi công thức chấm điểm hoặc cách tính thời gian, không thay ngưỡng/cơ chế tự nộp hay cách cộng giờ học. Giáo viên duyệt hoặc từ chối từng đề xuất, duyệt nhận +1; không tự cộng. Online giữ mốc8điểm; ngưỡng Săn thưởng riêng lớp không thay mốc này.

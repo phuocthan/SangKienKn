@@ -19,6 +19,12 @@ import {
   type QuestionAnswer,
 } from "../shared/question-types";
 import type { Classroom, User } from "./types";
+import {
+  ExamPointsFields,
+  cleanExamPoints,
+  examPointsError,
+} from "./ExamPoints";
+import { DEFAULT_EXAM_POINTS, type ExamPoints } from "../shared/exam-scoring";
 import "./learning.css";
 import "./review-library.css";
 import "./mock-exams.css";
@@ -28,6 +34,8 @@ type Attempt = {
   score: number;
   correctCount: number;
   total: number;
+  pointsEarned?: number | null;
+  pointsMax?: number | null;
   submittedAt: number;
 };
 type MockExam = {
@@ -59,6 +67,8 @@ type MockRun = {
   answers: Record<string, QuestionAnswer>;
   score: number | null;
   correctCount: number | null;
+  pointsEarned?: number | null;
+  pointsMax?: number | null;
   results?: {
     questionId: string;
     correct: boolean;
@@ -67,6 +77,8 @@ type MockRun = {
     correctIndex: number;
     correctAnswer?: string;
     explanation: string;
+    earned?: number;
+    max?: number;
   }[];
 };
 type TeacherRun = {
@@ -76,6 +88,8 @@ type TeacherRun = {
   score: number | null;
   correctCount: number | null;
   total: number;
+  pointsEarned?: number | null;
+  pointsMax?: number | null;
   startedAt: number;
   submittedAt: number | null;
 };
@@ -84,8 +98,10 @@ const date = (n: number) => new Date(n).toLocaleString("vi-VN");
 const score = (n: number) =>
   n.toLocaleString("vi-VN", {
     minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
+    maximumFractionDigits: 2,
   });
+const points = (n: number) =>
+  n.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
 
 export function MockExams({
   classroom,
@@ -393,6 +409,9 @@ function CreateMockExam({
 }) {
   const [title, setTitle] = useState("");
   const [minutes, setMinutes] = useState(45);
+  const [examPoints, setExamPoints] = useState<ExamPoints>({
+    ...DEFAULT_EXAM_POINTS,
+  });
   const [uploaded, setUploaded] = useState<UploadedExamQuestion[]>([]);
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -404,6 +423,11 @@ function CreateMockExam({
       setError("Tải ít nhất một file đề Word/CSV.");
       return;
     }
+    const pointsError = examPointsError(examPoints);
+    if (pointsError) {
+      setError(pointsError);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -411,6 +435,7 @@ function CreateMockExam({
         title: title.trim(),
         durationMinutes: minutes,
         questions: uploaded,
+        points: cleanExamPoints(examPoints),
         requestId: requestId.current,
       });
       onCreated();
@@ -467,6 +492,12 @@ function CreateMockExam({
             onReadingChange={setReading}
           />
         </fieldset>
+        <ExamPointsFields
+          value={examPoints}
+          onChange={setExamPoints}
+          questions={uploaded.map((row) => row.question)}
+          disabled={busy || reading}
+        />
         {error && (
           <p className="error-banner" role="alert">
             {error}
@@ -525,6 +556,7 @@ function MockResults({
                 <th>Học sinh</th>
                 <th>Điểm</th>
                 <th>Câu đúng</th>
+                <th>Điểm thô</th>
                 <th>Nộp lúc</th>
                 <th />
               </tr>
@@ -540,6 +572,11 @@ function MockResults({
                     {run.correctCount == null
                       ? "—"
                       : `${run.correctCount}/${run.total}`}
+                  </td>
+                  <td>
+                    {run.pointsEarned == null || run.pointsMax == null
+                      ? "—"
+                      : `${points(run.pointsEarned)}/${points(run.pointsMax)}`}
                   </td>
                   <td>{run.submittedAt ? date(run.submittedAt) : "—"}</td>
                   <td>
@@ -706,6 +743,15 @@ function MockRoom({
               </strong>{" "}
               câu · Sai hoặc bỏ trống <strong>{wrong.length}</strong> câu
             </p>
+            {run.pointsEarned != null && run.pointsMax != null && (
+              <p>
+                Đạt{" "}
+                <strong>
+                  {points(run.pointsEarned)}/{points(run.pointsMax)}
+                </strong>{" "}
+                điểm theo thang điểm của đề, quy về thang 10.
+              </p>
+            )}
             <p className="muted">
               {run.reason === "deadline"
                 ? "Bài tự nộp khi hết giờ."
@@ -762,8 +808,17 @@ function MockRoom({
                     ) : (
                       <>
                         <X size={15} aria-hidden="true" />{" "}
-                        {r.answered ? "Sai" : "Bỏ trống"}
+                        {r.answered
+                          ? r.earned
+                            ? "Đúng một phần"
+                            : "Sai"
+                          : "Bỏ trống"}
                       </>
+                    )}
+                    {r.max != null && (
+                      <span className="mock-points-earned">
+                        {points(r.earned ?? 0)}/{points(r.max)} đ
+                      </span>
                     )}
                   </span>
                 </span>

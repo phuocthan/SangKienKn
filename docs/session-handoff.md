@@ -1,5 +1,13 @@
 # Bàn giao session GreenEdu
 
+## Điểm theo loại câu cho Thi thử và Kiểm tra online — 14/12/2026
+
+Form tạo Thi thử và form tạo/sửa Kiểm tra online có khối **Tính điểm theo loại câu**: điểm mỗi câu TN nhiều phương án / TN đúng/sai / TN trả lời ngắn (0–10, tối đa 2 chữ số thập phân; mặc định 0,25 · 1 · 0,25 theo cấu trúc đề Bộ GD 2025), nút "Dùng mặc định", tổng điểm tối đa theo đề đã tải (nguồn ngân hàng: tính khi chốt đề). Người dùng chốt: **câu đúng/sai chấm theo số ý đúng** (sai 0 ý 100%, sai 1 ý 50%, sai 2 ý 25%, sai 3 ý 10%, sai hết 0) và **điểm bài quy về thang 10** (điểm đạt/tổng tối đa × 10, làm tròn 2 chữ số), hiện kèm điểm thô "đạt x/y". Mốc Top 10 ≥ 8 và Excel vẫn dùng điểm thang 10.
+
+Mã: `shared/exam-scoring.ts` (parse/chấm), `src/ExamPoints.tsx` + `src/exam-points.css`; Thi thử lưu `mock_exams.points`, `mock_exam_runs.points/points_earned/points_max`; online lưu `online_exam_sessions.points`, `exam_runs.points_earned/points_max` (migration bổ sung, cột mới cho phép NULL). Bài cũ `points` NULL giữ cách chấm cũ (mỗi câu bằng nhau, đúng/sai phải đúng đủ ý); săn thưởng không đổi. Kết quả hiện điểm thô tổng và từng câu (Thi thử: nhãn "Đúng một phần"; online: sau khi công bố). Điểm hiển thị tới 2 chữ số thập phân.
+
+QA: tsc, build đạt; backend 229/229 (thêm `server/exam-scoring.test.ts`: chấm từng phần, quy thang 10, API Thi thử và online có điểm). Chưa xem giao diện mới trên trình duyệt vì local dùng Railway, backend Railway chưa có phần này.
+
 ## Tab Thi thử trong Ôn tập — 14/12/2026
 
 Theo yêu cầu: khu Ôn tập có thêm tab **Thi thử** (thứ tự Ôn tập · Thi thử · Săn thưởng · Kiểm tra online). Giáo viên **Tạo bài thi thử**: tên, thời gian 1–180 phút (mặc định 45), tải đề Word/CSV bằng `ExamUpload` như Kiểm tra online (1–100 câu); xem kết quả từng học sinh/mở bài đã làm, Mở/Đóng bài, Xóa (xóa cả lượt làm, có xác nhận). Học sinh vào làm bất kỳ lúc nào khi bài mở: đồng hồ riêng, đáp án tự lưu, hết giờ tự nộp (server cho 30 giây trễ để giữ đáp án cuối); nộp xong thấy ngay điểm /10, số câu đúng, danh sách câu sai (bấm để cuộn tới), đáp án đúng, lời giải, lọc "Chỉ xem câu sai"; được làm lại nhiều lần và xem lại từng lần. Không cộng điểm thưởng/giờ học, không đưa câu vào luyện tập/ngân hàng/sổ tay; chặn bắt đầu khi học sinh đang có bài kiểm tra chính thức.

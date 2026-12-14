@@ -1,0 +1,42 @@
+.exam-points {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 14px 16px;
+  border: 1px solid #e1ede6;
+  border-radius: 12px;
+}
+.exam-points legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.exam-points p {
+  margin: 0;
+}
+.exam-points-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.exam-points-grid label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.exam-points-grid small {
+  color: var(--muted, #5c6b58);
+  font-weight: 400;
+}
+.exam-points-total {
+  font-weight: 600;
+}
+.exam-points .text-button {
+  justify-self: start;
+  min-height: 32px;
+  padding: 0;
+}
+@media (max-width: 700px) {
+  .exam-points-grid {
+    grid-template-columns: 1fr;
+  }
+}

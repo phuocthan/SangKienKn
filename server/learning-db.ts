@@ -117,6 +117,22 @@ export function ensureLearningSchema(db: DatabaseSync) {
         `ALTER TABLE exam_runs ADD COLUMN ${name} INTEGER NOT NULL DEFAULT 0`,
       );
   }
+  // Points per question kind for online exams (JSON); NULL = equal scoring.
+  if (
+    !db
+      .prepare("PRAGMA table_info(online_exam_sessions)")
+      .all()
+      .some((c) => c.name === "points")
+  )
+    db.exec("ALTER TABLE online_exam_sessions ADD COLUMN points TEXT");
+  for (const name of ["points_earned", "points_max"])
+    if (
+      !db
+        .prepare("PRAGMA table_info(exam_runs)")
+        .all()
+        .some((c) => c.name === name)
+    )
+      db.exec(`ALTER TABLE exam_runs ADD COLUMN ${name} REAL`);
   if (
     !db
       .prepare("PRAGMA table_info(online_exam_sessions)")

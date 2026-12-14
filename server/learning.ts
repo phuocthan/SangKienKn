@@ -24,6 +24,12 @@ import type { DatabaseSync } from "node:sqlite";
 import { chapterIsArchived } from "./chapter-archive.js";
 import { randomInt, randomUUID, createHash } from "node:crypto";
 import { questionInput } from "../shared/questions.js";
+import {
+  gradeWithPoints,
+  parseExamPoints,
+  questionPoints,
+  type ExamPoints,
+} from "../shared/exam-scoring.js";
 import { sampleByTopic } from "../shared/question-topics.js";
 import { lessonIsArchived, resolveQuestionLesson } from "./lesson-catalog.js";
 import { zipSync, strToU8 } from "fflate";
@@ -160,6 +166,15 @@ function releaseCorrections(db: DatabaseSync, run: Row, timestamp: number) {
   db.prepare("UPDATE exam_runs SET released=1 WHERE id=?").run(run.id);
 }
 
+/** Teacher-set points per question kind of an online exam, if any. */
+function examPoints(db: DatabaseSync, examId: unknown): ExamPoints | null {
+  if (!examId) return null;
+  const row = db
+    .prepare("SELECT points FROM online_exam_sessions WHERE exam_id=?")
+    .get(String(examId));
+  return row?.points ? json<ExamPoints>(row.points) : null;
+}
+
 function finalize(
   db: DatabaseSync,
   run: Row,
@@ -172,14 +187,33 @@ function finalize(
   const correct = questions.filter((q) =>
     answerCorrect(q, answers[q.id], q.gradingVersion === 2),
   ).length;
-  const score = questions.length
-    ? Math.round((correct / questions.length) * 100) / 10
-    : 0;
+  const points = examPoints(db, run.exam_id);
+  const graded = points
+    ? gradeWithPoints(
+        questions,
+        answers,
+        points,
+        (q) => (q as Snapshot).id,
+        (q) => (q as Snapshot).gradingVersion === 2,
+      )
+    : null;
+  const score = graded
+    ? graded.score
+    : questions.length
+      ? Math.round((correct / questions.length) * 100) / 10
+      : 0;
   db.exec("BEGIN IMMEDIATE");
   try {
     db.prepare(
-      "UPDATE exam_runs SET status='submitted',reason=?,score=?,submitted_at=? WHERE id=? AND status='active'",
-    ).run(reason, score, timestamp, run.id);
+      "UPDATE exam_runs SET status='submitted',reason=?,score=?,points_earned=?,points_max=?,submitted_at=? WHERE id=? AND status='active'",
+    ).run(
+      reason,
+      score,
+      graded?.earned ?? null,
+      graded?.max ?? null,
+      timestamp,
+      run.id,
+    );
     creditExamTime(db, run, reason, timestamp);
     if (run.kind === "hunt") {
       releaseCorrections(db, run, timestamp);
@@ -577,6 +611,7 @@ export function registerLearningRoutes(
           .prepare("SELECT * FROM exam_definitions WHERE id=?")
           .get(fresh.exam_id)
       : undefined;
+    const points = examPoints(db, fresh.exam_id);
     const released =
       fresh.status === "submitted" &&
       (role === "teacher" ||
@@ -613,6 +648,13 @@ export function registerLearningRoutes(
       answers,
       revision: fresh.revision,
       score: released ? fresh.score : null,
+      points: examPoints(db, fresh.exam_id),
+      pointsEarned:
+        released && fresh.points_earned != null
+          ? Number(fresh.points_earned)
+          : null,
+      pointsMax:
+        released && fresh.points_max != null ? Number(fresh.points_max) : null,
       reason: fresh.reason,
       ...(released
         ? {
@@ -622,6 +664,17 @@ export function registerLearningRoutes(
               correctIndex: q.correctIndex,
               correctAnswer: q.correctAnswer,
               explanation: q.explanation,
+              ...(points
+                ? {
+                    earned: questionPoints(
+                      q,
+                      answers[q.id],
+                      points,
+                      q.gradingVersion === 2,
+                    ),
+                    max: points[q.kind ?? "multiple-choice"],
+                  }
+                : {}),
             })),
           }
         : {}),
@@ -750,6 +803,7 @@ export function registerLearningRoutes(
             startedAt: online?.started_at ?? null,
             scheduledStartAt: online?.scheduled_start_at ?? null,
             progressChapterId: online?.progress_chapter_id ?? null,
+            points: online?.points ? json<ExamPoints>(online.points) : null,
             progressChapterTitle: online?.progress_chapter_id
               ? (db
                   .prepare("SELECT title FROM chapters WHERE id=?")
@@ -1711,6 +1765,7 @@ export function registerLearningRoutes(
       preparationMinutes: online.preparation_minutes,
       scheduledStartAt: online.scheduled_start_at ?? null,
       progressChapterId: online.progress_chapter_id ?? null,
+      points: online.points ? json<ExamPoints>(online.points) : null,
       ...(selection ?? {
         questions: json<Snapshot[]>(exam.questions).map((q) => ({
           chapterId: q.chapterId,
@@ -1756,6 +1811,16 @@ export function registerLearningRoutes(
     const durationMinutes = online
       ? number(req.body?.durationMinutes ?? 20, "Thời gian làm bài", 1, 180)
       : 20;
+    let points: ExamPoints | null = null;
+    if (online && req.body?.points != null) {
+      try {
+        points = parseExamPoints(req.body.points);
+      } catch (error) {
+        fail(400, (error as Error).message);
+      }
+      if (!Object.values(points).some((n) => n > 0))
+        fail(400, "Tổng điểm của đề phải lớn hơn 0.");
+    }
     const preparationMinutes = online
       ? number(req.body?.preparationMinutes ?? 3, "Thời gian chuẩn bị", 0, 60)
       : 0;
@@ -1860,6 +1925,14 @@ export function registerLearningRoutes(
       )
         fail(400, "Đề tải lên có câu trùng trong cùng chương.");
     }
+    if (
+      points &&
+      uploaded.length &&
+      !uploaded.some(
+        ({ content }) => points![content.kind ?? "multiple-choice"] > 0,
+      )
+    )
+      fail(400, "Tổng điểm của đề phải lớn hơn 0.");
     const id = editingId ?? randomUUID();
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -1955,8 +2028,8 @@ export function registerLearningRoutes(
         );
       if (online)
         db.prepare(
-          "UPDATE online_exam_sessions SET progress_chapter_id=? WHERE exam_id=?",
-        ).run(progressChapterId, id);
+          "UPDATE online_exam_sessions SET progress_chapter_id=?,points=? WHERE exam_id=?",
+        ).run(progressChapterId, points ? JSON.stringify(points) : null, id);
       if (requestId)
         db.prepare("INSERT INTO exam_creation_requests VALUES(?,?,?,?,?)").run(
           requestId,

@@ -320,7 +320,7 @@ function ExamGroup({
                 {teacher || ended
                   ? run.score == null
                     ? "Chưa có điểm"
-                    : `${run.score.toFixed(1)} / 10`
+                    : `${run.score.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} / 10`
                   : "Chờ công bố điểm"}{" "}
                 · {run.warnings} lần rời tab
               </p>

@@ -10,6 +10,12 @@ import {
   type QuestionAnswer,
   type QuestionKind,
 } from "../shared/question-types.js";
+import {
+  gradeWithPoints,
+  parseExamPoints,
+  questionPoints,
+  type ExamPoints,
+} from "../shared/exam-scoring.js";
 
 /**
  * Thi thử (mock exams): the teacher uploads a paper like an online exam, each
@@ -77,6 +83,20 @@ export function ensureMockExamSchema(db: DatabaseSync) {
     CREATE UNIQUE INDEX IF NOT EXISTS one_active_mock_run
       ON mock_exam_runs(mock_exam_id,student_id) WHERE status='active';
   `);
+  // Points per question kind (JSON). NULL keeps the original equal scoring.
+  const add = (table: string, column: string, type: string) => {
+    if (
+      !db
+        .prepare(`PRAGMA table_info(${table})`)
+        .all()
+        .some((c) => c.name === column)
+    )
+      db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  };
+  add("mock_exams", "points", "TEXT");
+  add("mock_exam_runs", "points", "TEXT");
+  add("mock_exam_runs", "points_earned", "REAL");
+  add("mock_exam_runs", "points_max", "REAL");
 }
 
 export function registerMockExamRoutes(
@@ -94,12 +114,18 @@ export function registerMockExamRoutes(
     const correct = questions.filter((q) =>
       answerCorrect(q, answers[q.id]),
     ).length;
+    const points = run.points ? json<ExamPoints>(run.points) : null;
+    const graded = points
+      ? gradeWithPoints(questions, answers, points, (q) => (q as Snapshot).id)
+      : null;
     db.prepare(
-      "UPDATE mock_exam_runs SET status='submitted',reason=?,score=?,correct_count=?,submitted_at=? WHERE id=? AND status='active'",
+      "UPDATE mock_exam_runs SET status='submitted',reason=?,score=?,correct_count=?,points_earned=?,points_max=?,submitted_at=? WHERE id=? AND status='active'",
     ).run(
       reason,
-      scoreOf(correct, questions.length),
+      graded ? graded.score : scoreOf(correct, questions.length),
       correct,
+      graded?.earned ?? null,
+      graded?.max ?? null,
       Math.min(timestamp, Number(run.deadline_at)),
       run.id,
     );
@@ -143,7 +169,9 @@ export function registerMockExamRoutes(
     const questions = json<Snapshot[]>(run.questions),
       answers = json<Record<string, QuestionAnswer>>(run.answers);
     const submitted = run.status === "submitted";
+    const points = run.points ? json<ExamPoints>(run.points) : null;
     return {
+      points,
       id: run.id,
       mockExamId: run.mock_exam_id,
       title: exam?.title ?? "Thi thử",
@@ -159,6 +187,12 @@ export function registerMockExamRoutes(
       answers,
       score: submitted ? Number(run.score) : null,
       correctCount: submitted ? Number(run.correct_count) : null,
+      pointsEarned:
+        submitted && run.points_earned != null
+          ? Number(run.points_earned)
+          : null,
+      pointsMax:
+        submitted && run.points_max != null ? Number(run.points_max) : null,
       ...(submitted
         ? {
             results: questions.map((q) => ({
@@ -172,6 +206,12 @@ export function registerMockExamRoutes(
               correctIndex: q.correctIndex,
               correctAnswer: q.correctAnswer,
               explanation: q.explanation,
+              ...(points
+                ? {
+                    earned: questionPoints(q, answers[q.id], points),
+                    max: points[q.kind ?? "multiple-choice"],
+                  }
+                : {}),
             })),
           }
         : {}),
@@ -224,6 +264,7 @@ export function registerMockExamRoutes(
           enabled: !!e.enabled,
           createdAt: e.created_at,
           chapterTitles: [...new Set(questions.map((q) => q.chapterTitle))],
+          points: e.points ? json<ExamPoints>(e.points) : null,
         };
         if (isTeacher) {
           const stats = db
@@ -258,6 +299,9 @@ export function registerMockExamRoutes(
               score: Number(r.score),
               correctCount: Number(r.correct_count),
               total: json<unknown[]>(r.questions).length,
+              pointsEarned:
+                r.points_earned == null ? null : Number(r.points_earned),
+              pointsMax: r.points_max == null ? null : Number(r.points_max),
               submittedAt: r.submitted_at,
             })),
         };
@@ -300,6 +344,13 @@ export function registerMockExamRoutes(
     const rows = req.body?.questions;
     if (!Array.isArray(rows) || !rows.length || rows.length > 100)
       fail(400, "Đề thi thử cần 1–100 câu hợp lệ.");
+    let points: ExamPoints | null = null;
+    if (req.body?.points !== undefined && req.body.points !== null)
+      try {
+        points = parseExamPoints(req.body.points);
+      } catch (error) {
+        fail(400, (error as Error).message);
+      }
     const chapters = new Map(
       db
         .prepare(
@@ -334,10 +385,15 @@ export function registerMockExamRoutes(
         chapterTitle: chapters.get(row.chapterId)!,
       };
     });
+    if (
+      points &&
+      !questions.some((q) => points![q.kind ?? "multiple-choice"] > 0)
+    )
+      fail(400, "Tổng điểm của đề phải lớn hơn 0.");
     const id = randomUUID();
     db.prepare(
-      `INSERT INTO mock_exams(id,classroom_id,teacher_id,title,questions,duration_minutes,enabled,created_at,request_id,fingerprint)
-      VALUES(?,?,?,?,?,?,1,?,?,?)`,
+      `INSERT INTO mock_exams(id,classroom_id,teacher_id,title,questions,duration_minutes,enabled,created_at,request_id,fingerprint,points)
+      VALUES(?,?,?,?,?,?,1,?,?,?,?)`,
     ).run(
       id,
       c.id,
@@ -348,6 +404,7 @@ export function registerMockExamRoutes(
       now(),
       requestId,
       fingerprint,
+      points ? JSON.stringify(points) : null,
     );
     res.status(201).json({ id });
   });
@@ -398,6 +455,8 @@ export function registerMockExamRoutes(
         correctCount:
           r.status === "submitted" ? Number(r.correct_count) : null,
         total: json<unknown[]>(r.questions).length,
+        pointsEarned: r.points_earned == null ? null : Number(r.points_earned),
+        pointsMax: r.points_max == null ? null : Number(r.points_max),
         startedAt: r.started_at,
         submittedAt: r.submitted_at ?? null,
       })),
@@ -434,8 +493,8 @@ export function registerMockExamRoutes(
     const id = randomUUID(),
       started = now();
     db.prepare(
-      `INSERT INTO mock_exam_runs(id,mock_exam_id,student_id,classroom_id,questions,answers,started_at,deadline_at,status,request_id)
-      VALUES(?,?,?,?,?,'{}',?,?,'active',?)`,
+      `INSERT INTO mock_exam_runs(id,mock_exam_id,student_id,classroom_id,questions,answers,started_at,deadline_at,status,request_id,points)
+      VALUES(?,?,?,?,?,'{}',?,?,'active',?,?)`,
     ).run(
       id,
       exam.id,
@@ -445,6 +504,7 @@ export function registerMockExamRoutes(
       started,
       started + Number(exam.duration_minutes) * 60000,
       requestId,
+      exam.points ?? null,
     );
     res
       .status(201)

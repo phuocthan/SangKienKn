@@ -1,3 +1,4 @@
+import type { ExamPoints } from "./exam-scoring.js";
 import type { QuestionKind, QuestionAnswer } from "./question-types";
 import type { SessionPolicy } from "./session-policy";
 export type LearningQuestion = {
@@ -61,6 +62,8 @@ export type ExamDefinition = {
   scheduledStartAt?: number | null;
   progressChapterId?: string | null;
   progressChapterTitle?: string | null;
+  /** Teacher-set points per question kind; null = equal scoring. */
+  points?: ExamPoints | null;
   id: string;
   title: string;
   startsAt: number;
@@ -86,6 +89,9 @@ export type ExamRun = {
   questions: LearningQuestion[];
   answers: Record<string, QuestionAnswer>;
   score: number | null;
+  points?: ExamPoints | null;
+  pointsEarned?: number | null;
+  pointsMax?: number | null;
   reason: string | null;
   results?: {
     questionId: string;
@@ -93,6 +99,8 @@ export type ExamRun = {
     correctIndex: number;
     correctAnswer?: string;
     explanation: string;
+    earned?: number;
+    max?: number;
   }[];
   revision: number;
 };

@@ -29,6 +29,12 @@ import { ExamUpload, type UploadedExamQuestion } from "./ExamUpload";
 import { ExamBank, type ExamBankSelection } from "./ExamBank";
 import { OnlineExamGroups } from "./OnlineExamGroups";
 import { HuntAccess } from "./HuntAccess";
+import {
+  ExamPointsFields,
+  cleanExamPoints,
+  examPointsError,
+} from "./ExamPoints";
+import { DEFAULT_EXAM_POINTS, type ExamPoints } from "../shared/exam-scoring";
 import type { Chapter, Classroom, User } from "./types";
 import type {
   ExamRun,
@@ -111,6 +117,9 @@ export function Learning({
   const [scheduleEnabled, setScheduleEnabled] = useState(false);
   const [scheduledDate, setScheduledDate] = useState("");
   const [progressChapterId, setProgressChapterId] = useState("");
+  const [examPoints, setExamPoints] = useState<ExamPoints>({
+    ...DEFAULT_EXAM_POINTS,
+  });
   const vietnamInput = (timestamp: number) =>
     new Date(timestamp + 7 * 3600000).toISOString().slice(0, 16);
   const scheduleDate = (timestamp: number) =>
@@ -131,6 +140,7 @@ export function Learning({
         preparationMinutes: number;
         scheduledStartAt: number | null;
         progressChapterId?: string | null;
+        points?: ExamPoints | null;
         chapterIds?: string[];
         questionCount?: number;
         lessonKeys?: string[];
@@ -138,6 +148,7 @@ export function Learning({
         questions?: UploadedExamQuestion[];
       }>(`/learning/exams/${id}/edit`);
       setProgressChapterId(draft.progressChapterId ?? "");
+      setExamPoints(draft.points ?? { ...DEFAULT_EXAM_POINTS });
       setTitle(draft.title);
       setExamSource(draft.source);
       setTabLimit(draft.tabLimit);
@@ -358,6 +369,11 @@ export function Learning({
       setFormError("Chọn ngày và giờ bắt đầu trong tương lai (giờ Việt Nam).");
       return;
     }
+    const pointsError = examPointsError(examPoints);
+    if (pointsError) {
+      setFormError(pointsError);
+      return;
+    }
     const body = {
       title,
       chapterIds: selectedChapters,
@@ -370,6 +386,7 @@ export function Learning({
       delivery: "online",
       durationMinutes,
       preparationMinutes,
+      points: cleanExamPoints(examPoints),
       ...(data?.examScheduling ? { scheduledStartAt } : {}),
       ...(data?.examProgressCredit
         ? { progressChapterId: progressChapterId || null }
@@ -443,6 +460,7 @@ export function Learning({
                 setScheduleEnabled(false);
                 setScheduledDate("");
                 setProgressChapterId("");
+                setExamPoints({ ...DEFAULT_EXAM_POINTS });
               }
               setEditingExamId(null);
               setFormError("");
@@ -791,6 +809,18 @@ export function Learning({
                         </details>
                       </fieldset>
                     )
+                  )}
+                  {examSource && (
+                    <ExamPointsFields
+                      value={examPoints}
+                      onChange={setExamPoints}
+                      questions={
+                        examSource === "upload"
+                          ? uploaded.map((row) => row.question)
+                          : undefined
+                      }
+                      disabled={busy || uploadBusy}
+                    />
                   )}
                   <fieldset disabled={busy || uploadBusy}>
                     <legend className="sr-only">Thời gian và giới hạn</legend>
@@ -1252,7 +1282,7 @@ export function Learning({
                         {teacher ? `${r.studentName} · ` : ""}
                         {r.status === "active"
                           ? `Đang làm · Hạn ${date(r.deadlineAt)}`
-                          : `Đã nộp · ${r.score == null ? "Chờ công bố điểm" : `${r.score.toFixed(1)} / 10`}`}{" "}
+                          : `Đã nộp · ${r.score == null ? "Chờ công bố điểm" : `${r.score.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} / 10`}`}{" "}
                         · {r.warnings} lần rời tab
                       </p>
                     </div>
@@ -1845,7 +1875,7 @@ function ExamRoom({
         <p>
           {active
             ? `${run.questions.filter((question) => answerComplete(question, answers[question.id])).length}/${run.questions.length} câu đã chọn · ${pending ? `${pending} thay đổi chưa đồng bộ` : "Đáp án đã lưu"}. Rời tab ${run.warnings}/${run.tabLimit}; đến lần ${run.tabLimit} bài sẽ tự nộp.`
-            : `${run.score == null ? "Chờ công bố điểm" : `Điểm ${run.score.toFixed(1)} / 10`} · ${run.reason === "tabs" ? "Tự nộp do rời tab" : run.reason === "deadline" ? "Tự nộp khi hết giờ" : run.reason === "teacher" ? "Giáo viên đã đóng bài thi" : run.reason === "idle" ? "Tự nộp do không tương tác" : "Đã hoàn thành"}.`}
+            : `${run.score == null ? "Chờ công bố điểm" : `Điểm ${run.score.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} / 10${run.pointsEarned != null && run.pointsMax != null ? ` (đạt ${run.pointsEarned.toLocaleString("vi-VN")}/${run.pointsMax.toLocaleString("vi-VN")} điểm theo thang của đề)` : ""}`} · ${run.reason === "tabs" ? "Tự nộp do rời tab" : run.reason === "deadline" ? "Tự nộp khi hết giờ" : run.reason === "teacher" ? "Giáo viên đã đóng bài thi" : run.reason === "idle" ? "Tự nộp do không tương tác" : "Đã hoàn thành"}.`}
         </p>
       </div>
       {!active && !run.results && (
@@ -1891,7 +1921,11 @@ function ExamRoom({
           />
           {run.results && (
             <div className="explanation" role="status">
-              <strong>{questionResult?.correct ? "Đúng" : "Cần ôn lại"}</strong>
+              <strong>
+                {questionResult?.correct ? "Đúng" : "Cần ôn lại"}
+                {questionResult?.max != null &&
+                  ` · ${(questionResult.earned ?? 0).toLocaleString("vi-VN")}/${questionResult.max.toLocaleString("vi-VN")} điểm`}
+              </strong>
               <p>
                 <QuestionText>{questionResult?.explanation}</QuestionText>
               </p>
