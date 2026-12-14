@@ -1,5 +1,9 @@
 # Bàn giao session GreenEdu
 
+## Sửa cấp cây trong Vườn lớp theo chương — 14/12/2026
+
+Lỗi người dùng báo (HS 24 Nhi lớp 11/2, Chương II 2 giờ 54 phút nhưng hiện Mầm): khi Vườn lớp lọc theo chương, `ClassCommunity` lấy cấp từ `honorees` của `/chapter-honors`, mà `rankClassHonors` chỉ giữ top 10; HS ngoài top 10 rơi về `?? 1` (Mầm). Endpoint giờ trả thêm `levels` (cấp trong chương của mọi thành viên, theo phút/cấp của lớp) và client dùng `levels`. Test bổ sung trong `server/honors-privacy.test.ts` (11 HS vượt top 10, HS 10440 s → cấp 3). Backend 237/237, build đạt.
+
 ## Nhận diện đáp án số trả lời ngắn — 14/12/2026
 
 Bộ nhận diện chung trong `shared/question-types.ts` (dùng ở mọi nơi chấm: luyện tập, săn thưởng, kiểm tra online, thi thử, sổ tay sửa sai, và khi lưu đáp án của GV):

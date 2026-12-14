@@ -21,6 +21,7 @@ type ChapterHonors = {
   chapters: { id: string; title: string }[];
   chapterId: string | null;
   honorees: VisibleClassHonoree[];
+  levels?: Record<string, number>;
 };
 
 const studyTime = (seconds: number) =>
@@ -56,6 +57,7 @@ export function ClassCommunity({
   const [chapters, setChapters] = useState<{ id: string; title: string }[]>([]);
   const [chapterId, setChapterId] = useState("");
   const [chapterHonors, setChapterHonors] = useState<{
+    levels?: Record<string, number>;
     chapterId: string;
     honorees: VisibleClassHonoree[];
   } | null>(null);
@@ -86,7 +88,11 @@ export function ClassCommunity({
           if (!Array.isArray(result?.honorees))
             throw new Error("Chưa tải được xếp hạng theo chương.");
           setChapterError("");
-          setChapterHonors({ chapterId, honorees: result.honorees });
+          setChapterHonors({
+            chapterId,
+            honorees: result.honorees,
+            levels: result.levels,
+          });
         })
         .catch((e) => {
           if (alive) setChapterError(errorMessage(e));
@@ -109,7 +115,11 @@ export function ClassCommunity({
   // In a chapter view each garden tree shows that chapter's level, not the best one.
   const chapterLevels =
     chapter && chapterReady
-      ? new Map(chapterHonors!.honorees.map((row) => [row.id, row.treeLevel]))
+      ? new Map(
+          chapterHonors!.levels
+            ? Object.entries(chapterHonors!.levels)
+            : chapterHonors!.honorees.map((row) => [row.id, row.treeLevel]),
+        )
       : null;
   useEffect(() => {
     let alive = true;

@@ -1157,6 +1157,11 @@ export function createApp(
     res.json({
       chapters,
       chapterId,
+      // Every member's level in this chapter: honorees stop at the top 10,
+      // so the chapter garden must not read levels from them (14/12/2026).
+      levels: Object.fromEntries(
+        students.map((s) => [s.id, s.chapterLevels[0].level]),
+      ),
       honorees: rankClassHonors(
         students,
         new Map(repairs.map((row) => [String(row.id), Number(row.n)])),

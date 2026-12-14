@@ -119,6 +119,29 @@ test("student honors omit peers' accuracy and answer counts while preserving tea
   assert.equal(second.honorees[0].treeLevel, 5);
   assert.equal(second.honorees[0].answeredCount, 0);
   assert.equal(second.honorees[1].treeLevel, 1);
+  // The chapter garden needs every member's level, not only the top 10.
+  for (let i = 0; i < 11; i++) {
+    db.prepare(
+      "INSERT INTO users(id,email,name,password,role) VALUES(?,?,?,'x','student')",
+    ).run(`extra-${i}`, `extra-${i}@greenedu.nk`, `Extra ${i}`);
+    db.prepare("INSERT INTO memberships VALUES('class-demo',?)").run(
+      `extra-${i}`,
+    );
+    db.prepare("INSERT INTO progress VALUES(?,'chapter-3',14400)").run(
+      `extra-${i}`,
+    );
+  }
+  db.prepare("INSERT INTO progress VALUES('student-2','chapter-3',10440)").run();
+  const crowded = (await chapterHonors(teacher, "chapter-3")).data;
+  assert.equal(crowded.honorees.length, 10);
+  assert.equal(
+    crowded.honorees.some((r: { id: string }) => r.id === "student-2"),
+    false,
+  );
+  assert.equal(crowded.levels["student-2"], 3); // 2 giờ 54 phút → Cây Non
+  assert.equal(crowded.levels["extra-0"], 5);
+  db.prepare("DELETE FROM progress WHERE chapter_id='chapter-3'").run();
+  db.prepare("DELETE FROM memberships WHERE student_id LIKE 'extra-%'").run();
   const own = (await chapterHonors(student, "chapter-1")).data.honorees;
   assert.deepEqual(
     own.map((r: { id: string }) => r.id),
