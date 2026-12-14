@@ -142,4 +142,25 @@ export function ensureLearningSchema(db: DatabaseSync) {
     db.exec(
       "ALTER TABLE online_exam_sessions ADD COLUMN preparation_minutes INTEGER NOT NULL DEFAULT 3 CHECK(preparation_minutes BETWEEN 0 AND 60)",
     );
+  // 15/12/2026: a review paper may credit all its study time to one chapter.
+  // Separate tables keep the positional inserts of older tables unchanged.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS review_blueprint_credit (
+      blueprint_id TEXT PRIMARY KEY REFERENCES review_blueprints(id),
+      chapter_id TEXT NOT NULL REFERENCES chapters(id)
+    );
+    CREATE TABLE IF NOT EXISTS review_session_credit (
+      session_id TEXT PRIMARY KEY REFERENCES review_sessions(id),
+      chapter_id TEXT NOT NULL REFERENCES chapters(id)
+    );
+    CREATE TABLE IF NOT EXISTS study_session_reviews (
+      study_session_id TEXT PRIMARY KEY, review_id TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS review_study_credit (
+      review_id TEXT NOT NULL, student_id TEXT NOT NULL REFERENCES users(id),
+      chapter_id TEXT NOT NULL REFERENCES chapters(id),
+      credited_ms INTEGER NOT NULL CHECK(credited_ms>=0), updated_at INTEGER NOT NULL,
+      PRIMARY KEY(review_id,chapter_id)
+    );
+  `);
 }

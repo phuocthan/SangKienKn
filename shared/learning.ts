@@ -146,6 +146,7 @@ export type LearningOverview = {
     questionCount: number;
     weights: Record<string, number>;
     source?: "upload" | "bank";
+    creditChapterId?: string | null;
     createdAt?: number;
   }[];
   exams: ExamDefinition[];

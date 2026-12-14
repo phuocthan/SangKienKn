@@ -57,6 +57,8 @@ export function Practice({
 }) {
   const [reviewId, setReviewId] = useState(initialReviewId);
   const [reviewTitle, setReviewTitle] = useState("");
+  // Review paper that credits all study time to one chapter.
+  const [reviewCredit, setReviewCredit] = useState<string | null>(null);
   const repeatRequest = useRef(crypto.randomUUID());
   const [questions, setQuestions] = useState<Question[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,6 +103,7 @@ export function Practice({
     if (reviewId) {
       api<{
         title: string;
+        creditChapterId?: string | null;
         questions: Question[];
         currentIndex: number;
         completed: boolean;
@@ -109,6 +112,7 @@ export function Practice({
         .then((r) => {
           if (!alive) return;
           setReviewTitle(r.title);
+          setReviewCredit(r.creditChapterId ?? null);
           setQuestions(r.questions);
           setIndex(r.currentIndex);
           setDone(r.completed);
@@ -163,7 +167,8 @@ export function Practice({
   }, [chapter.id, mode, questionId, lesson, reviewId, retryKey]);
 
   const canStudy = !loading && questions.length > 0 && !done;
-  const studyChapterId = questions[index]?.chapterId ?? chapter.id;
+  const studyChapterId =
+    (reviewId && reviewCredit) || questions[index]?.chapterId || chapter.id;
   useEffect(() => {
     if (!canStudy) return;
     let sessionId: string | undefined,
@@ -289,8 +294,12 @@ export function Practice({
     setTabCount(0);
     api<{ sessionId: string; policy?: SessionPolicy }>("/study/start", {
       chapterId: studyChapterId,
-      questionId: questions[index]?.id,
+      questionId:
+        questions[index]?.chapterId === studyChapterId
+          ? questions[index]?.id
+          : undefined,
       deviceId: browserDeviceId(),
+      ...(reviewId ? { reviewId } : {}),
     })
       .then((s) => {
         if (disposed) {

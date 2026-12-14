@@ -44,7 +44,12 @@ const examLabel = (member: StudyRangeMember) =>
         )
         .join("; ")
     : "Chưa có bài nộp";
-const EXAM_KIND = { mock: "Thi thử", hunt: "Săn thưởng", official: "Kiểm tra online" };
+const EXAM_KIND = {
+  review: "Ôn tập",
+  mock: "Thi thử",
+  hunt: "Săn thưởng",
+  official: "Kiểm tra online",
+};
 const examTimeItems = (member: StudyRangeMember) =>
   (member.examTime ?? []).map(
     (item) =>
@@ -198,7 +203,7 @@ export function StudentStudyStatistics({
         "Điểm thưởng săn điểm đã duyệt",
         "Điểm săn điểm chờ duyệt",
         "Điểm bài kiểm tra online",
-        "Thời gian làm bài đã cộng (Thi thử, Săn thưởng, Kiểm tra online)",
+        "Thời gian làm bài đã cộng (Ôn tập, Thi thử, Săn thưởng, Kiểm tra online)",
       ],
       ...data.report.members.map((member) => [
         member.name,

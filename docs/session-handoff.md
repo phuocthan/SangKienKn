@@ -1,5 +1,14 @@
 # Bàn giao session GreenEdu
 
+## Bài ôn: tải file không chọn chương, chọn chương nhận giờ — 15/12/2026
+
+- Form Tạo bài ôn bỏ ô "Chương cho file tải lên" (`ExamUpload chapterless`) và thêm "Cộng thời gian ôn vào chương" (mặc định chương đầu) cho cả nguồn file lẫn ngân hàng.
+- Bảng mới (bổ sung, không sửa bảng cũ): `review_blueprint_credit`, `review_session_credit`, `study_session_reviews`, `review_study_credit`.
+- Câu tải lên không chương được lưu vào chương nhận giờ. Phiên ôn có chương nhận giờ mở phiên học ở chương đó (`Practice` gửi `reviewId`). Câu trả lời ôn được tính cho chương đó trong `answerBackedEnd`.
+- Bài ôn cũ không có chương nhận giờ vẫn cộng theo chương của từng câu.
+- Thống kê theo khoảng ngày thêm mục "Ôn tập · tên bài: thời gian → chương" (theo `review_study_credit.updated_at`).
+- Test mới `server/review-credit.test.ts`. Bỏ bước chọn chương cũ trong `e2e/online-management.spec.ts` (form Kiểm tra online đã bỏ ô này từ trước).
+
 ## Giờ làm bài Săn thưởng/Kiểm tra online trong thống kê — 15/12/2026
 
 - Hai luồng đã cộng giờ từ trước qua `creditExamTime` (`server/exam-study-credit.ts`): vào `progress` (giờ nuôi cây) và `study_daily_time` (thống kê). Săn thưởng cộng vào chương của đề; Kiểm tra online cộng vào `progress_chapter_id`.

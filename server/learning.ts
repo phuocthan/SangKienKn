@@ -344,6 +344,11 @@ export function registerLearningRoutes(
         fail(403, "Chương không thuộc lớp này.");
     return value as string[];
   }
+  // Optional chapter that receives all study time of a review paper.
+  function creditChapter(classId: string, value: unknown) {
+    if (value === undefined || value === null || value === "") return null;
+    return chapterIds(classId, [value])[0];
+  }
   function answerValue(q: Snapshot, value: unknown, partial = false) {
     try {
       return validateQuestionAnswer(q, value, partial);
@@ -766,6 +771,12 @@ export function registerLearningRoutes(
           questionCount: p.question_count,
           weights: json(p.weights),
           source: p.paper_id ? "upload" : "bank",
+          creditChapterId:
+            (db
+              .prepare(
+                "SELECT chapter_id FROM review_blueprint_credit WHERE blueprint_id=?",
+              )
+              .get(p.id)?.chapter_id as string | undefined) ?? null,
           createdAt: p.created_at,
         })),
       exams: db
@@ -1359,7 +1370,13 @@ export function registerLearningRoutes(
         fail(409, "Mã tạo bài ôn đã dùng cho nội dung khác.");
       return res.json({ id: existing.blueprint_id });
     }
-    const ids = chapterIds(String(c.id), req.body?.chapterIds);
+    const credit = creditChapter(String(c.id), req.body?.creditChapterId);
+    const ids = chapterIds(
+      String(c.id),
+      credit && req.body?.chapterIds === undefined
+        ? [credit]
+        : req.body?.chapterIds,
+    );
     if (
       !Array.isArray(req.body?.questions) ||
       !req.body.questions.length ||
@@ -1367,7 +1384,10 @@ export function registerLearningRoutes(
     )
       fail(400, "Đề ôn cần 1–100 câu hợp lệ.");
     const uploaded = req.body.questions.map(
-      (row: { chapterId?: string; question?: unknown } | null) => {
+      (input: { chapterId?: string; question?: unknown } | null) => {
+        // Chapterless upload: questions are stored under the credit chapter.
+        const chapterless = !!credit && input?.chapterId === "";
+        const row = chapterless ? { ...input, chapterId: credit } : input;
         if (
           !row ||
           typeof row.chapterId !== "string" ||
@@ -1384,7 +1404,7 @@ export function registerLearningRoutes(
           ...content,
           lesson: resolveQuestionLesson(db, row.chapterId, content.lesson),
         };
-        if (lessonIsArchived(db, row.chapterId, content.lesson))
+        if (!chapterless && lessonIsArchived(db, row.chapterId, content.lesson))
           fail(409, "Bài trong đề ôn đã bị xóa; thêm lại bài trước.");
         return { chapterId: row.chapterId, content };
       },
@@ -1471,6 +1491,11 @@ export function registerLearningRoutes(
         fingerprint,
         JSON.stringify(questions),
       );
+      if (credit)
+        db.prepare("INSERT INTO review_blueprint_credit VALUES(?,?)").run(
+          id,
+          credit,
+        );
       db.exec("COMMIT");
     } catch (e) {
       db.exec("ROLLBACK");
@@ -1486,16 +1511,29 @@ export function registerLearningRoutes(
       weights = req.body?.weights ?? {};
     sample(ids, count, weights);
     const id = randomUUID(),
-      title = text(req.body?.title, "Tên bộ ôn", 120);
-    db.prepare("INSERT INTO review_blueprints VALUES(?,?,?,?,?,?,?)").run(
-      id,
-      c.id,
-      title,
-      JSON.stringify(ids),
-      count,
-      JSON.stringify(weights),
-      now(),
-    );
+      title = text(req.body?.title, "Tên bộ ôn", 120),
+      credit = creditChapter(String(c.id), req.body?.creditChapterId);
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.prepare("INSERT INTO review_blueprints VALUES(?,?,?,?,?,?,?)").run(
+        id,
+        c.id,
+        title,
+        JSON.stringify(ids),
+        count,
+        JSON.stringify(weights),
+        now(),
+      );
+      if (credit)
+        db.prepare("INSERT INTO review_blueprint_credit VALUES(?,?)").run(
+          id,
+          credit,
+        );
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
     res.status(201).json({ id });
   });
   app.post("/api/classrooms/:id/reviews", (req: AppRequest, res) => {
@@ -1517,6 +1555,7 @@ export function registerLearningRoutes(
     }
     let ids: string[], count: number, weights: unknown, title: string;
     let paper: Row | undefined;
+    let credit: string | null = null;
     if (req.body?.blueprintId) {
       const p = db
         .prepare(
@@ -1532,6 +1571,13 @@ export function registerLearningRoutes(
         .prepare("SELECT * FROM review_papers WHERE blueprint_id=?")
         .get(p.id);
       if (paper) chapterIds(String(c.id), ids);
+      credit =
+        (db
+          .prepare(
+            `SELECT k.chapter_id FROM review_blueprint_credit k JOIN chapters ch ON ch.id=k.chapter_id
+          WHERE k.blueprint_id=? AND ch.classroom_id=? AND ch.id NOT IN (SELECT chapter_id FROM archived_chapters)`,
+          )
+          .get(p.id, c.id)?.chapter_id as string | undefined) ?? null;
     } else {
       ids = chapterIds(c.id, req.body?.chapterIds);
       count = number(req.body?.questionCount ?? 0, "Số câu", 0, 100);
@@ -1539,6 +1585,7 @@ export function registerLearningRoutes(
       title = ids.length === 1 ? "Ôn chương" : "Ôn kỳ";
     }
     for (const id of ids) requirePractice(db, id);
+    if (credit) requirePractice(db, credit);
     const questions = paper
         ? shuffle(json<Snapshot[]>(paper.questions))
         : sample(ids, count, weights),
@@ -1561,6 +1608,11 @@ export function registerLearningRoutes(
           id,
           paper.blueprint_id,
         );
+      if (credit)
+        db.prepare("INSERT INTO review_session_credit VALUES(?,?)").run(
+          id,
+          credit,
+        );
       db.exec("COMMIT");
     } catch (e) {
       db.exec("ROLLBACK");
@@ -1568,6 +1620,13 @@ export function registerLearningRoutes(
     }
     res.status(201).json({ id });
   });
+  function reviewCredit(sessionId: string) {
+    return (
+      (db
+        .prepare("SELECT chapter_id FROM review_session_credit WHERE session_id=?")
+        .get(sessionId)?.chapter_id as string | undefined) ?? null
+    );
+  }
   function review(req: AppRequest) {
     student(req);
     const r = db
@@ -1579,6 +1638,8 @@ export function registerLearningRoutes(
       json<Snapshot[]>(r.questions).map((q) => q.chapterId),
     ))
       requirePractice(db, id);
+    const credit = reviewCredit(String(r.id));
+    if (credit) requirePractice(db, credit);
     return r;
   }
   app.post("/api/learning/reviews/:id/repeat", (req: AppRequest, res) => {
@@ -1631,6 +1692,12 @@ export function registerLearningRoutes(
           id,
           paper.blueprint_id,
         );
+      const credit = reviewCredit(String(original.id));
+      if (credit)
+        db.prepare("INSERT INTO review_session_credit VALUES(?,?)").run(
+          id,
+          credit,
+        );
       db.exec("COMMIT");
     } catch (e) {
       db.exec("ROLLBACK");
@@ -1645,6 +1712,7 @@ export function registerLearningRoutes(
     res.json({
       id: r.id,
       title: r.title,
+      creditChapterId: reviewCredit(String(r.id)),
       currentIndex: r.current_index,
       completed: !!r.completed,
       questions: json<Snapshot[]>(r.questions).map(cleanQuestion),
@@ -1674,7 +1742,13 @@ export function registerLearningRoutes(
     const q = qs.find((q) => q.id === req.body?.questionId);
     if (!q) fail(400, "Câu không thuộc bộ ôn.");
     const selected = answerValue(q, req.body?.selected);
-    guardStudy(db, req.user!.id, q.chapterId, now(), req.body?.studySessionId);
+    guardStudy(
+      db,
+      req.user!.id,
+      reviewCredit(String(r.id)) ?? q.chapterId,
+      now(),
+      req.body?.studySessionId,
+    );
     if (answers[q.id]) {
       if (answers[q.id].selected !== selected) fail(409, "Câu đã trả lời.");
       return res.json(studyFeedback(answers[q.id]));

@@ -143,6 +143,27 @@ export function createApp(
       : answerBackedEnd(db, studentId, chapterId, start, end);
   startStudyHistory(db, now());
   startWeeklyPractice(db, now());
+  // Runs inside creditStudyInterval's transaction: time of a study session
+  // opened for a review is also kept per review for the statistics.
+  const recordReviewCredit = (
+    studySessionId: string,
+    studentId: string,
+    chapterId: string,
+    ms: number,
+    at: number,
+  ) => {
+    if (ms <= 0) return;
+    const link = db
+      .prepare(
+        "SELECT review_id FROM study_session_reviews WHERE study_session_id=?",
+      )
+      .get(studySessionId);
+    if (!link) return;
+    db.prepare(
+      `INSERT INTO review_study_credit VALUES(?,?,?,?,?) ON CONFLICT(review_id,chapter_id)
+      DO UPDATE SET credited_ms=credited_ms+excluded.credited_ms,updated_at=excluded.updated_at`,
+    ).run(link.review_id, studentId, chapterId, Math.round(ms), at);
+  };
   const publicUser = (u: Row) => ({
     id: u.id,
     email: u.email,
@@ -2225,6 +2246,16 @@ export function createApp(
       userAgent: String(req.headers["user-agent"] ?? ""),
       deviceId: req.body?.deviceId,
     });
+    if (typeof req.body?.reviewId === "string") {
+      const owned = db
+        .prepare("SELECT 1 FROM review_sessions WHERE id=? AND student_id=?")
+        .get(req.body.reviewId, req.user!.id);
+      if (owned)
+        db.prepare("INSERT OR REPLACE INTO study_session_reviews VALUES(?,?)").run(
+          sessionId,
+          req.body.reviewId,
+        );
+    }
     res.json({ sessionId, policy: chapterPolicy(db, id) });
   });
   app.post("/api/study/:id/tab", (req: AppRequest, res) => {
@@ -2327,6 +2358,13 @@ export function createApp(
           Number(req.body.active),
           s.id,
         );
+        recordReviewCredit(
+          String(s.id),
+          req.user!.id,
+          String(s.chapter_id),
+          seconds * 1000,
+          timestamp,
+        );
       },
     );
     grantLearningMilestones(db, req.user!.id, now());
@@ -2394,6 +2432,13 @@ export function createApp(
           db.prepare(
             "DELETE FROM study_sessions WHERE id = ? AND student_id = ?",
           ).run(id, req.user!.id);
+          recordReviewCredit(
+            id,
+            req.user!.id,
+            String(s.chapter_id),
+            seconds * 1000,
+            timestamp,
+          );
         },
       );
     }

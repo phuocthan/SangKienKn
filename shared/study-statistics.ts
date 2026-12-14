@@ -32,7 +32,7 @@ export type StudyRangeMember = {
   /** Exam time credited to garden chapters, by submission day. */
   examTime?: {
     id: string;
-    kind: "mock" | "hunt" | "official";
+    kind: "review" | "mock" | "hunt" | "official";
     title: string;
     chapterTitle: string;
     seconds: number;

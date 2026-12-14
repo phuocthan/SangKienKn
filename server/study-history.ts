@@ -37,6 +37,11 @@ export function studyRangeReport(
     WHERE m.classroom_id=? AND (? IS NULL OR u.id=?) ORDER BY u.name,u.id`,
     )
     .all(classroomId, studentId ?? null, studentId ?? null);
+  const hasReviewCredit = !!db
+    .prepare(
+      "SELECT 1 FROM sqlite_master WHERE type='table' AND name='review_study_credit'",
+    )
+    .get();
   const hasMockCredit = !!db
     .prepare(
       "SELECT 1 FROM sqlite_master WHERE type='table' AND name='mock_exam_study_credit'",
@@ -79,6 +84,16 @@ export function studyRangeReport(
       WHERE r.classroom_id=? AND c.student_id=? AND r.submitted_at>=? AND r.submitted_at<?`,
         )
         .all(classroomId, u.id, start, end);
+      if (hasReviewCredit)
+        examTime.push(
+          ...db
+            .prepare(
+              `SELECT r.id,'review' AS kind,r.title,ch.title AS chapterTitle,c.credited_ms AS ms,c.updated_at AS submitted_at
+      FROM review_study_credit c JOIN review_sessions r ON r.id=c.review_id JOIN chapters ch ON ch.id=c.chapter_id
+      WHERE r.classroom_id=? AND c.student_id=? AND c.updated_at>=? AND c.updated_at<?`,
+            )
+            .all(classroomId, u.id, start, end),
+        );
       if (hasMockCredit)
         examTime.push(
           ...db
@@ -96,7 +111,7 @@ export function studyRangeReport(
         examTime: examTime
           .map((r) => ({
             id: String(r.id),
-            kind: String(r.kind) as "mock" | "hunt" | "official",
+            kind: String(r.kind) as "review" | "mock" | "hunt" | "official",
             title: String(r.title),
             chapterTitle: String(r.chapterTitle),
             seconds: Math.floor(Number(r.ms) / 1000),

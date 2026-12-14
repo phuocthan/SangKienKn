@@ -39,6 +39,9 @@ export function ReviewLibrary({
   const [count, setCount] = useState(0);
   const [semester, setSemester] = useState("");
   const [weights, setWeights] = useState<Record<string, number>>({});
+  const [creditChapterId, setCreditChapterId] = useState(
+    () => classroom.chapters[0]?.id ?? "",
+  );
   const requests = useRef(new Map<string, string>());
   const generation = useRef(0);
   const createButton = useRef<HTMLButtonElement>(null);
@@ -99,16 +102,17 @@ export function ReviewLibrary({
     e.preventDefault();
     if (busy || reading) return;
     setFormError("");
-    const ids =
-      source === "upload"
-        ? [...new Set(uploaded.map((q) => q.chapterId))]
-        : selected;
-    if (!ids.length) {
+    const ids = source === "upload" ? [creditChapterId] : selected;
+    if (source === "upload" ? !uploaded.length : !ids.length) {
       setFormError(
         source === "upload"
           ? "Tải đề Word hoặc CSV trước khi lưu."
           : "Chọn chương cho bài ôn.",
       );
+      return;
+    }
+    if (!creditChapterId) {
+      setFormError("Chọn chương nhận thời gian ôn.");
       return;
     }
     if (source === "upload" && !data?.reviewPapers) {
@@ -119,9 +123,10 @@ export function ReviewLibrary({
     try {
       const body =
         source === "upload"
-          ? { title, chapterIds: ids, questions: uploaded }
+          ? { title, creditChapterId, questions: uploaded }
           : {
               title,
+              creditChapterId,
               chapterIds: ids,
               questionCount: count,
               weights: Object.fromEntries(
@@ -296,14 +301,24 @@ export function ReviewLibrary({
             ) : (
               <div className="learning-list">
                 {data.blueprints.map((paper) => {
-                  const available = paper.chapterIds.every((id) =>
+                  const credit = paper.creditChapterId
+                    ? classroom.chapters.find(
+                        (c) => c.id === paper.creditChapterId,
+                      )
+                    : undefined;
+                  const available = [
+                    ...paper.chapterIds,
+                    ...(paper.creditChapterId ? [paper.creditChapterId] : []),
+                  ].every((id) =>
                     data.chapters.some(
                       (c) => c.id === id && c.practiceAllowed !== false,
                     ),
                   );
-                  const chapter = classroom.chapters.find((c) =>
-                    paper.chapterIds.includes(c.id),
-                  );
+                  const chapter =
+                    credit ??
+                    classroom.chapters.find((c) =>
+                      paper.chapterIds.includes(c.id),
+                    );
                   return (
                     <article
                       className="learning-row review-paper"
@@ -312,8 +327,10 @@ export function ReviewLibrary({
                       <div>
                         <h3>{paper.title}</h3>
                         <p>
-                          {paper.questionCount || "Toàn bộ"} câu ·{" "}
-                          {paper.chapterIds.length} chương
+                          {paper.questionCount || "Toàn bộ"} câu
+                          {credit
+                            ? ` · Cộng giờ: ${credit.title}`
+                            : ` · ${paper.chapterIds.length} chương`}
                           {teacher
                             ? ` · ${paper.source === "upload" ? "Đề tải lên" : "Ngân hàng"}`
                             : ""}
@@ -462,6 +479,21 @@ export function ReviewLibrary({
                   <option value="bank">Ngân hàng câu hỏi</option>
                 </select>
               </label>
+              <label>
+                Cộng thời gian ôn vào chương
+                <select
+                  name="review-credit-chapter"
+                  required
+                  value={creditChapterId}
+                  onChange={(e) => setCreditChapterId(e.target.value)}
+                >
+                  {classroom.chapters.map((ch) => (
+                    <option key={ch.id} value={ch.id}>
+                      {ch.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </fieldset>
             {source === "upload" ? (
               <>
@@ -481,6 +513,7 @@ export function ReviewLibrary({
                     questions={uploaded}
                     onChange={setUploaded}
                     onReadingChange={setReading}
+                    chapterless
                   />
                 </fieldset>
               </>

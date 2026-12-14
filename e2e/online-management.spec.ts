@@ -137,7 +137,6 @@ test("Word upload reads both real 15-question files without prior chapter checks
   );
   await expect(form.getByRole("alert")).toContainText("câu trùng");
   await expect(form).toContainText("15 câu đã chọn");
-  await form.getByLabel("Chương cho file tải lên").selectOption("learning-ch2");
   await file.setInputFiles(
     "artifacts/question-banks/bo-cau-hoi-vui-2-vui-hoc-moi-ngay.docx",
   );
