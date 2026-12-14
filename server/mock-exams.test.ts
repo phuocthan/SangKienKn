@@ -293,3 +293,74 @@ test("mock exam credits study time like practice: per answer, max 5 minutes, onc
   await f.request(`/mock-exam-runs/${idle.id}/submit`, {}, f.student);
   assert.equal(progress("chapter-1") - before1, 120);
 });
+
+test("mock exam credits a chosen chapter, or nothing when turned off", async (t) => {
+  const f = await fixture(t);
+  const progress = (chapterId: string) =>
+    Number(
+      f.db
+        .prepare(
+          "SELECT seconds FROM progress WHERE student_id='student-demo' AND chapter_id=?",
+        )
+        .get(chapterId)?.seconds ?? 0,
+    );
+  const paper = [
+    { chapterId: "chapter-1", question: questions[0] },
+    { chapterId: "chapter-2", question: questions[1] },
+  ];
+  assert.equal(
+    (
+      await f.request(
+        "/classrooms/class-demo/mock-exams",
+        { title: "Sai chương", questions: paper, timeCredit: "missing" },
+        f.teacher,
+      )
+    ).status,
+    400,
+  );
+  async function take(timeCredit: string) {
+    const created = await f.request(
+      "/classrooms/class-demo/mock-exams",
+      { title: `Giờ ${timeCredit}`, questions: paper, timeCredit },
+      f.teacher,
+    );
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    const run = (
+      await f.request(
+        `/mock-exams/${created.data.id}/start`,
+        { requestId: randomUUID() },
+        f.student,
+      )
+    ).data;
+    f.advance(60000);
+    await f.request(
+      `/mock-exam-runs/${run.id}/submit`,
+      {
+        answers: Object.fromEntries(
+          run.questions.map((q: { id: string }) => [q.id, 0]),
+        ),
+      },
+      f.student,
+    );
+    return created.data.id;
+  }
+  const b1 = progress("chapter-1"),
+    b3 = progress("chapter-3");
+  const id = await take("chapter-3");
+  // 1 min before the (simultaneous) answers + nothing after since submit is at the same moment.
+  assert.equal(progress("chapter-3") - b3, 60);
+  assert.equal(progress("chapter-1"), b1);
+  const list = await f.request(
+    "/classrooms/class-demo/mock-exams",
+    undefined,
+    f.teacher,
+  );
+  assert.equal(
+    list.data.exams.find((e: { id: string }) => e.id === id)
+      .timeCreditChapterTitle,
+    "Chương 3 · Động lực học",
+  );
+  await take("none");
+  assert.equal(progress("chapter-3") - b3, 60);
+  assert.equal(progress("chapter-1"), b1);
+});

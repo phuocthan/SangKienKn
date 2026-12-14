@@ -46,6 +46,8 @@ type MockExam = {
   enabled: boolean;
   createdAt: number;
   chapterTitles: string[];
+  timeCredit?: string;
+  timeCreditChapterTitle?: string | null;
   attempts?: number | Attempt[];
   students?: number;
   averageScore?: number | null;
@@ -218,8 +220,8 @@ export function MockExams({
           </h2>
           <p className="muted">
             {teacher
-              ? "Học sinh tự vào làm khi bài đang mở, có thể làm lại nhiều lần. Nộp xong được xem ngay điểm, câu sai và đáp án. Thời gian làm bài được cộng vào giờ học như Luyện tập; không cộng điểm thưởng."
-              : "Làm bài trong thời gian quy định. Nộp xong xem ngay điểm, câu sai và đáp án đúng. Có thể làm lại để luyện thêm. Thời gian làm bài được cộng vào giờ học như Luyện tập (tối đa 5 phút cho mỗi lần trả lời)."}
+              ? "Học sinh tự vào làm khi bài đang mở, có thể làm lại nhiều lần. Nộp xong được xem ngay điểm, câu sai và đáp án. Có thể chọn chương nhận giờ học khi tạo bài; không cộng điểm thưởng."
+              : "Làm bài trong thời gian quy định. Nộp xong xem ngay điểm, câu sai và đáp án đúng. Có thể làm lại để luyện thêm. Thời gian làm bài được cộng vào giờ học như Luyện tập (tối đa 5 phút cho mỗi lần trả lời) nếu giáo viên bật."}
           </p>
           {!exams.length ? (
             <p className="muted">
@@ -245,6 +247,13 @@ export function MockExams({
                         {exam.chapterTitles.length
                           ? ` · ${exam.chapterTitles.join(", ")}`
                           : ""}
+                      </p>
+                      <p className="muted">
+                        {exam.timeCredit === "none"
+                          ? "Không cộng giờ học"
+                          : exam.timeCreditChapterTitle
+                            ? `Cộng giờ học vào ${exam.timeCreditChapterTitle}`
+                            : "Cộng giờ học theo chương của từng câu"}
                       </p>
                       {teacher ? (
                         <p>
@@ -409,6 +418,7 @@ function CreateMockExam({
 }) {
   const [title, setTitle] = useState("");
   const [minutes, setMinutes] = useState(45);
+  const [timeCredit, setTimeCredit] = useState("questions");
   const [examPoints, setExamPoints] = useState<ExamPoints>({
     ...DEFAULT_EXAM_POINTS,
   });
@@ -436,6 +446,7 @@ function CreateMockExam({
         durationMinutes: minutes,
         questions: uploaded,
         points: cleanExamPoints(examPoints),
+        timeCredit,
         requestId: requestId.current,
       });
       onCreated();
@@ -477,6 +488,25 @@ function CreateMockExam({
               value={minutes}
               onChange={(e) => setMinutes(Number(e.target.value))}
             />
+          </label>
+          <label>
+            Cộng thời gian làm bài vào chương
+            <select
+              value={timeCredit}
+              onChange={(e) => setTimeCredit(e.target.value)}
+            >
+              <option value="questions">Theo chương của từng câu</option>
+              {classroom.chapters.map((ch) => (
+                <option key={ch.id} value={ch.id}>
+                  {ch.title}
+                </option>
+              ))}
+              <option value="none">Không cộng</option>
+            </select>
+            <small>
+              Tính như Luyện tập: mỗi lần trả lời được cộng thời gian kể từ lần
+              trả lời trước, tối đa 5 phút; cộng khi học sinh nộp bài.
+            </small>
           </label>
         </fieldset>
         <p className="muted">
@@ -885,7 +915,7 @@ function MockRoom({
       <div className="info-panel">
         <p>
           {answered}/{run.questions.length} câu đã làm · Đáp án tự lưu. Nộp bài
-          xong sẽ thấy ngay điểm, câu sai và đáp án. Giờ học được cộng khi nộp bài, tính theo các lần trả lời.
+          xong sẽ thấy ngay điểm, câu sai và đáp án. Giờ học (nếu bật) được cộng khi nộp bài, tính theo các lần trả lời.
         </p>
       </div>
       <div className="exam-columns">

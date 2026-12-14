@@ -103,6 +103,9 @@ export function ensureMockExamSchema(db: DatabaseSync) {
   add("mock_exam_runs", "points", "TEXT");
   add("mock_exam_runs", "points_earned", "REAL");
   add("mock_exam_runs", "points_max", "REAL");
+  // Where study time goes: NULL/'questions' = chapter of each answered
+  // question, 'none' = not credited, otherwise one chapter id of the class.
+  add("mock_exams", "time_credit", "TEXT");
   // When each answer was changed, so study time follows the practice rule.
   db.exec(`
     CREATE TABLE IF NOT EXISTS mock_exam_answer_events (
@@ -137,6 +140,13 @@ export function creditMockExamTime(
       .get(run.id)
   )
     return;
+  const mode = String(
+    db
+      .prepare("SELECT time_credit FROM mock_exams WHERE id=?")
+      .get(run.mock_exam_id)?.time_credit ?? "questions",
+  );
+  if (mode === "none") return;
+  const fixedChapter = mode === "questions" ? "" : mode;
   const questions = new Map(
     json<Snapshot[]>(run.questions).map((q) => [q.id, q.chapterId]),
   );
@@ -152,7 +162,8 @@ export function creditMockExamTime(
   let previous = start,
     lastChapter = "";
   for (const event of events) {
-    const chapterId = questions.get(String(event.question_id));
+    const chapterId =
+      fixedChapter || questions.get(String(event.question_id));
     if (!chapterId) continue;
     const at = Number(event.at);
     segments.push({
@@ -382,6 +393,13 @@ export function registerMockExamRoutes(
           createdAt: e.created_at,
           chapterTitles: [...new Set(questions.map((q) => q.chapterTitle))],
           points: e.points ? json<ExamPoints>(e.points) : null,
+          timeCredit: String(e.time_credit ?? "questions"),
+          timeCreditChapterTitle:
+            e.time_credit && !["questions", "none"].includes(String(e.time_credit))
+              ? (db
+                  .prepare("SELECT title FROM chapters WHERE id=?")
+                  .get(e.time_credit)?.title ?? null)
+              : null,
         };
         if (isTeacher) {
           const stats = db
@@ -461,6 +479,9 @@ export function registerMockExamRoutes(
     const rows = req.body?.questions;
     if (!Array.isArray(rows) || !rows.length || rows.length > 100)
       fail(400, "Đề thi thử cần 1–100 câu hợp lệ.");
+    const timeCredit = req.body?.timeCredit ?? "questions";
+    if (typeof timeCredit !== "string")
+      fail(400, "Chọn cách cộng thời gian làm bài.");
     let points: ExamPoints | null = null;
     if (req.body?.points !== undefined && req.body.points !== null)
       try {
@@ -502,6 +523,8 @@ export function registerMockExamRoutes(
         chapterTitle: chapters.get(row.chapterId)!,
       };
     });
+    if (!["questions", "none"].includes(timeCredit) && !chapters.has(timeCredit))
+      fail(400, "Chọn chương nhận thời gian trong lớp hiện tại.");
     if (
       points &&
       !questions.some((q) => points![q.kind ?? "multiple-choice"] > 0)
@@ -509,8 +532,8 @@ export function registerMockExamRoutes(
       fail(400, "Tổng điểm của đề phải lớn hơn 0.");
     const id = randomUUID();
     db.prepare(
-      `INSERT INTO mock_exams(id,classroom_id,teacher_id,title,questions,duration_minutes,enabled,created_at,request_id,fingerprint,points)
-      VALUES(?,?,?,?,?,?,1,?,?,?,?)`,
+      `INSERT INTO mock_exams(id,classroom_id,teacher_id,title,questions,duration_minutes,enabled,created_at,request_id,fingerprint,points,time_credit)
+      VALUES(?,?,?,?,?,?,1,?,?,?,?,?)`,
     ).run(
       id,
       c.id,
@@ -522,6 +545,7 @@ export function registerMockExamRoutes(
       requestId,
       fingerprint,
       points ? JSON.stringify(points) : null,
+      timeCredit,
     );
     res.status(201).json({ id });
   });

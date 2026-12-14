@@ -1,5 +1,9 @@
 # Bàn giao session GreenEdu
 
+## Thi thử chọn chương nhận giờ học — 14/12/2026
+
+Người dùng muốn Thi thử cũng "cộng thời gian làm bài vào chương chọn" như Kiểm tra online. Form Tạo bài thi thử thêm ô **Cộng thời gian làm bài vào chương**: *Theo chương của từng câu* (mặc định, như bản 5643b8c), một chương của lớp, hoặc *Không cộng*. Lưu `mock_exams.time_credit` ('questions' | 'none' | id chương; NULL của bài cũ = theo từng câu). Lượng giờ vẫn tính theo câu trả lời (tối đa 5 phút mỗi lần) vì Thi thử không có theo dõi rời tab/không tương tác. Danh sách giáo viên hiện cách cộng giờ của từng bài. Kiểm tra online giữ nguyên: đã có điểm theo loại câu và ô chọn chương (cộng trọn thời gian làm bài hợp lệ như trước). QA: tsc, build; backend 231/231.
+
 ## Thi thử cộng giờ học như Luyện tập — 14/12/2026
 
 Theo yêu cầu, thời gian làm Thi thử được cộng vào giờ học (cấp cây, thống kê ngày/tuần) theo quy tắc chống treo máy của Luyện tập (08/12): mỗi lần đổi đáp án ghi `mock_exam_answer_events`; khi nộp (tự nộp/hết giờ), mỗi câu trả lời được cộng khoảng thời gian từ lần trả lời trước (hoặc lúc bắt đầu) nhưng tối đa 5 phút, cộng thêm tối đa 5 phút sau câu cuối (không quá giờ nộp/hạn). Thời gian thuộc chương của câu vừa trả lời; ghi `progress` và `study_daily_time`, biên nhận `mock_exam_study_credit` (run, chương) để không cộng lặp. Lượt không trả lời câu nào không được cộng. Mã `creditMockExamTime` trong `server/mock-exams.ts`; test trong `server/mock-exams.test.ts`.
