@@ -218,8 +218,8 @@ export function MockExams({
           </h2>
           <p className="muted">
             {teacher
-              ? "Học sinh tự vào làm khi bài đang mở, có thể làm lại nhiều lần. Nộp xong được xem ngay điểm, câu sai và đáp án. Không cộng điểm thưởng hay giờ học."
-              : "Làm bài trong thời gian quy định. Nộp xong xem ngay điểm, câu sai và đáp án đúng. Có thể làm lại để luyện thêm."}
+              ? "Học sinh tự vào làm khi bài đang mở, có thể làm lại nhiều lần. Nộp xong được xem ngay điểm, câu sai và đáp án. Thời gian làm bài được cộng vào giờ học như Luyện tập; không cộng điểm thưởng."
+              : "Làm bài trong thời gian quy định. Nộp xong xem ngay điểm, câu sai và đáp án đúng. Có thể làm lại để luyện thêm. Thời gian làm bài được cộng vào giờ học như Luyện tập (tối đa 5 phút cho mỗi lần trả lời)."}
           </p>
           {!exams.length ? (
             <p className="muted">
@@ -885,7 +885,7 @@ function MockRoom({
       <div className="info-panel">
         <p>
           {answered}/{run.questions.length} câu đã làm · Đáp án tự lưu. Nộp bài
-          xong sẽ thấy ngay điểm, câu sai và đáp án.
+          xong sẽ thấy ngay điểm, câu sai và đáp án. Giờ học được cộng khi nộp bài, tính theo các lần trả lời.
         </p>
       </div>
       <div className="exam-columns">

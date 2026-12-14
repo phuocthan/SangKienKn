@@ -16,6 +16,12 @@ import {
   questionPoints,
   type ExamPoints,
 } from "../shared/exam-scoring.js";
+import { ANSWER_CREDIT_WINDOW_SECONDS } from "../shared/session-policy.js";
+import {
+  STUDY_DAY_MS,
+  studyDate,
+  studyDayStart,
+} from "../shared/study-statistics.js";
 
 /**
  * Thi thử (mock exams): the teacher uploads a paper like an online exam, each
@@ -97,6 +103,103 @@ export function ensureMockExamSchema(db: DatabaseSync) {
   add("mock_exam_runs", "points", "TEXT");
   add("mock_exam_runs", "points_earned", "REAL");
   add("mock_exam_runs", "points_max", "REAL");
+  // When each answer was changed, so study time follows the practice rule.
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS mock_exam_answer_events (
+      run_id TEXT NOT NULL REFERENCES mock_exam_runs(id),
+      question_id TEXT NOT NULL, at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS mock_exam_answer_run ON mock_exam_answer_events(run_id,at);
+    CREATE TABLE IF NOT EXISTS mock_exam_study_credit (
+      run_id TEXT NOT NULL, student_id TEXT NOT NULL REFERENCES users(id),
+      chapter_id TEXT NOT NULL REFERENCES chapters(id),
+      credited_ms INTEGER NOT NULL CHECK(credited_ms>=0),
+      PRIMARY KEY(run_id,chapter_id)
+    );
+  `);
+}
+
+/**
+ * Study time for a submitted mock exam, credited like practice (08/12/2026
+ * rule): each answer earns the time since the previous answer (or the start),
+ * at most ANSWER_CREDIT_WINDOW_SECONDS, plus up to that window after the last
+ * answer. Time goes to the chapter of the answered question. A receipt per
+ * run/chapter keeps retries from crediting twice.
+ */
+export function creditMockExamTime(
+  db: DatabaseSync,
+  run: Record<string, any>,
+  end: number,
+) {
+  if (
+    db
+      .prepare("SELECT 1 FROM mock_exam_study_credit WHERE run_id=?")
+      .get(run.id)
+  )
+    return;
+  const questions = new Map(
+    json<Snapshot[]>(run.questions).map((q) => [q.id, q.chapterId]),
+  );
+  const window = ANSWER_CREDIT_WINDOW_SECONDS * 1000;
+  const start = Number(run.started_at);
+  end = Math.min(end, Number(run.deadline_at));
+  const events = db
+    .prepare(
+      "SELECT question_id,at FROM mock_exam_answer_events WHERE run_id=? AND at>=? AND at<=? ORDER BY at,rowid",
+    )
+    .all(run.id, start, end);
+  const segments: { chapterId: string; from: number; to: number }[] = [];
+  let previous = start,
+    lastChapter = "";
+  for (const event of events) {
+    const chapterId = questions.get(String(event.question_id));
+    if (!chapterId) continue;
+    const at = Number(event.at);
+    segments.push({
+      chapterId,
+      from: Math.max(previous, at - window),
+      to: at,
+    });
+    previous = at;
+    lastChapter = chapterId;
+  }
+  if (lastChapter)
+    segments.push({
+      chapterId: lastChapter,
+      from: previous,
+      to: Math.min(end, previous + window),
+    });
+  const valid = new Set(
+    db
+      .prepare(
+        "SELECT id FROM chapters WHERE classroom_id=? AND id NOT IN (SELECT chapter_id FROM archived_chapters)",
+      )
+      .all(run.classroom_id)
+      .map((ch) => String(ch.id)),
+  );
+  const totals = new Map<string, number>();
+  for (const { chapterId, from, to } of segments) {
+    const ms = Math.round(to - from);
+    if (ms <= 0 || !valid.has(chapterId)) continue;
+    totals.set(chapterId, (totals.get(chapterId) ?? 0) + ms);
+    for (let cursor = Math.round(from); cursor < Math.round(to); ) {
+      const day = studyDate(cursor),
+        next = Math.min(Math.round(to), studyDayStart(day) + STUDY_DAY_MS);
+      db.prepare(
+        "INSERT INTO study_daily_time VALUES(?,?,?,?) ON CONFLICT(student_id,chapter_id,day) DO UPDATE SET credited_ms=credited_ms+excluded.credited_ms",
+      ).run(run.student_id, chapterId, day, next - cursor);
+      cursor = next;
+    }
+  }
+  for (const [chapterId, ms] of totals) {
+    db.prepare(
+      "INSERT INTO mock_exam_study_credit(run_id,student_id,chapter_id,credited_ms) VALUES(?,?,?,?)",
+    ).run(run.id, run.student_id, chapterId, ms);
+    db.prepare(
+      "INSERT INTO progress VALUES(?,?,?) ON CONFLICT(student_id,chapter_id) DO UPDATE SET seconds=seconds+excluded.seconds",
+    ).run(run.student_id, chapterId, ms / 1000);
+  }
+  return totals;
 }
 
 export function registerMockExamRoutes(
@@ -118,7 +221,9 @@ export function registerMockExamRoutes(
     const graded = points
       ? gradeWithPoints(questions, answers, points, (q) => (q as Snapshot).id)
       : null;
-    db.prepare(
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const updated = db.prepare(
       "UPDATE mock_exam_runs SET status='submitted',reason=?,score=?,correct_count=?,points_earned=?,points_max=?,submitted_at=? WHERE id=? AND status='active'",
     ).run(
       reason,
@@ -129,6 +234,12 @@ export function registerMockExamRoutes(
       Math.min(timestamp, Number(run.deadline_at)),
       run.id,
     );
+      if (updated.changes) creditMockExamTime(db, run, timestamp);
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
   }
   function sweep(where: string, ...args: (string | number)[]) {
     const timestamp = now();
@@ -223,23 +334,29 @@ export function registerMockExamRoutes(
       fail(400, "Đáp án không hợp lệ.");
     const questions = json<Snapshot[]>(run.questions),
       answers = json<Record<string, QuestionAnswer>>(run.answers);
+    const changed: string[] = [];
     for (const [id, value] of Object.entries(incoming as object)) {
       const q = questions.find((question) => question.id === id);
       if (!q) fail(400, "Câu không thuộc đề thi thử.");
-      if (value === null) {
-        delete answers[id];
-        continue;
-      }
-      try {
-        answers[id] = validateQuestionAnswer(q, value, true);
-      } catch (error) {
-        fail(400, (error as Error).message);
-      }
+      const before = JSON.stringify(answers[id] ?? null);
+      if (value === null) delete answers[id];
+      else
+        try {
+          answers[id] = validateQuestionAnswer(q, value, true);
+        } catch (error) {
+          fail(400, (error as Error).message);
+        }
+      if (JSON.stringify(answers[id] ?? null) !== before) changed.push(id);
     }
     db.prepare("UPDATE mock_exam_runs SET answers=? WHERE id=?").run(
       JSON.stringify(answers),
       run.id,
     );
+    const at = now();
+    for (const id of changed)
+      db.prepare(
+        "INSERT INTO mock_exam_answer_events(run_id,question_id,at) VALUES(?,?,?)",
+      ).run(run.id, id, at);
   }
 
   app.get("/api/classrooms/:id/mock-exams", (req: AppRequest, res) => {

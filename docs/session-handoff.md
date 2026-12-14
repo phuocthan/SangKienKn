@@ -1,5 +1,11 @@
 # Bàn giao session GreenEdu
 
+## Thi thử cộng giờ học như Luyện tập — 14/12/2026
+
+Theo yêu cầu, thời gian làm Thi thử được cộng vào giờ học (cấp cây, thống kê ngày/tuần) theo quy tắc chống treo máy của Luyện tập (08/12): mỗi lần đổi đáp án ghi `mock_exam_answer_events`; khi nộp (tự nộp/hết giờ), mỗi câu trả lời được cộng khoảng thời gian từ lần trả lời trước (hoặc lúc bắt đầu) nhưng tối đa 5 phút, cộng thêm tối đa 5 phút sau câu cuối (không quá giờ nộp/hạn). Thời gian thuộc chương của câu vừa trả lời; ghi `progress` và `study_daily_time`, biên nhận `mock_exam_study_credit` (run, chương) để không cộng lặp. Lượt không trả lời câu nào không được cộng. Mã `creditMockExamTime` trong `server/mock-exams.ts`; test trong `server/mock-exams.test.ts`.
+
+Sự cố: commit `33486ba` (điểm theo loại câu) deploy Railway **thất bại** vì lỗi kiểu trong `server/exam-scoring.test.ts` (Railway chạy `tsc` khi build; lần đó tôi chỉ chạy `vite build`). Đã sửa ở `a24643b`. Bài học: chạy `npx tsc --noEmit` sau khi thêm test, trước khi push.
+
 ## Điểm theo loại câu cho Thi thử và Kiểm tra online — 14/12/2026
 
 Form tạo Thi thử và form tạo/sửa Kiểm tra online có khối **Tính điểm theo loại câu**: điểm mỗi câu TN nhiều phương án / TN đúng/sai / TN trả lời ngắn (0–10, tối đa 2 chữ số thập phân; mặc định 0,25 · 1 · 0,25 theo cấu trúc đề Bộ GD 2025), nút "Dùng mặc định", tổng điểm tối đa theo đề đã tải (nguồn ngân hàng: tính khi chốt đề). Người dùng chốt: **câu đúng/sai chấm theo số ý đúng** (sai 0 ý 100%, sai 1 ý 50%, sai 2 ý 25%, sai 3 ý 10%, sai hết 0) và **điểm bài quy về thang 10** (điểm đạt/tổng tối đa × 10, làm tròn 2 chữ số), hiện kèm điểm thô "đạt x/y". Mốc Top 10 ≥ 8 và Excel vẫn dùng điểm thang 10.
@@ -10,7 +16,7 @@ QA: tsc, build đạt; backend 229/229 (thêm `server/exam-scoring.test.ts`: ch�
 
 ## Tab Thi thử trong Ôn tập — 14/12/2026
 
-Theo yêu cầu: khu Ôn tập có thêm tab **Thi thử** (thứ tự Ôn tập · Thi thử · Săn thưởng · Kiểm tra online). Giáo viên **Tạo bài thi thử**: tên, thời gian 1–180 phút (mặc định 45), tải đề Word/CSV bằng `ExamUpload` như Kiểm tra online (1–100 câu); xem kết quả từng học sinh/mở bài đã làm, Mở/Đóng bài, Xóa (xóa cả lượt làm, có xác nhận). Học sinh vào làm bất kỳ lúc nào khi bài mở: đồng hồ riêng, đáp án tự lưu, hết giờ tự nộp (server cho 30 giây trễ để giữ đáp án cuối); nộp xong thấy ngay điểm /10, số câu đúng, danh sách câu sai (bấm để cuộn tới), đáp án đúng, lời giải, lọc "Chỉ xem câu sai"; được làm lại nhiều lần và xem lại từng lần. Không cộng điểm thưởng/giờ học, không đưa câu vào luyện tập/ngân hàng/sổ tay; chặn bắt đầu khi học sinh đang có bài kiểm tra chính thức.
+Theo yêu cầu: khu Ôn tập có thêm tab **Thi thử** (thứ tự Ôn tập · Thi thử · Săn thưởng · Kiểm tra online). Giáo viên **Tạo bài thi thử**: tên, thời gian 1–180 phút (mặc định 45), tải đề Word/CSV bằng `ExamUpload` như Kiểm tra online (1–100 câu); xem kết quả từng học sinh/mở bài đã làm, Mở/Đóng bài, Xóa (xóa cả lượt làm, có xác nhận). Học sinh vào làm bất kỳ lúc nào khi bài mở: đồng hồ riêng, đáp án tự lưu, hết giờ tự nộp (server cho 30 giây trễ để giữ đáp án cuối); nộp xong thấy ngay điểm /10, số câu đúng, danh sách câu sai (bấm để cuộn tới), đáp án đúng, lời giải, lọc "Chỉ xem câu sai"; được làm lại nhiều lần và xem lại từng lần. Không cộng điểm thưởng, không đưa câu vào luyện tập/ngân hàng/sổ tay (giờ học: xem mục cộng giờ Thi thử); chặn bắt đầu khi học sinh đang có bài kiểm tra chính thức.
 
 Mã: `server/mock-exams.ts` (bảng mới `mock_exams`, `mock_exam_runs`, migration bổ sung, không sửa bảng cũ), `src/MockExams.tsx`, `src/mock-exams.css`, tab/route trong `src/App.tsx`. API: `GET/POST /api/classrooms/:id/mock-exams`, `POST /api/mock-exams/:id/{state,delete,start}`, `GET /api/mock-exams/:id/results`, `GET /api/mock-exam-runs/:id`, `POST /api/mock-exam-runs/:id/{answers,submit}`.
 

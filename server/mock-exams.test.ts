@@ -222,3 +222,74 @@ test("mock exam: teacher uploads, student retakes and sees results immediately",
     0,
   );
 });
+
+test("mock exam credits study time like practice: per answer, max 5 minutes, once", async (t) => {
+  const f = await fixture(t);
+  const created = await f.request(
+    "/classrooms/class-demo/mock-exams",
+    {
+      title: "Thi thử cộng giờ",
+      durationMinutes: 60,
+      questions: [
+        { chapterId: "chapter-1", question: questions[0] },
+        { chapterId: "chapter-2", question: questions[1] },
+      ],
+    },
+    f.teacher,
+  );
+  const run = (
+    await f.request(
+      `/mock-exams/${created.data.id}/start`,
+      { requestId: randomUUID() },
+      f.student,
+    )
+  ).data;
+  const byChapter = (chapterId: string) =>
+    run.questions.find((q: { chapterId: string }) => q.chapterId === chapterId)
+      .id;
+  const progress = (chapterId: string) =>
+    Number(
+      f.db
+        .prepare(
+          "SELECT seconds FROM progress WHERE student_id='student-demo' AND chapter_id=?",
+        )
+        .get(chapterId)?.seconds ?? 0,
+    );
+  const before1 = progress("chapter-1"),
+    before2 = progress("chapter-2");
+  f.advance(2 * 60000); // 2 min reading, then answers chapter 1
+  await f.request(
+    `/mock-exam-runs/${run.id}/answers`,
+    { answers: { [byChapter("chapter-1")]: 0 } },
+    f.student,
+  );
+  f.advance(20 * 60000); // idle 20 min: only 5 min count
+  await f.request(
+    `/mock-exam-runs/${run.id}/answers`,
+    { answers: { [byChapter("chapter-2")]: 1 } },
+    f.student,
+  );
+  f.advance(60000); // submit 1 min later
+  const submitted = await f.request(
+    `/mock-exam-runs/${run.id}/submit`,
+    { answers: { [byChapter("chapter-1")]: 0, [byChapter("chapter-2")]: 1 } },
+    f.student,
+  );
+  assert.equal(submitted.data.status, "submitted");
+  assert.equal(progress("chapter-1") - before1, 120);
+  assert.equal(progress("chapter-2") - before2, 300 + 60);
+  // Re-submitting does not credit again.
+  await f.request(`/mock-exam-runs/${run.id}/submit`, {}, f.student);
+  assert.equal(progress("chapter-2") - before2, 360);
+  // A run with no answers earns nothing.
+  const idle = (
+    await f.request(
+      `/mock-exams/${created.data.id}/start`,
+      { requestId: randomUUID() },
+      f.student,
+    )
+  ).data;
+  f.advance(10 * 60000);
+  await f.request(`/mock-exam-runs/${idle.id}/submit`, {}, f.student);
+  assert.equal(progress("chapter-1") - before1, 120);
+});

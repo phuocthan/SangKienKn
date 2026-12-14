@@ -6,7 +6,7 @@ Thi thử và Kiểm tra online cho giáo viên đặt điểm mỗi câu theo l
 
 ## Thi thử — 14/12/2026
 
-Tab Thi thử trong Ôn tập: giáo viên tải đề Word/CSV như Kiểm tra online; học sinh tự làm có giờ, nộp xong thấy ngay điểm, câu sai, đáp án và lời giải, được làm lại. Bảng riêng, không ảnh hưởng thi chính thức/thưởng/giờ học. Chi tiết đầu session-handoff.md và [review-papers.md](review-papers.md).
+Tab Thi thử trong Ôn tập: giáo viên tải đề Word/CSV như Kiểm tra online; học sinh tự làm có giờ, nộp xong thấy ngay điểm, câu sai, đáp án và lời giải, được làm lại. Bảng riêng, không ảnh hưởng thi chính thức/thưởng; thời gian làm bài cộng giờ học như Luyện tập (cập nhật 14/12). Chi tiết đầu session-handoff.md và [review-papers.md](review-papers.md).
 
 ## Trừ giờ phạt mức A — 08/12/2026
 
