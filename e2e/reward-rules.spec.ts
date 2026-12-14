@@ -14,7 +14,7 @@ test("teacher saves a class threshold and uploads Word without fetching a vanish
   await page.getByLabel("Chọn lớp học").selectOption("learning-class");
   await navigateTo(page, { name: "Săn thưởng", exact: true });
   const settings = page.getByRole("form", { name: "Ngưỡng điểm Săn thưởng" });
-  await settings.getByLabel("Điểm tối thiểu để xét điểm cộng").fill("7.5");
+  await settings.getByLabel("Điểm tối thiểu để xét điểm thưởng").fill("7.5");
   await settings.getByRole("button", { name: "Lưu ngưỡng điểm" }).click();
   await expect(
     page.getByText("Đã lưu ngưỡng điểm Săn thưởng cho lớp này."),
@@ -149,7 +149,7 @@ test("online has its own ranked approval list and never shows hunt proposals", a
   await page.getByLabel("Chọn lớp học").selectOption("learning-class");
   await navigateTo(page, { name: "Kiểm tra", exact: true });
   const rewards = page.getByRole("region", {
-    name: "Điểm cộng kiểm tra online",
+    name: "Điểm thưởng kiểm tra online",
   });
   await expect(rewards.getByText(/kể cả lượt tự nộp do rời tab/)).toBeVisible();
   await expect(rewards.getByText(/Hạng 1 · 9.5\/10/)).toBeVisible();

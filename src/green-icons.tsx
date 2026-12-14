@@ -93,8 +93,8 @@ export const CauDaKhacPhuc = make("cau-da-khac-phuc", "Câu đã khắc phục",
 export const CayRaHoa = make("cay-ra-hoa", "Cây đã ra hoa", <><path d="M12 12.5V21"/><path style={{fill:"var(--gi-fill,#cfe6c4)"}} d="M12 18c0-2.2 1.6-3.7 4.2-3.7 0 2.2-1.6 3.7-4.2 3.7z"/><ellipse style={{fill:"var(--gi-fill,#cfe6c4)"}} cx="12.00" cy="5.50" rx="2.2" ry="2.9" transform="rotate(0 12.00 5.50)"/><ellipse style={{fill:"var(--gi-fill,#cfe6c4)"}} cx="14.95" cy="7.64" rx="2.2" ry="2.9" transform="rotate(72 14.95 7.64)"/><ellipse style={{fill:"var(--gi-fill,#cfe6c4)"}} cx="13.82" cy="11.11" rx="2.2" ry="2.9" transform="rotate(144 13.82 11.11)"/><ellipse style={{fill:"var(--gi-fill,#cfe6c4)"}} cx="10.18" cy="11.11" rx="2.2" ry="2.9" transform="rotate(216 10.18 11.11)"/><ellipse style={{fill:"var(--gi-fill,#cfe6c4)"}} cx="9.05" cy="7.64" rx="2.2" ry="2.9" transform="rotate(288 9.05 7.64)"/><circle style={{fill:"var(--gi-accent,#f2c14e)"}} cx="12" cy="8.6" r="1.9"/></>, "pop");
 /** Thành viên hoạt động */
 export const ThanhVienHoatDong = make("thanh-vien-hoat-dong", "Thành viên hoạt động", <><circle style={{fill:"var(--gi-fill,#cfe6c4)"}} cx="9" cy="8" r="3.6"/><path d="M2.5 20.5a6.5 6.5 0 0 1 13 0M16.5 14.6a5 5 0 0 1 5 5"/><circle style={{fill:"var(--gi-accent,#f2c14e)"}} cx="18.5" cy="7" r="2.6"/></>);
-/** Điểm cộng */
-export const DiemCong = make("diem-cong", "Điểm cộng", <><circle style={{fill:"var(--gi-accent,#f2c14e)"}} cx="11" cy="13" r="7.5"/><path d="M11 9.8v6.4M7.8 13h6.4M19.5 2.5v4M17.5 4.5h4"/></>, "pop");
+/** Điểm thưởng */
+export const DiemCong = make("diem-cong", "Điểm thưởng", <><circle style={{fill:"var(--gi-accent,#f2c14e)"}} cx="11" cy="13" r="7.5"/><path d="M11 9.8v6.4M7.8 13h6.4M19.5 2.5v4M17.5 4.5h4"/></>, "pop");
 /** Vé kiểm tra */
 export const VeKiemTra = make("ve-kiem-tra", "Vé kiểm tra", <><path style={{fill:"var(--gi-fill,#cfe6c4)"}} d="M4 6h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4V7a1 1 0 0 1 1-1z"/><path d="M15 6v2M15 11v2M15 16v2"/><path d="M7.5 14.5c0-2 1.3-3.3 3.5-3.3 0 2-1.3 3.3-3.5 3.3z"/></>);
 /** Đang học */

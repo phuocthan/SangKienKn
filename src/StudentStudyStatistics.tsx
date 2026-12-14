@@ -187,7 +187,7 @@ export function StudentStudyStatistics({
         "Học sinh",
         "Thời gian học",
         "Tỉ lệ đúng",
-        "Điểm cộng săn điểm đã duyệt",
+        "Điểm thưởng săn điểm đã duyệt",
         "Điểm săn điểm chờ duyệt",
         "Điểm bài kiểm tra online",
       ],
@@ -387,7 +387,7 @@ export function StudentStudyStatistics({
                     <th scope="col">Học sinh</th>
                     <th scope="col">Thời gian học</th>
                     <th scope="col">Tỉ lệ đúng</th>
-                    <th scope="col">Điểm cộng săn điểm đã duyệt</th>
+                    <th scope="col">Điểm thưởng săn điểm đã duyệt</th>
                     <th scope="col">Điểm săn điểm chờ duyệt</th>
                     <th scope="col">Điểm bài kiểm tra online</th>
                   </tr>

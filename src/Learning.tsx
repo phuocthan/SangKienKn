@@ -1301,12 +1301,12 @@ export function Learning({
           <section
             className="card learning-section"
             aria-label={
-              onlinePage ? "Điểm cộng kiểm tra online" : "Điểm thưởng hệ thống"
+              onlinePage ? "Điểm thưởng kiểm tra online" : "Điểm thưởng hệ thống"
             }
           >
             <h2>
               {onlinePage
-                ? "Top 10 xét điểm cộng online"
+                ? "Top 10 xét điểm thưởng online"
                 : "Điểm thưởng hệ thống"}
             </h2>
             <p>
@@ -1436,9 +1436,9 @@ function HuntRewardSettings({
       }}
     >
       <fieldset disabled={disabled}>
-        <legend>Điểm cộng Săn thưởng · Cài đặt riêng lớp này</legend>
+        <legend>Điểm thưởng Săn thưởng · Cài đặt riêng lớp này</legend>
         <label>
-          Điểm tối thiểu để xét điểm cộng
+          Điểm tối thiểu để xét điểm thưởng
           <input
             name="huntMinimumScore"
             autoComplete="off"
