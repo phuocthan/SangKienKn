@@ -1,4 +1,4 @@
-import { parseQuestionKind } from "./question-types";
+import { parseQuestionKind, parseTruthKey } from "./question-types";
 import { Unzip, UnzipInflate } from "fflate";
 import {
   questionInput,
@@ -101,7 +101,10 @@ const fieldNames: Record<Field, string> = {
   explanation: "Lời giải",
 };
 
-export function parseQuestionWordText(source: string): {
+export function parseQuestionWordText(
+  source: string,
+  options: { requireLesson?: boolean } = {},
+): {
   questions: QuestionInput[];
   errors: string[];
 } {
@@ -171,14 +174,16 @@ export function parseQuestionWordText(source: string): {
   blocks.forEach(({ fields, errors: blockErrors }, index) => {
     let kind;
     try {
-      kind = parseQuestionKind(fields.kind);
+      kind = fields.kind?.trim()
+        ? parseQuestionKind(fields.kind)
+        : inferKind(fields);
     } catch (e) {
       errors.push("Câu " + (index + 1) + ": " + (e as Error).message);
       return;
     }
     const required: Field[] = [
       "text",
-      "lesson",
+      ...(options.requireLesson === false ? [] : (["lesson"] as Field[])),
       "answer",
       "explanation",
       ...(kind === "multiple-choice"
@@ -204,7 +209,7 @@ export function parseQuestionWordText(source: string): {
         throw new Error("Đáp án phải là một chữ A, B, C hoặc D.");
       const question = questionInput({
         text: fields.text,
-        lesson: fields.lesson,
+        lesson: fields.lesson?.trim() ? fields.lesson : undefined,
         kind,
         correctAnswer: fields.answer,
         choices:
@@ -226,4 +231,25 @@ export function parseQuestionWordText(source: string): {
     }
   });
   return { questions, errors };
+}
+
+/**
+ * Without a "Loại câu hỏi" label: no A–D lines means short answer; 2–4
+ * statements with a Đ/S key (one per statement) mean true/false;
+ * otherwise multiple choice, as before.
+ */
+function inferKind(fields: Partial<Record<Field, string>>) {
+  const options = (["A", "B", "C", "D"] as Field[]).filter(
+    (f) => fields[f]?.trim(),
+  );
+  if (!options.length && fields.answer?.trim()) return "short-answer";
+  if (options.length >= 2 && fields.answer?.trim()) {
+    try {
+      if (parseTruthKey(fields.answer).length === options.length)
+        return "true-false";
+    } catch {
+      // Not a Đ/S key: multiple choice.
+    }
+  }
+  return parseQuestionKind("");
 }

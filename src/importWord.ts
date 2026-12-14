@@ -10,7 +10,10 @@ const wordNamespace =
 const mathNamespace =
   "http://schemas.openxmlformats.org/officeDocument/2006/math";
 
-export function parseWordFile(data: Uint8Array) {
+export function parseWordFile(
+  data: Uint8Array,
+  options: { requireLesson?: boolean } = {},
+) {
   const xml = readWordDocument(data);
   if (/<!DOCTYPE|<!ENTITY/i.test(xml))
     throw new Error(
@@ -113,5 +116,5 @@ export function parseWordFile(data: Uint8Array) {
   const paragraphs = Array.from(
     body.getElementsByTagNameNS(wordNamespace, "p"),
   );
-  return parseQuestionWordText(paragraphs.map(text).join("\n"));
+  return parseQuestionWordText(paragraphs.map(text).join("\n"), options);
 }

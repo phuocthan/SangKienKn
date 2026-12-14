@@ -9,25 +9,51 @@ export type AnswerQuestion = {
 };
 export const questionKind = (q: { kind?: QuestionKind }) =>
   q.kind ?? "multiple-choice";
-export function normalizeShortAnswer(value: string) {
-  const text = value
+/**
+ * Writing variants that mean the same character: full-width digits and
+ * punctuation (from Vietnamese IMEs), minus/dash lookalikes, comma
+ * lookalikes and non-breaking spaces. Letter case is kept (mJ ≠ MJ).
+ */
+export function canonicalAnswerChars(value: string) {
+  return value
     .normalize("NFC")
-    .trim()
-    .replace(/−/g, "-")
+    .replace(/[\uFF01-\uFF5E]/g, (c) =>
+      String.fromCharCode(c.charCodeAt(0) - 0xfee0),
+    )
+    .replace(/[\u2212\u2010\u2011\u2012\u2013\u2014\uFE63]/g, "-")
+    .replace(/[\u201A\u060C\u066B\u3001]/g, ",")
+    .replace(/[\u00A0\u2007\u202F\u200B]/g, " ")
     .replace(/\s+/g, " ")
-    .toLocaleLowerCase("vi");
-  if (/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(text)) {
-    const negative = text.startsWith("-");
-    const [whole, fraction = ""] = text
-      .replace(/^[+-]/, "")
-      .replace(",", ".")
-      .split(".");
-    const integer = whole.replace(/^0+/, "") || "0";
-    const decimal = fraction.replace(/0+$/, "");
-    const magnitude = integer + (decimal ? "." + decimal : "");
-    return (negative && magnitude !== "0" ? "-" : "") + magnitude;
-  }
-  return text;
+    .trim();
+}
+/**
+ * Reads a short-answer number (THPT style: digits, one decimal comma or
+ * point, optional sign), ignoring spaces and a final full stop. Returns
+ * its canonical form ("0,350" → "0.35", "-0" → "0") or null when the
+ * text is not a plain number.
+ */
+export function canonicalShortNumber(value: string) {
+  let text = canonicalAnswerChars(value).replace(/\s+/g, "");
+  // "0,35." or "35." typed as the end of a sentence.
+  if (/^[+-]?(?:\d+,\d+|\d+)\.$/.test(text)) text = text.slice(0, -1);
+  if (!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)$/.test(text)) return null;
+  const negative = text.startsWith("-");
+  const [whole, fraction = ""] = text
+    .replace(/^[+-]/, "")
+    .replace(",", ".")
+    .split(".");
+  const integer = whole.replace(/^0+/, "") || "0";
+  const decimal = fraction.replace(/0+$/, "");
+  const magnitude = integer + (decimal ? "." + decimal : "");
+  return (negative && magnitude !== "0" ? "-" : "") + magnitude;
+}
+export function normalizeShortAnswer(value: string) {
+  const number = canonicalShortNumber(value);
+  if (number !== null) return number;
+  // Text answers: a decimal comma between digits equals a decimal point.
+  return canonicalAnswerChars(value)
+    .toLocaleLowerCase("vi")
+    .replace(/(\d),(?=\d)/g, "$1.");
 }
 export function parseQuestionKind(value: unknown): QuestionKind {
   const label = String(value ?? "")
@@ -118,14 +144,14 @@ export function answerCorrect(
   if (!/^-?\d+(?:\.\d+)?$/.test(expected)) return false;
   const context = shortAnswerContext(q.text ?? "");
   if (!context.unit) return false;
-  let answer = String(value).normalize("NFC").trim();
+  let answer = canonicalAnswerChars(String(value));
   if (context.variable) {
     const prefix = new RegExp(`^${context.variable}\\s*=\\s*`);
     answer = answer.replace(prefix, "");
   }
   const unit = context.unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const match = new RegExp(
-    `^([+−-]?(?:\\d+(?:[.,]\\d*)?|[.,]\\d+))\\s*(?:${unit}|\\(\\s*${unit}\\s*\\))$`,
+    `^([+-]?\\s*(?:\\d+(?:\\s*[.,]\\s*\\d*)?|[.,]\\s*\\d+))\\s*(?:${unit}|\\(\\s*${unit}\\s*\\))\\.?$`,
   ).exec(answer);
   return !!match && normalizeShortAnswer(match[1]) === expected;
 }

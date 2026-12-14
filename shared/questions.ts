@@ -99,7 +99,10 @@ export const csvTemplate =
   "Bài 1,Xác định tính đúng sai về Trái đất.,Trái đất gần hình cầu.,Trái đất có đại dương.,Trái đất là ngôi sao.,Trái đất quay quanh Mặt trời.,Đ Đ S Đ,Trái đất là hành tinh có đại dương.,,Đúng/sai\r\n" +
   "Bài 1,Cho y = x^3 - 3x^2 + 2. Tìm giá trị cực đại.,,,,,2,Đạo hàm bằng 0 tại x=0 và x=2. Giá trị cực đại tại x=0 là 2.,,Trả lời ngắn\r\n";
 
-export function parseQuestionCsv(source: string): {
+export function parseQuestionCsv(
+  source: string,
+  options: { requireLesson?: boolean } = {},
+): {
   questions: QuestionInput[];
   errors: string[];
 } {
@@ -188,7 +191,10 @@ export function parseQuestionCsv(source: string): {
         cells[6].trim().toUpperCase(),
       );
       const question = questionInput({
-        lesson: cells[0],
+        lesson:
+          options.requireLesson === false && !cells[0].trim()
+            ? undefined
+            : cells[0],
         text: cells[1],
         kind,
         choices:

@@ -1,5 +1,13 @@
 # Bàn giao session GreenEdu
 
+## Nhận diện đáp án số trả lời ngắn — 14/12/2026
+
+Bộ nhận diện chung trong `shared/question-types.ts` (dùng ở mọi nơi chấm: luyện tập, săn thưởng, kiểm tra online, thi thử, sổ tay sửa sai, và khi lưu đáp án của GV):
+- `canonicalAnswerChars`: chữ số/dấu toàn độ rộng (bộ gõ) → thường; các dấu trừ/gạch (−, –, —, ‐) → "-"; dấu giống dấu phẩy (‚ U+201A…) → ","; khoảng trắng đặc biệt → khoảng trắng.
+- `canonicalShortNumber`: bỏ mọi khoảng trắng và một dấu chấm câu cuối; số = dấu ± + chữ số + **một** dấu thập phân (phẩy hoặc chấm); quy về dạng chuẩn (0,350 → 0.35; -0 → 0; 012 → 12). Không phải số thuần → null.
+- `normalizeShortAnswer` dùng số chuẩn nếu có; nếu là chữ/đơn vị thì đổi phẩy giữa hai chữ số thành chấm. Nhánh đơn vị trong `answerCorrect` cũng chấp nhận khoảng trắng quanh dấu và dấu chấm cuối.
+Test `server/decimal-answers.test.ts` duyệt **mọi** số ≤ 4 ký tự (có dấu trừ, một dấu thập phân) theo cả bốn cặp phẩy/chấm của GV–HS, cộng các biến thể bộ gõ; backend 237/237. Không quét được đáp án thật trên Railway (database local không có câu trả lời ngắn).
+
 ## Tải đề không cần chọn chương (Thi thử, Kiểm tra online) — 14/12/2026
 
 Theo yêu cầu, ô **Chương cho file tải lên** bị bỏ khi tải đề ở Thi thử và Kiểm tra online (`ExamUpload` prop `chapterless`; Ôn tập và Săn thưởng giữ ô chương). Câu gửi lên với `chapterId: ""`.
@@ -7,6 +15,8 @@ Theo yêu cầu, ô **Chương cho file tải lên** bị bỏ khi tải đề �
 - Kiểm tra online: bảng `questions` bắt buộc có chương, nên server lưu câu dưới chương nhận giờ (`progressChapterId`), nếu không có thì chương đầu theo thứ tự hiển thị; snapshot đánh dấu `chapterless: true`, tên chương trống, khi bắt đầu bài **không** bật `chapter_exam_access` của chương đó, form sửa trả lại `chapterId: ""`. Câu sai vẫn vào sổ tay sửa sai dưới chương lưu trữ đó.
 - Bài cũ có chương giữ nguyên. Phòng thi/kết quả chỉ hiện tên chương khi có.
 QA: tsc, build; backend 232/232 (test mới trong `server/exam-scoring.test.ts`).
+
+Sửa sau phản hồi (14/12/2026, ảnh lỗi "Thiếu nội dung: Bài học" và "A, B, C, D"): khi tải không chương, `parseWordFile`/`parseQuestionCsv` nhận `{ requireLesson: false }` nên câu thiếu "Bài học" lấy "Bài luyện tập chung". Bộ đọc Word giờ tự nhận loại câu khi không có nhãn "Loại câu hỏi": không có A–D mà có đáp án → trả lời ngắn; 2–4 ý kèm đáp án Đ/S đủ số ý → đúng/sai; còn lại trắc nghiệm (áp dụng cho mọi nơi tải Word). Test `server/word-chapterless.test.ts`; backend 234/234.
 
 ## Thi thử chọn chương nhận giờ học — 14/12/2026
 

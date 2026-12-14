@@ -70,10 +70,11 @@ export function ExamUpload({
         );
       const bytes = new Uint8Array(await file.arrayBuffer());
       const parsed = /\.docx$/i.test(file.name)
-        ? parseWordFile(bytes)
+        ? parseWordFile(bytes, { requireLesson: !chapterless })
         : /\.csv$/i.test(file.name)
           ? parseQuestionCsv(
               new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+              { requireLesson: !chapterless },
             )
           : (() => {
               throw new Error("Chọn file Word .docx hoặc CSV theo mẫu.");
