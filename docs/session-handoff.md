@@ -1,5 +1,9 @@
 # Bàn giao session GreenEdu
 
+## Thử commit/push từ máy local — 14/12/2026
+
+Chạy `npm run local` (giao diện http://localhost:5173, API/database Railway) và thử quy trình commit/push bằng một thay đổi chỉ trong tài liệu, không đổi mã hay dữ liệu. Các file ảnh đang sửa dở trong `artifacts/` và `public/assets/` không nằm trong commit này.
+
 ## Trừ giờ phạt mức A cho 9 học sinh — 08/12/2026
 
 Theo yêu cầu và duyệt bảng chạy thử của người dùng, đã **ghi dữ liệu Railway**: 9 học sinh nhóm "Mức cao" trong báo cáo rà soát (trừ một em được loại riêng) bị trừ giờ luyện tập theo mức A — chỉ giữ giờ trong 5 phút sau câu trả lời cùng chương, áp lại cho các phiên cũ trong `study_session_controls` (khi giờ hiện tại thấp hơn tổng phiên thì trừ theo tỷ lệ; giờ từ trước khi có phiên giữ nguyên; không âm). Trừ 17 dòng `progress` (tổng 3 331 phút) và 50 dòng `study_daily_time` (2 964 phút, phân theo ngày của phiên); cấp cây và Top 10 tự tính lại. Nhật ký từng khoản ở bảng production `study_time_adjustments` (batch `penalty-A-20261208`, cột `before_ms`, `delta_ms`) — hoàn tác bằng cách cộng lại `-delta_ms` cho từng dòng. Sao lưu trước khi sửa: `/data/backups/before-penalty-A-20261208.sqlite` (integrity ok). Script, bảng chạy thử và danh sách tên chỉ ở `.local/` (`penalty-apply-A-20261208.js`, `phat-chay-thu-20261208.txt`), không đưa lên Git. Đã thử trên bản sao trước (đúng 9 em, không số âm, chạy lại bị chặn), rồi áp dụng và đối chiếu khớp. Bảng `study_time_adjustments` chưa có trong mã ứng dụng (chỉ tạo bởi script).
