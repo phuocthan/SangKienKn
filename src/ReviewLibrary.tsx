@@ -326,15 +326,6 @@ export function ReviewLibrary({
                     >
                       <div>
                         <h3>{paper.title}</h3>
-                        <p>
-                          {paper.questionCount || "Toàn bộ"} câu
-                          {credit
-                            ? ` · Cộng giờ: ${credit.title}`
-                            : ` · ${paper.chapterIds.length} chương`}
-                          {teacher
-                            ? ` · ${paper.source === "upload" ? "Đề tải lên" : "Ngân hàng"}`
-                            : ""}
-                        </p>
                         {!teacher && !available && (
                           <small>
                             Chờ giáo viên mở luyện tập cho chương trong bài ôn.
