@@ -1,5 +1,13 @@
 # Bàn giao session GreenEdu
 
+## Tải đề không cần chọn chương (Thi thử, Kiểm tra online) — 14/12/2026
+
+Theo yêu cầu, ô **Chương cho file tải lên** bị bỏ khi tải đề ở Thi thử và Kiểm tra online (`ExamUpload` prop `chapterless`; Ôn tập và Săn thưởng giữ ô chương). Câu gửi lên với `chapterId: ""`.
+- Thi thử: câu không có chương (tên chương trống). Ô "Cộng thời gian làm bài vào chương" bỏ lựa chọn "Theo chương của từng câu", mặc định chương đầu của lớp; vẫn có "Không cộng".
+- Kiểm tra online: bảng `questions` bắt buộc có chương, nên server lưu câu dưới chương nhận giờ (`progressChapterId`), nếu không có thì chương đầu theo thứ tự hiển thị; snapshot đánh dấu `chapterless: true`, tên chương trống, khi bắt đầu bài **không** bật `chapter_exam_access` của chương đó, form sửa trả lại `chapterId: ""`. Câu sai vẫn vào sổ tay sửa sai dưới chương lưu trữ đó.
+- Bài cũ có chương giữ nguyên. Phòng thi/kết quả chỉ hiện tên chương khi có.
+QA: tsc, build; backend 232/232 (test mới trong `server/exam-scoring.test.ts`).
+
 ## Thi thử chọn chương nhận giờ học — 14/12/2026
 
 Người dùng muốn Thi thử cũng "cộng thời gian làm bài vào chương chọn" như Kiểm tra online. Form Tạo bài thi thử thêm ô **Cộng thời gian làm bài vào chương**: *Theo chương của từng câu* (mặc định, như bản 5643b8c), một chương của lớp, hoặc *Không cộng*. Lưu `mock_exams.time_credit` ('questions' | 'none' | id chương; NULL của bài cũ = theo từng câu). Lượng giờ vẫn tính theo câu trả lời (tối đa 5 phút mỗi lần) vì Thi thử không có theo dõi rời tab/không tương tác. Danh sách giáo viên hiện cách cộng giờ của từng bài. Kiểm tra online giữ nguyên: đã có điểm theo loại câu và ô chọn chương (cộng trọn thời gian làm bài hợp lệ như trước). QA: tsc, build; backend 231/231.

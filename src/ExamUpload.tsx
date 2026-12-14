@@ -24,12 +24,15 @@ export function ExamUpload({
   onChange,
   onReadingChange,
   singleChapter = false,
+  chapterless = false,
 }: {
   chapters: Chapter[];
   questions: UploadedExamQuestion[];
   onChange: (questions: UploadedExamQuestion[]) => void;
   onReadingChange: (reading: boolean) => void;
   singleChapter?: boolean;
+  /** Upload without choosing a chapter; rows get chapterId "". */
+  chapterless?: boolean;
 }) {
   const [chapterId, setChapterId] = useState(chapters[0]?.id ?? "");
   const [errors, setErrors] = useState<string[]>([]);
@@ -39,9 +42,12 @@ export function ExamUpload({
   const [editError, setEditError] = useState("");
   const editor = useRef<HTMLFieldSetElement>(null);
   const generation = useRef(0);
-  const target = chapters.some((ch) => ch.id === chapterId)
-    ? chapterId
-    : (chapters[0]?.id ?? "");
+  const target = chapterless
+    ? ""
+    : chapters.some((ch) => ch.id === chapterId)
+      ? chapterId
+      : (chapters[0]?.id ?? "");
+  const ready = chapterless || !!target;
   useEffect(
     () => () => {
       generation.current++;
@@ -56,7 +62,7 @@ export function ExamUpload({
     setReading(true);
     onReadingChange(true);
     try {
-      if (!target) throw new Error("Chọn chương trước khi tải đề.");
+      if (!ready) throw new Error("Chọn chương trước khi tải đề.");
       const word = /\.docx$/i.test(file.name);
       if (file.size > (word ? 5 * 1024 * 1024 : 512 * 1024))
         throw new Error(
@@ -94,7 +100,9 @@ export function ExamUpload({
         )
       )
         throw new Error(
-          "File có câu trùng với đề đã tải vào chương này. Bỏ câu trùng hoặc chọn file khác.",
+          chapterless
+            ? "File có câu trùng với đề đã tải. Bỏ câu trùng hoặc chọn file khác."
+            : "File có câu trùng với đề đã tải vào chương này. Bỏ câu trùng hoặc chọn file khác.",
         );
       onChange([
         ...questions,
@@ -166,11 +174,14 @@ export function ExamUpload({
     <fieldset className="exam-upload">
       <legend>Tải đề của giáo viên</legend>
       <p>
-        Dùng Word/CSV theo mẫu, có đủ lựa chọn và đáp án để chấm tự động. Mỗi
-        file gắn với chương được chọn bên dưới;{" "}
-        {singleChapter
-          ? "có thể thêm file cùng chương."
-          : "tải thêm file để tạo đề nhiều chương."}{" "}
+        Dùng Word/CSV theo mẫu, có đủ lựa chọn và đáp án để chấm tự động.{" "}
+        {chapterless
+          ? "Không cần chọn chương; có thể tải thêm nhiều file vào cùng đề."
+          : `Mỗi file gắn với chương được chọn bên dưới; ${
+              singleChapter
+                ? "có thể thêm file cùng chương."
+                : "tải thêm file để tạo đề nhiều chương."
+            }`}{" "}
         Câu tải lên chỉ dùng cho đề này.
       </p>
       <div className="learning-actions">
@@ -194,33 +205,35 @@ export function ExamUpload({
         type="button"
         className="button secondary small"
         disabled={
-          reading || editing !== null || !target || questions.length >= 100
+          reading || editing !== null || !ready || questions.length >= 100
         }
         onClick={() => edit(-1)}
       >
         Thêm câu trực tiếp
       </button>
-      <label>
-        Chương cho file tải lên
-        <select
-          value={target}
-          onChange={(e) => setChapterId(e.target.value)}
-          disabled={reading || editing !== null || !chapters.length}
-        >
-          {!chapters.length && <option value="">Chọn chương ở trên</option>}
-          {chapters.map((ch) => (
-            <option key={ch.id} value={ch.id}>
-              {ch.title}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!chapterless && (
+        <label>
+          Chương cho file tải lên
+          <select
+            value={target}
+            onChange={(e) => setChapterId(e.target.value)}
+            disabled={reading || editing !== null || !chapters.length}
+          >
+            {!chapters.length && <option value="">Chọn chương ở trên</option>}
+            {chapters.map((ch) => (
+              <option key={ch.id} value={ch.id}>
+                {ch.title}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label>
         File đề (.docx hoặc .csv)
         <input
           type="file"
           accept=".docx,.csv"
-          disabled={reading || editing !== null || !target}
+          disabled={reading || editing !== null || !ready}
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
@@ -281,9 +294,12 @@ export function ExamUpload({
                   {index + 1}. <QuestionText>{row.question.text}</QuestionText>
                 </strong>
                 <p>
-                  {chapters.find((ch) => ch.id === row.chapterId)?.title ??
-                    "Chương đã bỏ chọn"}{" "}
-                  · {row.question.lesson || "Chưa gắn bài"}
+                  {chapterless
+                    ? row.question.lesson || "Chưa gắn bài"
+                    : `${
+                        chapters.find((ch) => ch.id === row.chapterId)?.title ??
+                        "Chương đã bỏ chọn"
+                      } · ${row.question.lesson || "Chưa gắn bài"}`}
                 </p>
                 <small>
                   Đáp án:{" "}

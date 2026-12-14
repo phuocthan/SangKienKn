@@ -418,7 +418,9 @@ function CreateMockExam({
 }) {
   const [title, setTitle] = useState("");
   const [minutes, setMinutes] = useState(45);
-  const [timeCredit, setTimeCredit] = useState("questions");
+  const [timeCredit, setTimeCredit] = useState(
+    classroom.chapters[0]?.id ?? "none",
+  );
   const [examPoints, setExamPoints] = useState<ExamPoints>({
     ...DEFAULT_EXAM_POINTS,
   });
@@ -495,7 +497,6 @@ function CreateMockExam({
               value={timeCredit}
               onChange={(e) => setTimeCredit(e.target.value)}
             >
-              <option value="questions">Theo chương của từng câu</option>
               {classroom.chapters.map((ch) => (
                 <option key={ch.id} value={ch.id}>
                   {ch.title}
@@ -520,6 +521,7 @@ function CreateMockExam({
             questions={uploaded}
             onChange={setUploaded}
             onReadingChange={setReading}
+            chapterless
           />
         </fieldset>
         <ExamPointsFields
@@ -829,7 +831,8 @@ function MockRoom({
                 id={`mock-q-${q.id}`}
               >
                 <span className="eyebrow">
-                  CÂU {i + 1} · {q.chapterTitle}
+                  CÂU {i + 1}
+                  {q.chapterTitle ? ` · ${q.chapterTitle}` : ""}
                   <span className={`mock-mark ${r.correct ? "ok" : "bad"}`}>
                     {r.correct ? (
                       <>
@@ -937,7 +940,8 @@ function MockRoom({
         </aside>
         <article className="card question-card">
           <span className="eyebrow">
-            CÂU {index + 1}/{run.questions.length} · {q.chapterTitle}
+            CÂU {index + 1}/{run.questions.length}
+            {q.chapterTitle ? ` · ${q.chapterTitle}` : ""}
           </span>
           <h2>
             <QuestionText>{q.text}</QuestionText>

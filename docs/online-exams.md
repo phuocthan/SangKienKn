@@ -1,5 +1,9 @@
 # Kiểm tra online do giáo viên bắt đầu
 
+## Tải đề không cần chọn chương — 14/12/2026
+
+Upload không còn ô chọn chương. Câu được lưu dưới chương nhận giờ (hoặc chương đầu của lớp) chỉ để thỏa ràng buộc database, đánh dấu `chapterless`, không hiện tên chương và không bật quyền kiểm tra của chương khi bắt đầu. Chi tiết đầu session-handoff.md.
+
 ## Điểm theo loại câu — 14/12/2026
 
 Form tạo/sửa có **Tính điểm theo loại câu** (mặc định 0,25 · 1 · 0,25). Câu đúng/sai chấm theo số ý đúng (10% · 25% · 50% · 100%); điểm bài = điểm đạt/tổng tối đa quy về thang 10, lưu điểm thô ở `exam_runs.points_earned/points_max`. Lưu ở `online_exam_sessions.points`; bài cũ NULL giữ cách chấm cũ. Top 10, Excel dùng điểm thang 10 như trước.

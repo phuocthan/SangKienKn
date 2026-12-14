@@ -213,3 +213,62 @@ test("online exam stores points, returns them for editing and grades with them",
   assert.equal(room.pointsMax, 1.5);
   assert.equal(room.score, 5);
 });
+
+test("uploads without a chapter: mock keeps none, online stores under the credit chapter without opening it", async (t) => {
+  const f = await fixture(t);
+  const noChapter = [mc, tf, sa].map((question) => ({
+    chapterId: "",
+    question,
+  }));
+  const mock = await f.request(
+    "/classrooms/class-demo/mock-exams",
+    { title: "Không chương", questions: noChapter, timeCredit: "chapter-2" },
+    f.teacher,
+  );
+  assert.equal(mock.status, 201, JSON.stringify(mock.data));
+  const list = await f.request(
+    "/classrooms/class-demo/mock-exams",
+    undefined,
+    f.teacher,
+  );
+  assert.deepEqual(list.data.exams[0].chapterTitles, []);
+
+  const created = await f.request(
+    "/classrooms/class-demo/exams",
+    {
+      title: "Online không chương",
+      delivery: "online",
+      source: "upload",
+      chapterIds: [""],
+      preparationMinutes: 0,
+      durationMinutes: 10,
+      progressChapterId: "chapter-3",
+      questions: noChapter,
+    },
+    f.teacher,
+  );
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  const edit = (
+    await f.request(`/learning/exams/${created.data.id}/edit`, undefined, f.teacher)
+  ).data;
+  assert.deepEqual(
+    edit.questions.map((row: { chapterId: string }) => row.chapterId),
+    ["", "", ""],
+  );
+  assert.equal(
+    (await f.request(`/learning/exams/${created.data.id}/open`, {}, f.teacher))
+      .status,
+    200,
+  );
+  const run = (
+    await f.request(
+      "/classrooms/class-demo/exam-runs",
+      { examId: created.data.id, requestId: randomUUID() },
+      f.student,
+    )
+  ).data;
+  const room = (
+    await f.request(`/learning/exam-runs/${run.id}`, undefined, f.student)
+  ).data;
+  assert.ok(room.questions.every((q: { chapterTitle: string }) => q.chapterTitle === ""));
+});

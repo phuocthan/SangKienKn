@@ -391,7 +391,9 @@ export function registerMockExamRoutes(
           durationMinutes: e.duration_minutes,
           enabled: !!e.enabled,
           createdAt: e.created_at,
-          chapterTitles: [...new Set(questions.map((q) => q.chapterTitle))],
+          chapterTitles: [
+            ...new Set(questions.map((q) => q.chapterTitle).filter(Boolean)),
+          ],
           points: e.points ? json<ExamPoints>(e.points) : null,
           timeCredit: String(e.time_credit ?? "questions"),
           timeCreditChapterTitle:
@@ -499,7 +501,8 @@ export function registerMockExamRoutes(
     );
     const seen = new Set<string>();
     const questions: Snapshot[] = rows.map((row: any) => {
-      if (!row || !chapters.has(row.chapterId))
+      // chapterId "" = uploaded without choosing a chapter (14/12/2026).
+      if (!row || (row.chapterId !== "" && !chapters.has(row.chapterId)))
         fail(403, "Câu tải lên phải thuộc chương của lớp.");
       let content: ReturnType<typeof questionInput>;
       try {
@@ -520,7 +523,7 @@ export function registerMockExamRoutes(
         ...content,
         id: randomUUID(),
         chapterId: row.chapterId,
-        chapterTitle: chapters.get(row.chapterId)!,
+        chapterTitle: row.chapterId ? chapters.get(row.chapterId)! : "",
       };
     });
     if (!["questions", "none"].includes(timeCredit) && !chapters.has(timeCredit))

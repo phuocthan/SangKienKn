@@ -56,6 +56,8 @@ type Context = {
 };
 type Snapshot = {
   gradingVersion?: 2;
+  /** Uploaded without a chapter; chapterId only satisfies storage. */
+  chapterless?: boolean;
   kind?: QuestionKind;
   correctAnswer?: string;
   topic?: string;
@@ -1768,7 +1770,7 @@ export function registerLearningRoutes(
       points: online.points ? json<ExamPoints>(online.points) : null,
       ...(selection ?? {
         questions: json<Snapshot[]>(exam.questions).map((q) => ({
-          chapterId: q.chapterId,
+          chapterId: q.chapterless ? "" : q.chapterId,
           question: q,
         })),
       }),
@@ -1781,8 +1783,36 @@ export function registerLearningRoutes(
         req,
         String(editing?.exam.classroom_id ?? req.params.id),
       ),
-      ids = chapterIds(c.id, req.body?.chapterIds),
       source = req.body?.source ?? "bank";
+    // 14/12/2026: online/mock uploads may skip the chapter (chapterId "").
+    // Such questions are stored under the time-credit chapter, else the
+    // class's first chapter, and never show or open that chapter.
+    const rawRows: any[] = Array.isArray(req.body?.questions)
+      ? req.body.questions
+      : [];
+    const storageChapter =
+      source === "upload" && rawRows.some((row) => row?.chapterId === "")
+        ? String(
+            (typeof req.body?.progressChapterId === "string" &&
+              req.body.progressChapterId) ||
+              (db
+                .prepare(
+                  "SELECT ch.id FROM chapters ch LEFT JOIN chapter_display_order o ON o.chapter_id=ch.id WHERE ch.classroom_id=? AND ch.id NOT IN (SELECT chapter_id FROM archived_chapters) ORDER BY o.position,ch.rowid LIMIT 1",
+                )
+                .get(c.id)?.id ??
+                fail(400, "Lớp cần có ít nhất một chương để lưu đề.")),
+          )
+        : "";
+    const ids = chapterIds(
+      c.id,
+      storageChapter
+        ? [
+            ...new Set(
+              rawRows.map((row) => String(row?.chapterId || storageChapter)),
+            ),
+          ]
+        : req.body?.chapterIds,
+    );
     if (!["bank", "upload"].includes(source))
       fail(400, "Nguồn đề không hợp lệ.");
     if (
@@ -1875,6 +1905,7 @@ export function registerLearningRoutes(
       fail(400, "Giờ đóng phải sau giờ mở và hiện tại.");
     let uploaded: {
       chapterId: string;
+      chapterless: boolean;
       content: ReturnType<typeof questionInput>;
     }[] = [];
     let questions: Snapshot[] = [];
@@ -1893,7 +1924,9 @@ export function registerLearningRoutes(
       )
         fail(400, "Đề tải lên cần 1–100 câu hợp lệ.");
       uploaded = req.body.questions.map((row: any) => {
-        if (!row || !ids.includes(row.chapterId))
+        const chapterless = !!storageChapter && row?.chapterId === "";
+        const chapterId = chapterless ? storageChapter : row?.chapterId;
+        if (!row || !ids.includes(chapterId))
           fail(403, "Câu tải lên phải thuộc chương đã chọn.");
         let content: ReturnType<typeof questionInput>;
         try {
@@ -1906,9 +1939,9 @@ export function registerLearningRoutes(
               : "Câu tải lên không hợp lệ.",
           );
         }
-        if (lessonIsArchived(db, row.chapterId, content.lesson))
+        if (!chapterless && lessonIsArchived(db, chapterId, content.lesson))
           fail(409, "Bài trong đề đã bị xóa; thêm lại bài trước.");
-        return { chapterId: row.chapterId, content };
+        return { chapterId, chapterless, content };
       });
       if (
         new Set(
@@ -1938,7 +1971,7 @@ export function registerLearningRoutes(
     try {
       if (editingId) editableExam(req, editingId);
       const previous = editing ? json<Snapshot[]>(editing.exam.questions) : [];
-      for (const { chapterId, content } of uploaded) {
+      for (const { chapterId, chapterless, content } of uploaded) {
         const reusable = previous.find(
           (q) =>
             q.chapterId === chapterId &&
@@ -1967,10 +2000,14 @@ export function registerLearningRoutes(
           ...content,
           id: questionId,
           chapterId,
-          chapterTitle: String(
-            db.prepare("SELECT title FROM chapters WHERE id=?").get(chapterId)!
-              .title,
-          ),
+          chapterTitle: chapterless
+            ? ""
+            : String(
+                db
+                  .prepare("SELECT title FROM chapters WHERE id=?")
+                  .get(chapterId)!.title,
+              ),
+          ...(chapterless ? { chapterless: true } : {}),
         });
       }
       if (editingId) {
@@ -2106,7 +2143,9 @@ export function registerLearningRoutes(
         e.questions = JSON.stringify(questions);
       }
       for (const chapterId of new Set(
-        json<Snapshot[]>(e.questions).map((q) => q.chapterId),
+        json<Snapshot[]>(e.questions)
+          .filter((q) => !q.chapterless)
+          .map((q) => q.chapterId),
       ))
         db.prepare(
           `INSERT INTO chapter_exam_access VALUES(?,1,?,?) ON CONFLICT(chapter_id)

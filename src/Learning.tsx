@@ -749,6 +749,7 @@ export function Learning({
                         questions={uploaded}
                         onChange={setUploaded}
                         onReadingChange={setUploadBusy}
+                        chapterless
                       />
                     </fieldset>
                   ) : (
@@ -810,18 +811,16 @@ export function Learning({
                       </fieldset>
                     )
                   )}
-                  {examSource && (
-                    <ExamPointsFields
-                      value={examPoints}
-                      onChange={setExamPoints}
-                      questions={
-                        examSource === "upload"
-                          ? uploaded.map((row) => row.question)
-                          : undefined
-                      }
-                      disabled={busy || uploadBusy}
-                    />
-                  )}
+                  <ExamPointsFields
+                    value={examPoints}
+                    onChange={setExamPoints}
+                    questions={
+                      examSource === "upload"
+                        ? uploaded.map((row) => row.question)
+                        : undefined
+                    }
+                    disabled={busy || uploadBusy}
+                  />
                   <fieldset disabled={busy || uploadBusy}>
                     <legend className="sr-only">Thời gian và giới hạn</legend>
                     <label>
@@ -1905,7 +1904,8 @@ function ExamRoom({
         </aside>
         <article className="card question-card">
           <span className="eyebrow">
-            CÂU {index + 1}/{run.questions.length} · {q.chapterTitle}
+            CÂU {index + 1}/{run.questions.length}
+            {q.chapterTitle ? ` · ${q.chapterTitle}` : ""}
           </span>
           <h2>
             <QuestionText>{q.text}</QuestionText>
