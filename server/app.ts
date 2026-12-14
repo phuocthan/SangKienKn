@@ -68,6 +68,7 @@ import {
   weeklyPracticeReport,
 } from "./weekly-practice.js";
 import { registerFeedbackRoutes } from "./feedback.js";
+import { registerMockExamRoutes } from "./mock-exams.js";
 import { archiveChapter, chapterIsArchived } from "./chapter-archive.js";
 import { activeChapterIds } from "./chapter-order.js";
 import {
@@ -2403,6 +2404,14 @@ export function createApp(
     classroom,
   });
   registerGroupRoutes(app, db, {
+    now,
+    text,
+    fail,
+    teacher,
+    student,
+    classroom,
+  });
+  registerMockExamRoutes(app, db, {
     now,
     text,
     fail,

@@ -1,0 +1,224 @@
+import { test, type TestContext } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { openDatabase, seedDemo, hashPassword } from "./db.js";
+import { createApp } from "./app.js";
+import type { QuestionInput } from "../shared/questions.js";
+
+async function fixture(t: TestContext) {
+  const db = openDatabase(":memory:");
+  seedDemo(db);
+  db.prepare("INSERT INTO users VALUES(?,?,?,?,?,0)").run(
+    "other-teacher",
+    "other@mock.test",
+    "Giáo viên khác",
+    hashPassword("GreenEdu123!"),
+    "teacher",
+  );
+  let clock = Date.now();
+  const server = createApp(db, { now: () => clock }).listen(
+    0,
+    "127.0.0.1",
+  );
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const base = `http://127.0.0.1:${address.port}/api`;
+  t.after(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  });
+  async function request(path: string, body?: unknown, cookie = "") {
+    const res = await fetch(base + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { Cookie: cookie, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return {
+      status: res.status,
+      data: await res.json(),
+      cookie: res.headers.get("set-cookie")?.split(";")[0] ?? "",
+    };
+  }
+  const login = async (email: string) =>
+    (await request("/auth/login", { email, password: "GreenEdu123!" })).cookie;
+  return {
+    db,
+    request,
+    advance: (ms: number) => (clock += ms),
+    teacher: await login("giaovien@greenedu.nk"),
+    student: await login("hocsinh@greenedu.nk"),
+    other: await login("other@mock.test"),
+  };
+}
+
+const questions: QuestionInput[] = [
+  {
+    text: "Biên độ của x = 4cos(2t) cm?",
+    lesson: "Dao động",
+    choices: ["4 cm", "2 cm", "8 cm", "1 cm"],
+    correctIndex: 0,
+    explanation: "Biên độ là 4 cm.",
+  },
+  {
+    text: "Tần số góc của x = 4cos(2t) cm?",
+    lesson: "Dao động",
+    choices: ["4 rad/s", "2 rad/s", "8 rad/s", "1 rad/s"],
+    correctIndex: 1,
+    explanation: "ω = 2 rad/s.",
+  },
+];
+
+test("mock exam: teacher uploads, student retakes and sees results immediately", async (t) => {
+  const f = await fixture(t);
+  const created = await f.request(
+    "/classrooms/class-demo/mock-exams",
+    {
+      title: "Thi thử chương 1",
+      durationMinutes: 30,
+      requestId: randomUUID(),
+      questions: questions.map((question) => ({
+        chapterId: "chapter-1",
+        question,
+      })),
+    },
+    f.teacher,
+  );
+  assert.equal(created.status, 201, JSON.stringify(created.data));
+  const examId = created.data.id;
+
+  // Students cannot create; other teachers cannot see the class.
+  assert.equal(
+    (await f.request("/classrooms/class-demo/mock-exams", { title: "x" }, f.student))
+      .status,
+    403,
+  );
+  assert.equal(
+    (await f.request("/classrooms/class-demo/mock-exams", undefined, f.other))
+      .status,
+    403,
+  );
+
+  const list = await f.request(
+    "/classrooms/class-demo/mock-exams",
+    undefined,
+    f.student,
+  );
+  assert.equal(list.data.exams.length, 1);
+  assert.equal(list.data.exams[0].questionCount, 2);
+  assert.equal(JSON.stringify(list.data).includes("Biên độ là 4 cm"), false);
+
+  const requestId = randomUUID();
+  const started = await f.request(
+    `/mock-exams/${examId}/start`,
+    { requestId },
+    f.student,
+  );
+  assert.equal(started.status, 201, JSON.stringify(started.data));
+  const run = started.data;
+  assert.equal(run.status, "active");
+  assert.equal(run.results, undefined);
+  assert.equal(run.questions[0].correctIndex, undefined);
+  assert.equal(run.questions[0].explanation, undefined);
+  // Starting again resumes the same attempt.
+  const resumed = await f.request(
+    `/mock-exams/${examId}/start`,
+    { requestId: randomUUID() },
+    f.student,
+  );
+  assert.equal(resumed.data.id, run.id);
+
+  const amplitude = run.questions.find((q: { text: string }) =>
+    q.text.startsWith("Biên độ"),
+  );
+  const omega = run.questions.find((q: { text: string }) =>
+    q.text.startsWith("Tần số"),
+  );
+  assert.equal(
+    (
+      await f.request(
+        `/mock-exam-runs/${run.id}/answers`,
+        { answers: { [amplitude.id]: 0 } },
+        f.student,
+      )
+    ).status,
+    200,
+  );
+  const submitted = await f.request(
+    `/mock-exam-runs/${run.id}/submit`,
+    { answers: { [omega.id]: 3 } },
+    f.student,
+  );
+  assert.equal(submitted.data.status, "submitted");
+  assert.equal(submitted.data.score, 5);
+  assert.equal(submitted.data.correctCount, 1);
+  const wrong = submitted.data.results.find(
+    (r: { questionId: string }) => r.questionId === omega.id,
+  );
+  assert.equal(wrong.correct, false);
+  assert.equal(wrong.correctIndex, 1);
+  assert.equal(wrong.explanation, "ω = 2 rad/s.");
+
+  // Retake creates a new attempt and keeps the old one.
+  const retake = await f.request(
+    `/mock-exams/${examId}/start`,
+    { requestId: randomUUID() },
+    f.student,
+  );
+  assert.equal(retake.status, 201);
+  assert.notEqual(retake.data.id, run.id);
+
+  // Expired attempts are graded automatically.
+  f.advance(31 * 60000);
+  const expired = await f.request(
+    `/mock-exam-runs/${retake.data.id}`,
+    undefined,
+    f.student,
+  );
+  assert.equal(expired.data.status, "submitted");
+  assert.equal(expired.data.reason, "deadline");
+  assert.equal(expired.data.score, 0);
+
+  const mine = await f.request(
+    "/classrooms/class-demo/mock-exams",
+    undefined,
+    f.student,
+  );
+  assert.equal(mine.data.exams[0].attempts.length, 2);
+  const results = await f.request(
+    `/mock-exams/${examId}/results`,
+    undefined,
+    f.teacher,
+  );
+  assert.equal(results.data.runs.length, 2);
+  const overview = await f.request(
+    "/classrooms/class-demo/mock-exams",
+    undefined,
+    f.teacher,
+  );
+  assert.equal(overview.data.exams[0].attempts, 2);
+  assert.equal(overview.data.exams[0].averageScore, 2.5);
+
+  // Closed papers are hidden from students and cannot be started.
+  await f.request(`/mock-exams/${examId}/state`, { enabled: false }, f.teacher);
+  assert.equal(
+    (await f.request("/classrooms/class-demo/mock-exams", undefined, f.student))
+      .data.exams.length,
+    0,
+  );
+  assert.equal(
+    (
+      await f.request(
+        `/mock-exams/${examId}/start`,
+        { requestId: randomUUID() },
+        f.student,
+      )
+    ).status,
+    409,
+  );
+  // Mock exams never touch official runs or rewards.
+  assert.equal(
+    f.db.prepare("SELECT COUNT(*) n FROM exam_runs").get()!.n,
+    0,
+  );
+});

@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Thi thử — 14/12/2026
+
+Tab Thi thử trong Ôn tập: giáo viên tải đề Word/CSV như Kiểm tra online; học sinh tự làm có giờ, nộp xong thấy ngay điểm, câu sai, đáp án và lời giải, được làm lại. Bảng riêng, không ảnh hưởng thi chính thức/thưởng/giờ học. Chi tiết đầu session-handoff.md và [review-papers.md](review-papers.md).
+
 ## Trừ giờ phạt mức A — 08/12/2026
 
 Đã trừ giờ không có câu trả lời cho 9 học sinh mức cao trên Railway (người dùng duyệt), có sao lưu và nhật ký `study_time_adjustments` để hoàn tác. Chi tiết đầu session-handoff.md.

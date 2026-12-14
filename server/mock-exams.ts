@@ -1,0 +1,483 @@
+import type { Express } from "express";
+import type { DatabaseSync } from "node:sqlite";
+import { createHash, randomInt, randomUUID } from "node:crypto";
+import type { AppRequest, Row } from "./app.js";
+import { questionInput } from "../shared/questions.js";
+import {
+  answerCorrect,
+  statementCorrectness,
+  validateQuestionAnswer,
+  type QuestionAnswer,
+  type QuestionKind,
+} from "../shared/question-types.js";
+
+/**
+ * Thi thử (mock exams): the teacher uploads a paper like an online exam, each
+ * student starts whenever the paper is open, gets their own timer and may
+ * retake it. Every attempt is graded on submit and immediately shows the score,
+ * the wrong questions, the correct answers and explanations. Stored in its own
+ * tables so it never touches official exam runs, rewards or study time.
+ */
+
+type Context = {
+  now: () => number;
+  text: (value: unknown, label: string, max?: number) => string;
+  fail: (status: number, message: string) => never;
+  teacher: (req: AppRequest) => void;
+  student: (req: AppRequest) => void;
+  classroom: (req: AppRequest, id: string) => Row;
+};
+type Snapshot = {
+  id: string;
+  chapterId: string;
+  chapterTitle: string;
+  kind?: QuestionKind;
+  text: string;
+  choices: string[];
+  correctIndex: number;
+  correctAnswer?: string;
+  explanation: string;
+  lesson: string;
+  topic?: string;
+};
+
+const json = <T>(value: unknown): T => JSON.parse(String(value));
+const shuffle = <T>(values: T[]) => {
+  const result = [...values];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = randomInt(i + 1);
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+};
+const scoreOf = (correct: number, total: number) =>
+  total ? Math.round((correct / total) * 100) / 10 : 0;
+
+export function ensureMockExamSchema(db: DatabaseSync) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS mock_exams (
+      id TEXT PRIMARY KEY, classroom_id TEXT NOT NULL REFERENCES classrooms(id),
+      teacher_id TEXT NOT NULL REFERENCES users(id), title TEXT NOT NULL,
+      questions TEXT NOT NULL,
+      duration_minutes INTEGER NOT NULL CHECK(duration_minutes BETWEEN 1 AND 180),
+      enabled INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL,
+      request_id TEXT UNIQUE, fingerprint TEXT
+    );
+    CREATE TABLE IF NOT EXISTS mock_exam_runs (
+      id TEXT PRIMARY KEY, mock_exam_id TEXT NOT NULL REFERENCES mock_exams(id),
+      student_id TEXT NOT NULL REFERENCES users(id), classroom_id TEXT NOT NULL REFERENCES classrooms(id),
+      questions TEXT NOT NULL, answers TEXT NOT NULL DEFAULT '{}',
+      started_at INTEGER NOT NULL, deadline_at INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','submitted')),
+      reason TEXT, score REAL, correct_count INTEGER, submitted_at INTEGER,
+      request_id TEXT UNIQUE NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS mock_exam_class ON mock_exams(classroom_id,created_at);
+    CREATE INDEX IF NOT EXISTS mock_exam_run_exam ON mock_exam_runs(mock_exam_id,student_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS one_active_mock_run
+      ON mock_exam_runs(mock_exam_id,student_id) WHERE status='active';
+  `);
+}
+
+export function registerMockExamRoutes(
+  app: Express,
+  db: DatabaseSync,
+  context: Context,
+) {
+  const { now, text, teacher, student, classroom } = context;
+  const fail: Context["fail"] = context.fail;
+
+  function finalize(run: Row, reason: string, timestamp: number) {
+    if (run.status !== "active") return;
+    const questions = json<Snapshot[]>(run.questions),
+      answers = json<Record<string, QuestionAnswer>>(run.answers);
+    const correct = questions.filter((q) =>
+      answerCorrect(q, answers[q.id]),
+    ).length;
+    db.prepare(
+      "UPDATE mock_exam_runs SET status='submitted',reason=?,score=?,correct_count=?,submitted_at=? WHERE id=? AND status='active'",
+    ).run(
+      reason,
+      scoreOf(correct, questions.length),
+      correct,
+      Math.min(timestamp, Number(run.deadline_at)),
+      run.id,
+    );
+  }
+  function sweep(where: string, ...args: (string | number)[]) {
+    const timestamp = now();
+    for (const run of db
+      .prepare(
+        `SELECT * FROM mock_exam_runs WHERE status='active' AND deadline_at<=? AND ${where}`,
+      )
+      .all(timestamp, ...args))
+      finalize(run, "deadline", timestamp);
+  }
+  function ownedExam(req: AppRequest) {
+    const exam = db
+      .prepare("SELECT * FROM mock_exams WHERE id=?")
+      .get(String(req.params.id));
+    if (!exam) fail(404, "Không tìm thấy bài thi thử.");
+    classroom(req, String(exam.classroom_id));
+    return exam;
+  }
+  // graceMs lets a submit sent right at the deadline keep its last answers.
+  function ownedRun(req: AppRequest, graceMs = 0) {
+    let run = db
+      .prepare("SELECT * FROM mock_exam_runs WHERE id=?")
+      .get(String(req.params.id));
+    if (!run) fail(404, "Không tìm thấy lượt thi thử.");
+    classroom(req, String(run.classroom_id));
+    if (req.user!.role !== "teacher" && run.student_id !== req.user!.id)
+      fail(403, "Bạn không có quyền xem lượt thi thử này.");
+    if (run.status === "active" && Number(run.deadline_at) + graceMs <= now()) {
+      finalize(run, "deadline", now());
+      run = db.prepare("SELECT * FROM mock_exam_runs WHERE id=?").get(run.id)!;
+    }
+    return run;
+  }
+  function viewRun(run: Row) {
+    const exam = db
+      .prepare("SELECT title FROM mock_exams WHERE id=?")
+      .get(run.mock_exam_id);
+    const questions = json<Snapshot[]>(run.questions),
+      answers = json<Record<string, QuestionAnswer>>(run.answers);
+    const submitted = run.status === "submitted";
+    return {
+      id: run.id,
+      mockExamId: run.mock_exam_id,
+      title: exam?.title ?? "Thi thử",
+      status: run.status,
+      startedAt: run.started_at,
+      deadlineAt: run.deadline_at,
+      submittedAt: run.submitted_at ?? null,
+      serverNow: now(),
+      reason: run.reason ?? null,
+      questions: questions.map(
+        ({ correctIndex: _c, correctAnswer: _a, explanation: _e, ...q }) => q,
+      ),
+      answers,
+      score: submitted ? Number(run.score) : null,
+      correctCount: submitted ? Number(run.correct_count) : null,
+      ...(submitted
+        ? {
+            results: questions.map((q) => ({
+              questionId: q.id,
+              correct: answerCorrect(q, answers[q.id]),
+              answered: answers[q.id] !== undefined,
+              statementCorrectness:
+                answers[q.id] === undefined
+                  ? undefined
+                  : statementCorrectness(q, answers[q.id]),
+              correctIndex: q.correctIndex,
+              correctAnswer: q.correctAnswer,
+              explanation: q.explanation,
+            })),
+          }
+        : {}),
+    };
+  }
+  function saveAnswers(run: Row, incoming: unknown) {
+    if (incoming === undefined) return;
+    if (!incoming || typeof incoming !== "object" || Array.isArray(incoming))
+      fail(400, "Đáp án không hợp lệ.");
+    const questions = json<Snapshot[]>(run.questions),
+      answers = json<Record<string, QuestionAnswer>>(run.answers);
+    for (const [id, value] of Object.entries(incoming as object)) {
+      const q = questions.find((question) => question.id === id);
+      if (!q) fail(400, "Câu không thuộc đề thi thử.");
+      if (value === null) {
+        delete answers[id];
+        continue;
+      }
+      try {
+        answers[id] = validateQuestionAnswer(q, value, true);
+      } catch (error) {
+        fail(400, (error as Error).message);
+      }
+    }
+    db.prepare("UPDATE mock_exam_runs SET answers=? WHERE id=?").run(
+      JSON.stringify(answers),
+      run.id,
+    );
+  }
+
+  app.get("/api/classrooms/:id/mock-exams", (req: AppRequest, res) => {
+    const c = classroom(req, String(req.params.id));
+    const isTeacher = req.user!.role === "teacher";
+    sweep("classroom_id=?", String(c.id));
+    const exams = db
+      .prepare(
+        `SELECT * FROM mock_exams WHERE classroom_id=?${isTeacher ? "" : " AND enabled=1"}
+        ORDER BY created_at DESC,rowid DESC`,
+      )
+      .all(c.id);
+    res.json({
+      serverNow: now(),
+      exams: exams.map((e) => {
+        const questions = json<Snapshot[]>(e.questions);
+        const base = {
+          id: e.id,
+          title: e.title,
+          questionCount: questions.length,
+          durationMinutes: e.duration_minutes,
+          enabled: !!e.enabled,
+          createdAt: e.created_at,
+          chapterTitles: [...new Set(questions.map((q) => q.chapterTitle))],
+        };
+        if (isTeacher) {
+          const stats = db
+            .prepare(
+              `SELECT COUNT(*) AS attempts,COUNT(DISTINCT student_id) AS students,AVG(score) AS average
+              FROM mock_exam_runs WHERE mock_exam_id=? AND status='submitted'`,
+            )
+            .get(e.id)!;
+          return {
+            ...base,
+            attempts: Number(stats.attempts),
+            students: Number(stats.students),
+            averageScore:
+              stats.average == null
+                ? null
+                : Math.round(Number(stats.average) * 10) / 10,
+          };
+        }
+        const runs = db
+          .prepare(
+            "SELECT * FROM mock_exam_runs WHERE mock_exam_id=? AND student_id=? ORDER BY started_at DESC",
+          )
+          .all(e.id, req.user!.id);
+        const active = runs.find((r) => r.status === "active");
+        return {
+          ...base,
+          activeRunId: active ? String(active.id) : null,
+          attempts: runs
+            .filter((r) => r.status === "submitted")
+            .map((r) => ({
+              id: r.id,
+              score: Number(r.score),
+              correctCount: Number(r.correct_count),
+              total: json<unknown[]>(r.questions).length,
+              submittedAt: r.submitted_at,
+            })),
+        };
+      }),
+    });
+  });
+
+  app.post("/api/classrooms/:id/mock-exams", (req: AppRequest, res) => {
+    teacher(req);
+    const c = classroom(req, String(req.params.id));
+    const title = text(req.body?.title, "Tên bài thi thử", 120);
+    const durationMinutes = req.body?.durationMinutes ?? 45;
+    if (
+      !Number.isSafeInteger(durationMinutes) ||
+      durationMinutes < 1 ||
+      durationMinutes > 180
+    )
+      fail(400, "Thời gian làm bài cần từ 1 đến 180 phút.");
+    const requestId =
+      req.body?.requestId === undefined
+        ? null
+        : text(req.body.requestId, "Mã tạo bài thi thử", 100);
+    const fingerprint = createHash("sha256")
+      .update(JSON.stringify(req.body))
+      .digest("hex");
+    if (requestId) {
+      const existing = db
+        .prepare("SELECT * FROM mock_exams WHERE request_id=?")
+        .get(requestId);
+      if (existing) {
+        if (
+          existing.teacher_id !== req.user!.id ||
+          existing.classroom_id !== c.id ||
+          existing.fingerprint !== fingerprint
+        )
+          fail(409, "Mã tạo bài thi thử đã dùng cho nội dung khác.");
+        return res.json({ id: existing.id });
+      }
+    }
+    const rows = req.body?.questions;
+    if (!Array.isArray(rows) || !rows.length || rows.length > 100)
+      fail(400, "Đề thi thử cần 1–100 câu hợp lệ.");
+    const chapters = new Map(
+      db
+        .prepare(
+          "SELECT id,title FROM chapters WHERE classroom_id=? AND id NOT IN (SELECT chapter_id FROM archived_chapters)",
+        )
+        .all(c.id)
+        .map((ch) => [String(ch.id), String(ch.title)]),
+    );
+    const seen = new Set<string>();
+    const questions: Snapshot[] = rows.map((row: any) => {
+      if (!row || !chapters.has(row.chapterId))
+        fail(403, "Câu tải lên phải thuộc chương của lớp.");
+      let content: ReturnType<typeof questionInput>;
+      try {
+        content = questionInput(row.question);
+      } catch (error) {
+        fail(
+          400,
+          error instanceof Error ? error.message : "Câu tải lên không hợp lệ.",
+        );
+      }
+      const key = JSON.stringify([
+        row.chapterId,
+        content.text.normalize("NFC").toLowerCase().replace(/\s+/g, " "),
+      ]);
+      if (seen.has(key)) fail(400, "Đề tải lên có câu trùng trong cùng chương.");
+      seen.add(key);
+      return {
+        ...content,
+        id: randomUUID(),
+        chapterId: row.chapterId,
+        chapterTitle: chapters.get(row.chapterId)!,
+      };
+    });
+    const id = randomUUID();
+    db.prepare(
+      `INSERT INTO mock_exams(id,classroom_id,teacher_id,title,questions,duration_minutes,enabled,created_at,request_id,fingerprint)
+      VALUES(?,?,?,?,?,?,1,?,?,?)`,
+    ).run(
+      id,
+      c.id,
+      req.user!.id,
+      title,
+      JSON.stringify(questions),
+      durationMinutes,
+      now(),
+      requestId,
+      fingerprint,
+    );
+    res.status(201).json({ id });
+  });
+
+  app.post("/api/mock-exams/:id/state", (req: AppRequest, res) => {
+    teacher(req);
+    const exam = ownedExam(req);
+    if (typeof req.body?.enabled !== "boolean")
+      fail(400, "Trạng thái không hợp lệ.");
+    db.prepare("UPDATE mock_exams SET enabled=? WHERE id=?").run(
+      req.body.enabled ? 1 : 0,
+      exam.id,
+    );
+    res.json({ ok: true });
+  });
+
+  app.post("/api/mock-exams/:id/delete", (req: AppRequest, res) => {
+    teacher(req);
+    const exam = ownedExam(req);
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.prepare("DELETE FROM mock_exam_runs WHERE mock_exam_id=?").run(exam.id);
+      db.prepare("DELETE FROM mock_exams WHERE id=?").run(exam.id);
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+    res.json({ ok: true });
+  });
+
+  app.get("/api/mock-exams/:id/results", (req: AppRequest, res) => {
+    teacher(req);
+    const exam = ownedExam(req);
+    sweep("mock_exam_id=?", String(exam.id));
+    const rows = db
+      .prepare(
+        `SELECT r.*,u.name AS studentName FROM mock_exam_runs r JOIN users u ON u.id=r.student_id
+        WHERE r.mock_exam_id=? ORDER BY u.name,r.started_at`,
+      )
+      .all(exam.id);
+    res.json({
+      runs: rows.map((r) => ({
+        id: r.id,
+        studentName: r.studentName,
+        status: r.status,
+        score: r.status === "submitted" ? Number(r.score) : null,
+        correctCount:
+          r.status === "submitted" ? Number(r.correct_count) : null,
+        total: json<unknown[]>(r.questions).length,
+        startedAt: r.started_at,
+        submittedAt: r.submitted_at ?? null,
+      })),
+    });
+  });
+
+  app.post("/api/mock-exams/:id/start", (req: AppRequest, res) => {
+    student(req);
+    const exam = ownedExam(req);
+    sweep("mock_exam_id=? AND student_id=?", String(exam.id), req.user!.id);
+    const active = db
+      .prepare(
+        "SELECT * FROM mock_exam_runs WHERE mock_exam_id=? AND student_id=? AND status='active'",
+      )
+      .get(exam.id, req.user!.id);
+    if (active) return res.json(viewRun(active));
+    if (!exam.enabled) fail(409, "Giáo viên đã đóng bài thi thử này.");
+    if (
+      db
+        .prepare(
+          "SELECT 1 FROM exam_runs WHERE student_id=? AND status='active'",
+        )
+        .get(req.user!.id)
+    )
+      fail(409, "Bạn đang có bài kiểm tra chính thức; hãy nộp bài đó trước.");
+    const requestId = text(req.body?.requestId, "Mã bắt đầu", 100);
+    const previous = db
+      .prepare("SELECT * FROM mock_exam_runs WHERE request_id=?")
+      .get(requestId);
+    if (previous) {
+      if (previous.student_id !== req.user!.id) fail(409, "Mã đã được dùng.");
+      return res.json(viewRun(previous));
+    }
+    const id = randomUUID(),
+      started = now();
+    db.prepare(
+      `INSERT INTO mock_exam_runs(id,mock_exam_id,student_id,classroom_id,questions,answers,started_at,deadline_at,status,request_id)
+      VALUES(?,?,?,?,?,'{}',?,?,'active',?)`,
+    ).run(
+      id,
+      exam.id,
+      req.user!.id,
+      exam.classroom_id,
+      JSON.stringify(shuffle(json<Snapshot[]>(exam.questions))),
+      started,
+      started + Number(exam.duration_minutes) * 60000,
+      requestId,
+    );
+    res
+      .status(201)
+      .json(
+        viewRun(db.prepare("SELECT * FROM mock_exam_runs WHERE id=?").get(id)!),
+      );
+  });
+
+  app.get("/api/mock-exam-runs/:id", (req: AppRequest, res) => {
+    res.json(viewRun(ownedRun(req)));
+  });
+
+  app.post("/api/mock-exam-runs/:id/answers", (req: AppRequest, res) => {
+    student(req);
+    const run = ownedRun(req);
+    if (run.status !== "active") return res.json(viewRun(run));
+    saveAnswers(run, req.body?.answers);
+    res.json({ ok: true });
+  });
+
+  app.post("/api/mock-exam-runs/:id/submit", (req: AppRequest, res) => {
+    student(req);
+    let run = ownedRun(req, 30000);
+    if (run.status === "active") {
+      saveAnswers(run, req.body?.answers);
+      run = db.prepare("SELECT * FROM mock_exam_runs WHERE id=?").get(run.id)!;
+      finalize(
+        run,
+        Number(run.deadline_at) <= now() ? "deadline" : "submitted",
+        now(),
+      );
+      run = db.prepare("SELECT * FROM mock_exam_runs WHERE id=?").get(run.id)!;
+    }
+    res.json(viewRun(run));
+  });
+}

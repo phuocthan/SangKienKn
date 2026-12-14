@@ -1,5 +1,13 @@
 # Bàn giao session GreenEdu
 
+## Tab Thi thử trong Ôn tập — 14/12/2026
+
+Theo yêu cầu: khu Ôn tập có thêm tab **Thi thử** (thứ tự Ôn tập · Thi thử · Săn thưởng · Kiểm tra online). Giáo viên **Tạo bài thi thử**: tên, thời gian 1–180 phút (mặc định 45), tải đề Word/CSV bằng `ExamUpload` như Kiểm tra online (1–100 câu); xem kết quả từng học sinh/mở bài đã làm, Mở/Đóng bài, Xóa (xóa cả lượt làm, có xác nhận). Học sinh vào làm bất kỳ lúc nào khi bài mở: đồng hồ riêng, đáp án tự lưu, hết giờ tự nộp (server cho 30 giây trễ để giữ đáp án cuối); nộp xong thấy ngay điểm /10, số câu đúng, danh sách câu sai (bấm để cuộn tới), đáp án đúng, lời giải, lọc "Chỉ xem câu sai"; được làm lại nhiều lần và xem lại từng lần. Không cộng điểm thưởng/giờ học, không đưa câu vào luyện tập/ngân hàng/sổ tay; chặn bắt đầu khi học sinh đang có bài kiểm tra chính thức.
+
+Mã: `server/mock-exams.ts` (bảng mới `mock_exams`, `mock_exam_runs`, migration bổ sung, không sửa bảng cũ), `src/MockExams.tsx`, `src/mock-exams.css`, tab/route trong `src/App.tsx`. API: `GET/POST /api/classrooms/:id/mock-exams`, `POST /api/mock-exams/:id/{state,delete,start}`, `GET /api/mock-exams/:id/results`, `GET /api/mock-exam-runs/:id`, `POST /api/mock-exam-runs/:id/{answers,submit}`.
+
+QA: tsc, build đạt; backend 226/226 (thêm `server/mock-exams.test.ts`). Đã xem thử trên database demo riêng (`.local/mock-exam-preview.sqlite`, không phải Railway): danh sách, làm bài, chấm, câu sai/đáp án, làm lại đều đúng. Chưa thử tải file đề qua giao diện (đề mẫu tạo bằng API). Người dùng chốt: **local luôn dùng database Railway** (`npm run local`), không xem trước bằng database demo; tính năng backend chỉ dùng được sau khi push + Railway deploy. Đã push theo đồng ý của người dùng.
+
 ## Thử commit/push từ máy local — 14/12/2026
 
 Chạy `npm run local` (giao diện http://localhost:5173, API/database Railway) và thử quy trình commit/push bằng một thay đổi chỉ trong tài liệu, không đổi mã hay dữ liệu. Các file ảnh đang sửa dở trong `artifacts/` và `public/assets/` không nằm trong commit này.

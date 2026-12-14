@@ -119,6 +119,9 @@ const ReviewLibrary = lazy(() =>
     default: module.ReviewLibrary,
   })),
 );
+const MockExams = lazy(() =>
+  import("./MockExams").then((module) => ({ default: module.MockExams })),
+);
 const GroupActivities = lazy(() =>
   import("./GroupActivities").then((module) => ({
     default: module.GroupActivities,
@@ -134,6 +137,7 @@ type Page =
   | "learning"
   | "hunt"
   | "online-exams"
+  | "mock-exams"
   | "corrections"
   | "classes"
   | "class-settings"
@@ -188,6 +192,7 @@ export default function App() {
       "learning",
       "hunt",
       "online-exams",
+      "mock-exams",
       "corrections",
       "classes",
       "class-settings",
@@ -440,6 +445,7 @@ export default function App() {
         "learning",
         "hunt",
         "online-exams",
+        "mock-exams",
         "corrections",
         "classes",
         "class-settings",
@@ -643,7 +649,9 @@ export default function App() {
         { id: "garden", label: "Lớp học của tôi", icon: TreeIcon },
       ];
   const parentPage: Page =
-    page === "hunt" || (isTeacher && page === "online-exams")
+    page === "hunt" ||
+    page === "mock-exams" ||
+    (isTeacher && page === "online-exams")
       ? "learning"
       : page === "leaderboard"
         ? "garden"
@@ -712,11 +720,16 @@ export default function App() {
       ];
   const activeTabs =
     !study && current
-      ? ["learning", "hunt", "online-exams"].includes(page)
+      ? ["learning", "mock-exams", "hunt", "online-exams"].includes(page)
         ? {
             label: "Ôn tập",
             items: [
               { id: "learning" as const, label: "Ôn tập", icon: BookOpen },
+              {
+                id: "mock-exams" as const,
+                label: "Thi thử",
+                icon: ClipboardList,
+              },
               {
                 id: "hunt" as const,
                 label: "Săn thưởng",
@@ -846,6 +859,7 @@ export default function App() {
               userId={user.id}
               inLearning={
                 (page === "learning" ||
+                  page === "mock-exams" ||
                   page === "hunt" ||
                   page === "online-exams") &&
                 !study
@@ -1100,6 +1114,13 @@ export default function App() {
                   onReview={(reviewId, chapter) =>
                     setStudy({ chapter, mode: "practice", reviewId })
                   }
+                />
+              )}
+              {page === "mock-exams" && (
+                <MockExams
+                  key={current.id}
+                  classroom={current}
+                  user={user}
                 />
               )}
               {(page === "hunt" || page === "online-exams") && (
