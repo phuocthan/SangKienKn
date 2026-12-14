@@ -34,7 +34,12 @@ export async function navigateTo(
   );
   if (!match)
     throw new Error(`Không có mục điều hướng: ${String(options.name)}`);
-  await navigation.getByRole("button", { name: match[1], exact: true }).click();
+  // Students reach Săn thưởng from the Kiểm tra destination; teachers from Ôn tập.
+  const parent =
+    !teacher && (match[0] === "Săn thưởng" || match[0] === "Kiểm tra online")
+      ? "Kiểm tra"
+      : match[1];
+  await navigation.getByRole("button", { name: parent, exact: true }).click();
   if (match[0] === "Tiến độ học tập" || match[0] === "Hành trình của tôi")
     return;
   if (

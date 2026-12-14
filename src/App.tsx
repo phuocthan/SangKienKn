@@ -649,24 +649,26 @@ export default function App() {
         { id: "garden", label: "Lớp học của tôi", icon: TreeIcon },
       ];
   const parentPage: Page =
-    page === "hunt" ||
-    page === "mock-exams" ||
-    (isTeacher && page === "online-exams")
-      ? "learning"
-      : page === "leaderboard"
-        ? "garden"
-        : isTeacher && isClassManagementPage
-          ? "class-settings"
-          : isTeacher &&
-              (page === "groups" || page === "progress" || page === "garden")
-            ? "classes"
-            : !isTeacher && page === "corrections"
-              ? "practice"
-              : !isTeacher && page === "groups"
-                ? "garden"
-                : !isTeacher && page === "progress"
-                  ? "home"
-                  : page;
+    !isTeacher && page === "hunt"
+      ? "online-exams"
+      : page === "hunt" ||
+          page === "mock-exams" ||
+          (isTeacher && page === "online-exams")
+        ? "learning"
+        : page === "leaderboard"
+          ? "garden"
+          : isTeacher && isClassManagementPage
+            ? "class-settings"
+            : isTeacher &&
+                (page === "groups" || page === "progress" || page === "garden")
+              ? "classes"
+              : !isTeacher && page === "corrections"
+                ? "practice"
+                : !isTeacher && page === "groups"
+                  ? "garden"
+                  : !isTeacher && page === "progress"
+                    ? "home"
+                    : page;
   const tabGroups: {
     parent: Page;
     label: string;
@@ -720,7 +722,7 @@ export default function App() {
       ];
   const activeTabs =
     !study && current
-      ? ["learning", "mock-exams", "hunt", "online-exams"].includes(page)
+      ? !isTeacher && ["learning", "mock-exams"].includes(page)
         ? {
             label: "Ôn tập",
             items: [
@@ -730,19 +732,47 @@ export default function App() {
                 label: "Thi thử",
                 icon: ClipboardList,
               },
-              {
-                id: "hunt" as const,
-                label: "Săn thưởng",
-                icon: SanThuong,
-              },
-              {
-                id: "online-exams" as const,
-                label: "Kiểm tra online",
-                icon: KiemTraOnline,
-              },
             ],
           }
-        : tabGroups.find((group) => group.parent === parentPage)
+        : !isTeacher && ["hunt", "online-exams"].includes(page)
+          ? {
+              label: "Kiểm tra",
+              items: [
+                {
+                  id: "online-exams" as const,
+                  label: "Kiểm tra online",
+                  icon: KiemTraOnline,
+                },
+                {
+                  id: "hunt" as const,
+                  label: "Săn thưởng",
+                  icon: SanThuong,
+                },
+              ],
+            }
+          : ["learning", "mock-exams", "hunt", "online-exams"].includes(page)
+            ? {
+                label: "Ôn tập",
+                items: [
+                  { id: "learning" as const, label: "Ôn tập", icon: BookOpen },
+                  {
+                    id: "mock-exams" as const,
+                    label: "Thi thử",
+                    icon: ClipboardList,
+                  },
+                  {
+                    id: "hunt" as const,
+                    label: "Săn thưởng",
+                    icon: SanThuong,
+                  },
+                  {
+                    id: "online-exams" as const,
+                    label: "Kiểm tra online",
+                    icon: KiemTraOnline,
+                  },
+                ],
+              }
+            : tabGroups.find((group) => group.parent === parentPage)
       : undefined;
   const totalSeconds =
     current?.chapters.reduce((n, c) => n + c.seconds, 0) ?? 0;
@@ -1117,11 +1147,7 @@ export default function App() {
                 />
               )}
               {page === "mock-exams" && (
-                <MockExams
-                  key={current.id}
-                  classroom={current}
-                  user={user}
-                />
+                <MockExams key={current.id} classroom={current} user={user} />
               )}
               {(page === "hunt" || page === "online-exams") && (
                 <Learning
