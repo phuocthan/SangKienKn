@@ -162,3 +162,5 @@ Chưa có: đổi quà Green Points, phản biện/chấm điểm và thưởng 
 Trước khi dùng dữ liệu học sinh thật: triển khai HTTPS cùng nguồn, tắt và tách dữ liệu demo, sao lưu database, thiết lập quyền truy cập và chính sách dữ liệu, vận hành tài khoản giáo viên, và đánh giá tải. Thi chính thức cần đặc tả riêng về đề, lưu đáp án, mất mạng, điểm và quy trình xử lý sự cố.
 
 Xem [tiến độ và lộ trình](docs/project-status.md) và [quy tắc MVP](docs/mvp.md) để tiếp tục phát triển. Làm việc trên checkout hiện tại; mỗi cloud task đã được cách ly, không cần tạo worktree.
+
+Thử commit từ máy local (14/12/2026).
