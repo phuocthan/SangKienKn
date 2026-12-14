@@ -37,6 +37,11 @@ export function studyRangeReport(
     WHERE m.classroom_id=? AND (? IS NULL OR u.id=?) ORDER BY u.name,u.id`,
     )
     .all(classroomId, studentId ?? null, studentId ?? null);
+  const hasMockCredit = !!db
+    .prepare(
+      "SELECT 1 FROM sqlite_master WHERE type='table' AND name='mock_exam_study_credit'",
+    )
+    .get();
   return {
     from,
     to,
@@ -67,9 +72,37 @@ export function studyRangeReport(
       WHERE r.classroom_id=? AND r.student_id=? AND r.status='submitted' AND r.submitted_at>=? AND r.submitted_at<? ORDER BY r.submitted_at,r.id`,
         )
         .all(classroomId, u.id, start, end);
+      const examTime = db
+        .prepare(
+          `SELECT r.id,r.kind,r.title,ch.title AS chapterTitle,c.credited_ms AS ms,r.submitted_at
+      FROM exam_study_credit c JOIN exam_runs r ON r.id=c.run_id JOIN chapters ch ON ch.id=c.chapter_id
+      WHERE r.classroom_id=? AND c.student_id=? AND r.submitted_at>=? AND r.submitted_at<?`,
+        )
+        .all(classroomId, u.id, start, end);
+      if (hasMockCredit)
+        examTime.push(
+          ...db
+            .prepare(
+              `SELECT r.id,'mock' AS kind,e.title,ch.title AS chapterTitle,c.credited_ms AS ms,r.submitted_at
+      FROM mock_exam_study_credit c JOIN mock_exam_runs r ON r.id=c.run_id JOIN mock_exams e ON e.id=r.mock_exam_id
+      JOIN chapters ch ON ch.id=c.chapter_id
+      WHERE r.classroom_id=? AND c.student_id=? AND r.submitted_at>=? AND r.submitted_at<?`,
+            )
+            .all(classroomId, u.id, start, end),
+        );
       return {
         id: String(u.id),
         name: String(u.name),
+        examTime: examTime
+          .map((r) => ({
+            id: String(r.id),
+            kind: String(r.kind) as "mock" | "hunt" | "official",
+            title: String(r.title),
+            chapterTitle: String(r.chapterTitle),
+            seconds: Math.floor(Number(r.ms) / 1000),
+            submittedAt: Number(r.submitted_at),
+          }))
+          .sort((a, b) => a.submittedAt - b.submittedAt || a.id.localeCompare(b.id)),
         seconds:
           coverage === "none" ? null : Math.floor(Number(time.ms) / 1000),
         attempts: Number(accuracy.attempts),

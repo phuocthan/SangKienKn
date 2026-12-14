@@ -44,6 +44,14 @@ const examLabel = (member: StudyRangeMember) =>
         )
         .join("; ")
     : "Chưa có bài nộp";
+const EXAM_KIND = { mock: "Thi thử", hunt: "Săn thưởng", official: "Kiểm tra online" };
+const examTimeItems = (member: StudyRangeMember) =>
+  (member.examTime ?? []).map(
+    (item) =>
+      `${EXAM_KIND[item.kind]} · ${item.title}: ${timeLabel(item.seconds)} → ${item.chapterTitle} (${dateLabel(studyDate(item.submittedAt))})`,
+  );
+const examTimeLabel = (member: StudyRangeMember) =>
+  examTimeItems(member).join("; ") || "Chưa có";
 
 export function StudentStudyStatistics({
   classroom,
@@ -190,6 +198,7 @@ export function StudentStudyStatistics({
         "Điểm thưởng săn điểm đã duyệt",
         "Điểm săn điểm chờ duyệt",
         "Điểm bài kiểm tra online",
+        "Thời gian làm bài đã cộng (Thi thử, Săn thưởng, Kiểm tra online)",
       ],
       ...data.report.members.map((member) => [
         member.name,
@@ -198,6 +207,7 @@ export function StudentStudyStatistics({
         String(member.huntPoints),
         String(member.pendingHuntPoints),
         examLabel(member),
+        examTimeLabel(member),
       ]),
       [],
       [
@@ -390,6 +400,7 @@ export function StudentStudyStatistics({
                     <th scope="col">Điểm thưởng săn điểm đã duyệt</th>
                     <th scope="col">Điểm săn điểm chờ duyệt</th>
                     <th scope="col">Điểm bài kiểm tra online</th>
+                    <th scope="col">Thời gian làm bài đã cộng</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -401,6 +412,17 @@ export function StudentStudyStatistics({
                       <td>{member.huntPoints}</td>
                       <td>{member.pendingHuntPoints}</td>
                       <td>{examLabel(member)}</td>
+                      <td>
+                        {examTimeItems(member).length ? (
+                          <ul className="study-exam-time">
+                            {examTimeItems(member).map((text, index) => (
+                              <li key={index}>{text}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          "Chưa có"
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

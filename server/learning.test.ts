@@ -452,7 +452,8 @@ test("exam credit crosses Vietnam midnight, caps the deadline, excludes idle and
       const credit = f.db
         .prepare("SELECT credited_ms FROM exam_study_credit WHERE run_id=?")
         .get(run.id);
-      if (["idle", "tabs", "off"].includes(mode))
+      // Leaving the tab still credits time worked; idle and "off" do not.
+      if (["idle", "off"].includes(mode))
         assert.equal(credit, undefined);
       else
         assert.equal(credit!.credited_ms, mode === "deadline" ? 120000 : 60000);

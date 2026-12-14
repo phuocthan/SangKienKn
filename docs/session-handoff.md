@@ -1,5 +1,17 @@
 # Bàn giao session GreenEdu
 
+## Giờ làm bài Săn thưởng/Kiểm tra online trong thống kê — 15/12/2026
+
+- Hai luồng đã cộng giờ từ trước qua `creditExamTime` (`server/exam-study-credit.ts`): vào `progress` (giờ nuôi cây) và `study_daily_time` (thống kê). Săn thưởng cộng vào chương của đề; Kiểm tra online cộng vào `progress_chapter_id`.
+- Quy tắc mới (người dùng chốt): Săn thưởng/Kiểm tra online bị tự nộp vì rời tab vẫn cộng thời gian đã làm; bị đóng vì bỏ máy quá ngưỡng (idle) không cộng. Sửa trong `creditExamTime`; test `server/learning.test.ts` (mode tabs nay có credit 60000 ms).
+- Form Kiểm tra online nay mặc định chọn chương đầu (trước là "Không cộng", nên nhiều bài không được cộng giờ); vẫn chọn được "Không cộng". Bài đã tạo không tự đổi.
+- Thẻ chương Săn thưởng hiện "Thời gian làm bài cộng giờ vào: <chương>".
+- `studyRangeReport` trả thêm `examTime` (Thi thử, Săn thưởng, Kiểm tra online: tên bài, giây, chương nhận giờ, ngày nộp); bảng thống kê và CSV có cột "Thời gian làm bài đã cộng". Test trong `server/study-history.test.ts`. Backend 237/237, build đạt.
+
+## Học sinh: tách tab Ôn tập/Kiểm tra — 15/12/2026
+
+Mục Ôn tập của học sinh chỉ còn Ôn tập, Thi thử; mục Kiểm tra gồm Kiểm tra online, Săn thưởng. Giáo viên giữ 4 tab trong Ôn tập. "Điểm cộng" trên giao diện đổi thành "Điểm thưởng".
+
 ## Sửa cấp cây trong Vườn lớp theo chương — 14/12/2026
 
 Lỗi người dùng báo (HS 24 Nhi lớp 11/2, Chương II 2 giờ 54 phút nhưng hiện Mầm): khi Vườn lớp lọc theo chương, `ClassCommunity` lấy cấp từ `honorees` của `/chapter-honors`, mà `rankClassHonors` chỉ giữ top 10; HS ngoài top 10 rơi về `?? 1` (Mầm). Endpoint giờ trả thêm `levels` (cấp trong chương của mọi thành viên, theo phút/cấp của lớp) và client dùng `levels`. Test bổ sung trong `server/honors-privacy.test.ts` (11 HS vượt top 10, HS 10440 s → cấp 3). Backend 237/237, build đạt.

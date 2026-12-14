@@ -116,7 +116,9 @@ export function Learning({
   const [editingExamId, setEditingExamId] = useState<string | null>(null);
   const [scheduleEnabled, setScheduleEnabled] = useState(false);
   const [scheduledDate, setScheduledDate] = useState("");
-  const [progressChapterId, setProgressChapterId] = useState("");
+  const [progressChapterId, setProgressChapterId] = useState(
+    () => classroom.chapters[0]?.id ?? "",
+  );
   const [examPoints, setExamPoints] = useState<ExamPoints>({
     ...DEFAULT_EXAM_POINTS,
   });
@@ -459,7 +461,7 @@ export function Learning({
                 setWeights({});
                 setScheduleEnabled(false);
                 setScheduledDate("");
-                setProgressChapterId("");
+                setProgressChapterId(classroom.chapters[0]?.id ?? "");
                 setExamPoints({ ...DEFAULT_EXAM_POINTS });
               }
               setEditingExamId(null);
@@ -840,8 +842,8 @@ export function Learning({
                       </select>
                       <small>
                         Chỉ cộng thời gian thực tế khi nộp bài hợp lệ, tối đa
-                        đến hạn thi. Không tính thời gian chuẩn bị hoặc lượt bị
-                        đóng do vi phạm.
+                        đến hạn thi. Rời tab bị tự nộp vẫn cộng phần đã làm;
+                        không tính thời gian chuẩn bị hoặc lượt bỏ máy quá lâu.
                       </small>
                     </label>
                     <div className="learning-options">
@@ -1049,6 +1051,10 @@ export function Learning({
                           ))}
                         </ul>
                       ) : null}
+                      <p className="learning-time-credit">
+                        <Clock3 size={16} /> Thời gian làm bài cộng giờ vào:{" "}
+                        <strong>{ch.title}</strong>
+                      </p>
                       <div className="hunt-current-level">
                         <StudentLevelIcon level={ch.level} />
                         <div>

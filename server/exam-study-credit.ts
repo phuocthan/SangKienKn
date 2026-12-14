@@ -8,6 +8,8 @@ import { sessionPolicy } from "./class-management.js";
 
 // Called inside the same transaction that submits the run. The receipt survives
 // deletion of an exam so credited history cannot be silently credited again.
+// 15/12/2026 rule: a run auto-submitted for leaving the tab still earns the
+// time worked before it closed; a run left idle past the class limit earns none.
 export function creditExamTime(
   db: DatabaseSync,
   run: Record<string, any>,
@@ -16,7 +18,7 @@ export function creditExamTime(
 ) {
   if (
     !["official", "hunt"].includes(run.kind) ||
-    !["student", "teacher", "deadline"].includes(reason)
+    !["student", "teacher", "deadline", "tabs"].includes(reason)
   )
     return;
   const target =
@@ -40,16 +42,7 @@ export function creditExamTime(
   );
   const end = Math.min(timestamp, Number(run.deadline_at));
   const policy = sessionPolicy(db, String(run.classroom_id));
-  const tabs = Number(
-    db
-      .prepare("SELECT COUNT(*) n FROM exam_tab_events WHERE run_id=?")
-      .get(run.id)!.n,
-  );
-  if (
-    end - last >= policy.closeIdleSeconds * 1000 ||
-    tabs >= Math.min(policy.closeTabs, Number(run.tab_limit))
-  )
-    return;
+  if (end - last >= policy.closeIdleSeconds * 1000) return;
   const start = Number(run.started_at),
     ms = Math.max(0, end - start);
   if (!ms) return;

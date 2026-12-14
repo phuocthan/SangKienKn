@@ -216,3 +216,11 @@
   border-color: #f2c4bd;
   background: #fff8f7;
 }
+.study-exam-time {
+  margin: 0;
+  padding-left: 1.1em;
+  min-width: 260px;
+}
+.study-exam-time li + li {
+  margin-top: 4px;
+}

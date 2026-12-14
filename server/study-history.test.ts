@@ -218,6 +218,11 @@ test("date-range reports include the full Vietnam end day, exact class, saved ac
     VALUES('range-run','student-demo','class-demo','range-exam','official','Online','[]','{}',?,?,4,'submitted',8.5,?,'range-request')`,
     )
     .run(start, end, end - 1);
+  f.db
+    .prepare(
+      "INSERT INTO exam_study_credit VALUES('range-run','student-demo','chapter-1',125000)",
+    )
+    .run();
   const report = studyRangeReport(
     f.db,
     "class-demo",
@@ -233,6 +238,17 @@ test("date-range reports include the full Vietnam end day, exact class, saved ac
   assert.deepEqual(
     report.members[0].onlineExams.map((e) => e.score),
     [8.5],
+  );
+  const chapterTitle = f.db
+    .prepare("SELECT title FROM chapters WHERE id='chapter-1'")
+    .get()!.title;
+  assert.deepEqual(
+    report.members[0].examTime?.map(({ kind, seconds, chapterTitle }) => ({
+      kind,
+      seconds,
+      chapterTitle,
+    })),
+    [{ kind: "official", seconds: 125, chapterTitle }],
   );
   assert.deepEqual(
     studyRangeReport(f.db, "class-demo", "unknown", "2026-10-19", "2026-10-19")
