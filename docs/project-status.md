@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Xóa hết câu đã tải — 18/12/2026
+
+Form tải đề có nút Xóa hết câu đã chọn. Chi tiết đầu session-handoff.md.
+
 ## Báo cáo nghi vấn có trọng số; chống gian lận cho Săn thưởng — 18/12/2026
 
 Báo cáo nghi vấn chấm điểm từng dấu hiệu (giống bài bạn, cùng trình duyệt, làm quá nhanh, vượt luyện tập lần đầu/các bài trước, đúng câu khó sai câu dễ, nhịp trả lời, rời tab/toàn màn hình nhiều lần); 1 lần rời tab chỉ là ghi chú. Có chi tiết từng câu và gợi ý hỏi lại. Săn thưởng có đủ tùy chọn và báo cáo theo chương. Chi tiết đầu session-handoff.md.

@@ -556,3 +556,13 @@
   margin: 0;
   color: var(--muted, #5c6b63);
 }
+.uploaded-question-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.uploaded-question-count p {
+  margin: 0;
+}

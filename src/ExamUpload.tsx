@@ -253,7 +253,29 @@ export function ExamUpload({
           </ul>
         </div>
       )}
-      <p>{questions.length} câu đã chọn / tối đa 100</p>
+      <div className="uploaded-question-count">
+        <p>{questions.length} câu đã chọn / tối đa 100</p>
+        {!!questions.length && (
+          <button
+            type="button"
+            className="button danger-outline small"
+            disabled={reading || editing !== null}
+            onClick={() => {
+              if (
+                !window.confirm(
+                  `Xóa hết ${questions.length} câu đã chọn khỏi đề? Bạn có thể tải lại file khác sau đó.`,
+                )
+              )
+                return;
+              onChange([]);
+              setSuccess("");
+              setErrors([]);
+            }}
+          >
+            Xóa hết câu đã chọn
+          </button>
+        )}
+      </div>
       {editing !== null && (
         <fieldset
           ref={editor}

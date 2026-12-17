@@ -1,5 +1,9 @@
 # Bàn giao session GreenEdu
 
+## Xóa hết câu đã tải — 18/12/2026
+
+Khung tải đề dùng chung (`src/ExamUpload.tsx`: Săn thưởng, Kiểm tra online, Thi thử, Bài ôn) có nút **Xóa hết câu đã chọn** (hỏi xác nhận) cạnh dòng “N câu đã chọn / tối đa 100”, thay việc bỏ từng câu. Chỉ xóa câu trong form chưa lưu, không đụng đề đã lưu. E2E `e2e/upload-clear-all.spec.ts`.
+
 ## Báo cáo nghi vấn sâu hơn và chống gian lận cho Săn thưởng — 18/12/2026
 
 Yêu cầu: báo cáo cũ gắn "Cần xem" cho gần như mọi bài chỉ vì rời tab 1 lần; người dùng muốn phân tích kỹ hơn để giáo viên cân nhắc và áp dụng toàn bộ tùy chọn chống gian lận cho Săn thưởng.
