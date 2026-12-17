@@ -162,3 +162,37 @@
   width: min(1100px, calc(100vw - 32px));
   max-width: none;
 }
+.integrity-note {
+  color: var(--muted, #667168);
+}
+.integrity-help ul {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 4px;
+}
+.integrity-help summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.integrity-detail-row > td {
+  background: var(--soft, #edf4eb);
+}
+.integrity-details {
+  display: grid;
+  gap: 8px;
+}
+.integrity-details ol {
+  margin: 4px 0 0;
+  padding-left: 1.3em;
+}
+.integrity-question-table {
+  width: 100%;
+  font-size: var(--text-caption, 13px);
+}
+.integrity-question-table tr.integrity-hard-right td {
+  background: #fff3d6;
+}
+.integrity-report .text-button {
+  white-space: nowrap;
+}

@@ -54,20 +54,25 @@ import {
 } from "../shared/exam-integrity.js";
 import {
   advanceRun,
-  analyzeIntegrity,
   answerFromDisplay,
   createRunIntegrity,
   deleteRunIntegrity,
   examIntegrity,
   fullscreenExits,
   integrityView,
-  practiceRecord,
   prepareRunQuestions,
   recordIntegrityEvent,
+  recordRunClient,
   runIntegrity,
   saveExamIntegrity,
   studentPaper,
 } from "./exam-integrity.js";
+import {
+  analyzeIntegrity,
+  firstAttemptPractice,
+  runClientInfo,
+  studentHistory,
+} from "./integrity-report.js";
 
 type Context = {
   now: () => number;
@@ -76,6 +81,8 @@ type Context = {
   teacher: (req: AppRequest) => void;
   student: (req: AppRequest) => void;
   classroom: (req: AppRequest, id: string) => Row;
+  /** IP and browser of a request, recorded when a run starts. */
+  clientOf?: (req: AppRequest) => { ip: string; userAgent: string };
 };
 type Snapshot = {
   gradingVersion?: 2;
@@ -601,7 +608,9 @@ export function registerLearningRoutes(
                 title: String(p.title),
                 uploadedAt: Number(p.uploaded_at),
                 questionCount: json<Snapshot[]>(p.questions).length,
+                parts: kindCounts(json<Snapshot[]>(p.questions)),
               })),
+              integrity: examIntegrity(db, "hunt", String(ch.id)),
             }
           : null;
       })(),
@@ -1271,6 +1280,18 @@ export function registerLearningRoutes(
       };
     });
     if (!slots.has(1)) fail(400, "Cần có đề 1 cho lượt săn thưởng đầu tiên.");
+    let huntIntegrity: ExamIntegrity | null = null;
+    if (req.body.integrity !== undefined) {
+      try {
+        huntIntegrity = parseIntegrity(req.body.integrity);
+      } catch (error) {
+        fail(400, (error as Error).message);
+      }
+      for (const paper of papers) {
+        const problem = drawPlanError(huntIntegrity, kindCounts(paper.questions));
+        if (problem) fail(400, `Đề ${paper.slot}: ${problem}`);
+      }
+    }
     if (
       new Set(papers.map((p) => huntPaperFingerprint(p.questions))).size !==
       papers.length
@@ -1300,6 +1321,8 @@ export function registerLearningRoutes(
       db.prepare("DELETE FROM chapter_hunt_papers WHERE chapter_id=?").run(
         ch.id,
       );
+      if (huntIntegrity)
+        saveExamIntegrity(db, "hunt", String(ch.id), huntIntegrity);
       for (const paper of papers)
         db.prepare("INSERT INTO chapter_hunt_papers VALUES(?,?,?,?,?)").run(
           ch.id,
@@ -2397,7 +2420,8 @@ export function registerLearningRoutes(
       chapterId: string | null = null,
       examId: string | null = null,
       integritySettings: ExamIntegrity | null = null,
-      choiceOrders: Record<string, number[]> = {};
+      choiceOrders: Record<string, number[]> = {},
+      fullHuntPaper: Snapshot[] | null = null;
     if (req.body?.examId) {
       const e = db
         .prepare("SELECT * FROM exam_definitions WHERE id=? AND classroom_id=?")
@@ -2481,6 +2505,13 @@ export function registerLearningRoutes(
         ? String(selectedPaper.paper!.title)
         : `Săn điểm · ${ch.title}`;
       chapterId = String(ch.id);
+      if (hunt) {
+        fullHuntPaper = questions;
+        integritySettings = examIntegrity(db, "hunt", String(ch.id));
+        const paper = prepareRunQuestions(questions, integritySettings);
+        questions = paper.questions;
+        choiceOrders = paper.orders;
+      }
     }
     const id = randomUUID();
     db.exec("BEGIN IMMEDIATE");
@@ -2503,6 +2534,18 @@ export function registerLearningRoutes(
       );
       if (integritySettings)
         createRunIntegrity(db, "online", id, integritySettings, choiceOrders);
+      if (fullHuntPaper)
+        db.prepare(
+          "INSERT OR IGNORE INTO hunt_run_papers(run_id,chapter_id,student_id,fingerprint) VALUES(?,?,?,?)",
+        ).run(id, chapterId, req.user!.id, huntPaperFingerprint(fullHuntPaper));
+      recordRunClient(
+        db,
+        "online",
+        id,
+        context.clientOf?.(req),
+        req.body?.deviceId,
+        now(),
+      );
       if (chapterId) {
         const ticket = db
           .prepare(
@@ -2570,7 +2613,7 @@ export function registerLearningRoutes(
         answerFromDisplay(q, integrity.orders[id], shown),
         true,
       );
-      if (r.exam_id && JSON.stringify(answers[id]) !== before)
+      if (JSON.stringify(answers[id]) !== before)
         recordIntegrityEvent(db, "online", String(r.id), "answer", id, now());
     }
     db.prepare(
@@ -2618,35 +2661,88 @@ export function registerLearningRoutes(
         FROM exam_runs r JOIN users u ON u.id=r.student_id WHERE r.exam_id=? AND r.status='submitted' ORDER BY u.name`,
       )
       .all(exam.id);
-    const report = analyzeIntegrity(
+    res.json({
+      ...examRunsReport(runs, false),
+      settings: examIntegrity(db, "online", String(exam.id)),
+    });
+  });
+  app.get("/api/chapters/:id/hunt-integrity-report", (req: AppRequest, res) => {
+    teacher(req);
+    const ch = db
+      .prepare("SELECT * FROM chapters WHERE id=?")
+      .get(String(req.params.id));
+    if (!ch) fail(404, "Không tìm thấy chương.");
+    classroom(req, String(ch.classroom_id));
+    sweepLearningExams(db, now());
+    const runs = db
+      .prepare(
+        `SELECT r.*,u.name AS studentName,(SELECT COUNT(*) FROM exam_tab_events t WHERE t.run_id=r.id) AS warnings,
+        (SELECT fingerprint FROM hunt_run_papers p WHERE p.run_id=r.id) AS paperFingerprint
+        FROM exam_runs r JOIN users u ON u.id=r.student_id
+        WHERE r.chapter_id=? AND r.kind='hunt' AND r.status='submitted' ORDER BY u.name,r.started_at`,
+      )
+      .all(ch.id);
+    res.json({
+      ...examRunsReport(runs, true),
+      settings: examIntegrity(db, "hunt", String(ch.id)),
+    });
+  });
+  /** Báo cáo nghi vấn for exam_runs rows (Kiểm tra online, Săn thưởng). */
+  function examRunsReport(runs: Row[], hunt: boolean) {
+    const ids = new Set(runs.map((r) => String(r.id)));
+    const practice = new Map<string, { answers: number; correct: number }>();
+    const history = new Map<string, { count: number; average: number | null }>();
+    return analyzeIntegrity(
       runs.map((r) => {
         const questions = json<Snapshot[]>(r.questions),
-          answers = json<Record<string, QuestionAnswer>>(r.answers);
+          answers = json<Record<string, QuestionAnswer>>(r.answers),
+          student = String(r.student_id),
+          classroomId = String(r.classroom_id);
+        if (!practice.has(student)) {
+          practice.set(student, firstAttemptPractice(db, student, classroomId));
+          history.set(student, studentHistory(db, student, classroomId, ids));
+        }
+        const correct = Object.fromEntries(
+          questions.map((q) => [
+            q.id,
+            answerCorrect(q, answers[q.id], q.gradingVersion === 2),
+          ]),
+        );
         return {
           runId: String(r.id),
+          studentId: student,
           studentName: String(r.studentName),
+          ...(hunt
+            ? {
+                group: String(r.paperFingerprint ?? huntPaperFingerprint(questions)),
+                paperTitle: String(r.title),
+              }
+            : {}),
           status: String(r.status),
+          reason: r.reason == null ? null : String(r.reason),
           score: r.score == null ? null : Number(r.score),
-          correctCount: questions.filter((q) =>
-            answerCorrect(q, answers[q.id], q.gradingVersion === 2),
-          ).length,
+          correctCount: Object.values(correct).filter(Boolean).length,
           total: questions.length,
           startedAt: Number(r.started_at),
           submittedAt: r.submitted_at == null ? null : Number(r.submitted_at),
+          questions: questions.map((q) => ({ id: q.id, text: q.text })),
+          correct,
+          answers,
           answerEvents: db
             .prepare(
               "SELECT question_id,at FROM run_integrity_events WHERE kind='online' AND run_id=? AND type='answer' ORDER BY at",
             )
             .all(r.id)
             .map((e) => ({ questionId: String(e.question_id), at: Number(e.at) })),
-          practice: practiceRecord(db, String(r.student_id), String(r.classroom_id)),
+          practice: practice.get(student)!,
+          history: history.get(student)!,
           tabWarnings: Number(r.warnings),
           fullscreenExits: fullscreenExits(db, "online", String(r.id)),
+          client: runClientInfo(db, "online", String(r.id)),
         };
       }),
     );
-    res.json({ ...report, settings: examIntegrity(db, "online", String(exam.id)) });
-  });
+  }
   app.post("/api/learning/exam-runs/:id/tab", (req: AppRequest, res) => {
     student(req);
     const r = ownedRun(req);

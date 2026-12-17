@@ -2350,3 +2350,90 @@ test("future scheduled exam can be deleted and cancellation prevents automatic o
     404,
   );
 });
+
+test("hunt papers take the integrity options: drawn per part, one question at a time, reported per paper", async (t) => {
+  const f = await fixture(t);
+  f.eligible();
+  const questions = [0, 1, 2, 3].map((i) => ({
+    chapterId: "chapter-1",
+    question: {
+      text: `Săn trung thực câu ${i}`,
+      choices: ["Đúng", "Sai", "C", "D"],
+      correctIndex: 0,
+      lesson: "Bài luyện tập chung",
+      explanation: "Chọn A",
+    },
+  }));
+  const tooMany = await f.request(
+    "/chapters/chapter-1/hunt-access",
+    {
+      enabled: true,
+      preparationMinutes: 0,
+      integrity: { drawCounts: { "multiple-choice": 5 } },
+      papers: [{ slot: 1, questions }],
+    },
+    f.teacher,
+  );
+  assert.equal(tooMany.status, 400);
+  assert.match(tooMany.data.error, /Đề 1: Phần I/);
+  await f.post(
+    "/chapters/chapter-1/hunt-access",
+    {
+      enabled: true,
+      preparationMinutes: 0,
+      integrity: {
+        shuffleChoices: true,
+        sequential: true,
+        fullscreen: true,
+        drawCounts: { "multiple-choice": 2 },
+      },
+      papers: [{ slot: 1, questions }],
+    },
+    f.teacher,
+  );
+  const state = (await f.read("/classrooms/class-demo/learning", f.teacher))
+    .chapters[0].hunt;
+  assert.deepEqual(state.integrity.drawCounts, { "multiple-choice": 2 });
+  assert.equal(state.papers[0].parts["multiple-choice"], 4);
+  const { id } = await f.start({ chapterId: "chapter-1", deviceId: randomUUID() });
+  let run = await f.read(`/learning/exam-runs/${id}`);
+  assert.equal(run.questions.length, 2);
+  assert.equal(run.integrity.sequential, true);
+  assert.equal(run.questions[1].text, "");
+  const picked = (q: { choices: string[] }) => q.choices.indexOf("Đúng");
+  run = await f.post(`/learning/exam-runs/${id}/answers`, {
+    revision: run.revision,
+    answers: { [run.questions[0].id]: picked(run.questions[0]) },
+  });
+  f.advance(20000);
+  run = await f.post(`/learning/exam-runs/${id}/advance`, { from: 0 });
+  run = await f.post(`/learning/exam-runs/${id}/answers`, {
+    revision: run.revision,
+    answers: { [run.questions[1].id]: picked(run.questions[1]) },
+  });
+  const done = await f.post(`/learning/exam-runs/${id}/submit`, {});
+  assert.equal(done.score, 10, JSON.stringify(done));
+  // The whole paper counts as used although only half of it was drawn.
+  const paper = f.db
+    .prepare("SELECT questions FROM chapter_hunt_papers WHERE chapter_id='chapter-1' AND slot=1")
+    .get()!;
+  const { hasUsedHuntPaper } = await import("./hunt-papers.js");
+  assert.equal(
+    hasUsedHuntPaper(f.db, "chapter-1", "student-demo", JSON.parse(String(paper.questions))),
+    true,
+  );
+  const report = await f.request(
+    "/chapters/chapter-1/hunt-integrity-report",
+    undefined,
+    f.teacher,
+  );
+  assert.equal(report.status, 200, JSON.stringify(report.data));
+  assert.equal(report.data.rows.length, 1);
+  assert.equal(report.data.rows[0].paperTitle.length > 0, true);
+  assert.equal(report.data.rows[0].details.length, 2);
+  assert.equal(report.data.hasTiming, true);
+  assert.equal(
+    (await f.request("/chapters/chapter-1/hunt-integrity-report", undefined, f.student)).status,
+    403,
+  );
+});

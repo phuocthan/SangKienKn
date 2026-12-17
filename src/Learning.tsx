@@ -20,6 +20,7 @@ import {
   Ticket,
 } from "./icons";
 import { api, ApiError, duration, errorMessage } from "./api";
+import { browserDeviceId } from "./device-id";
 import { WorkspaceHeading } from "./WorkspaceHeading";
 import { Modal } from "./components";
 import { ExamMetadata } from "./ExamMetadata";
@@ -45,6 +46,7 @@ import {
   ExamWatermark,
   FullscreenGate,
   IntegrityFields,
+  IntegrityReportView,
   integrityError,
 } from "./ExamIntegrity";
 import type { Chapter, Classroom, User } from "./types";
@@ -232,6 +234,7 @@ export function Learning({
   const [uploaded, setUploaded] = useState<UploadedExamQuestion[]>([]);
   const [uploadBusy, setUploadBusy] = useState(false);
   const [huntChapter, setHuntChapter] = useState<string | null>(null);
+  const [huntReport, setHuntReport] = useState<string | null>(null);
   const [rewardChapter, setRewardChapter] = useState("");
   const selectedChapters =
     examSource === "upload"
@@ -338,7 +341,7 @@ export function Learning({
     const intent = `exam:${JSON.stringify(body)}`;
     const r = await api<{ id: string }>(
       `/classrooms/${classroom.id}/exam-runs`,
-      { ...body, requestId: requestKey(intent) },
+      { ...body, requestId: requestKey(intent), deviceId: browserDeviceId() },
     );
     startKeys.current.delete(intent);
     openRun(r.id);
@@ -638,6 +641,16 @@ export function Learning({
                           : "Đã khóa"}
                       </small>
                     </div>
+                    <div className="learning-actions">
+                    {!!ch.hunt?.papers?.length && (
+                      <button
+                        type="button"
+                        className="button secondary small"
+                        onClick={() => setHuntReport(ch.id)}
+                      >
+                        Báo cáo nghi vấn
+                      </button>
+                    )}
                     <button
                       className="button secondary small"
                       disabled={
@@ -652,6 +665,7 @@ export function Learning({
                         ? "Khóa săn thưởng"
                         : "Mở săn thưởng"}
                     </button>
+                    </div>
                   </article>
                 ))}
               </div>
@@ -679,6 +693,17 @@ export function Learning({
                 </div>
               </details>
             </section>
+          )}
+          {huntReport && (
+            <Modal
+              title={`Báo cáo nghi vấn săn thưởng · ${data.chapters.find((c) => c.id === huntReport)?.title ?? ""}`}
+              className="integrity-report-modal"
+              onClose={() => setHuntReport(null)}
+            >
+              <IntegrityReportView
+                url={`/chapters/${huntReport}/hunt-integrity-report`}
+              />
+            </Modal>
           )}
           {huntChapter &&
             data.chapters.some((c) => c.id === huntChapter) &&

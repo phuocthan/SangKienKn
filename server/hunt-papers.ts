@@ -55,6 +55,15 @@ export function hasUsedHuntPaper(
   questions: Content[],
 ) {
   const fingerprint = huntPaperFingerprint(questions);
+  // Runs that drew only part of the paper (18/12/2026) record the whole one.
+  if (
+    db
+      .prepare(
+        "SELECT 1 FROM hunt_run_papers WHERE chapter_id=? AND student_id=? AND fingerprint=?",
+      )
+      .get(chapterId, studentId, fingerprint)
+  )
+    return true;
   return db
     .prepare(
       "SELECT questions FROM exam_runs WHERE chapter_id=? AND student_id=? AND kind='hunt'",

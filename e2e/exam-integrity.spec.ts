@@ -114,6 +114,11 @@ test("mock exam integrity: full screen, watermark, no going back, report", async
   await expect(page.locator(".integrity-flags")).toContainText(
     "Thoát toàn màn hình 1 lần",
   );
+  await page.getByRole("button", { name: "Chi tiết" }).click();
+  await expect(page.locator(".integrity-question-table tbody tr")).toHaveCount(2);
+  await page
+    .locator(".integrity-report")
+    .screenshot({ path: "test-results/integrity-report.png" });
 });
 
 test("online exam integrity: gate, sequential room and teacher report", async ({
@@ -273,4 +278,56 @@ test("mock exam form draws a number of questions from each part", async ({
   await form.getByRole("button", { name: "Lưu bài thi thử" }).click();
   await expect(form).toHaveCount(0);
   await expect(page.getByText("7 câu").first()).toBeVisible();
+});
+
+test("hunt form offers the integrity options and the chapter has a report", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop covers the form once.");
+  expect(
+    (
+      await page.request.post("/api/auth/login", {
+        data: { email: "giaovien@greenedu.nk", password: "GreenEdu123!" },
+      })
+    ).ok(),
+  ).toBeTruthy();
+  const c = await (
+    await page.request.post("/api/classrooms", {
+      data: { name: "Lớp săn trung thực", subject: "Vật lý", grade: "11" },
+    })
+  ).json();
+  await page.request.post(`/api/classrooms/${c.id}/chapters`, {
+    data: { title: "Chương săn" },
+  });
+  await page.goto("/");
+  await page.getByLabel("Chọn lớp học").selectOption(c.id);
+  await navigateTo(page, { name: "Săn thưởng", exact: true });
+  await page.getByRole("button", { name: "Mở săn thưởng", exact: true }).click();
+  const form = page.getByRole("dialog");
+  await expect(form.getByText("Hạn chế gian lận")).toBeVisible();
+  const header = "Bài học,Câu hỏi,A,B,C,D,Đáp án,Lời giải,Chủ đề,Loại câu hỏi";
+  const rows = Array.from(
+    { length: 6 },
+    (_, i) =>
+      `Bài 1,Câu săn số ${i + 1}?,${i},${i + 10},${i + 20},${i + 30},A,Giải thích ${i}.,,Trắc nghiệm`,
+  );
+  await form.getByLabel("File đề (.docx hoặc .csv)").first().setInputFiles({
+    name: "san.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("\uFEFF" + [header, ...rows].join("\r\n") + "\r\n"),
+  });
+  await form
+    .getByLabel("Mỗi em một đề: rút ngẫu nhiên số câu theo từng phần")
+    .check();
+  await expect(form.getByLabel("Số câu rút ở Phần I · Nhiều phương án")).toHaveValue("3");
+  await form.getByRole("button", { name: "Mở săn thưởng" }).click();
+  await expect(form).toHaveCount(0);
+  const saved = await (
+    await page.request.get(`/api/classrooms/${c.id}/learning`)
+  ).json();
+  expect(saved.chapters[0].hunt.integrity.drawCounts).toEqual({
+    "multiple-choice": 3,
+  });
+  await page.getByRole("button", { name: "Báo cáo nghi vấn" }).click();
+  await expect(page.getByRole("dialog")).toContainText("0 bài đã nộp");
 });

@@ -1,5 +1,26 @@
 # Bàn giao session GreenEdu
 
+## Báo cáo nghi vấn sâu hơn và chống gian lận cho Săn thưởng — 18/12/2026
+
+Yêu cầu: báo cáo cũ gắn "Cần xem" cho gần như mọi bài chỉ vì rời tab 1 lần; người dùng muốn phân tích kỹ hơn để giáo viên cân nhắc và áp dụng toàn bộ tùy chọn chống gian lận cho Săn thưởng.
+
+**Phân tích mới** (`server/integrity-report.ts`, dùng chung Thi thử, Kiểm tra online, Săn thưởng). Mỗi dấu hiệu có điểm; tổng ≥2 là "Cần xem", ≥4 là "Nghi vấn cao"; điểm 0 chỉ là ghi chú:
+- Giống bài bạn (3): ≥4 câu sai chọn y hệt nhau, ≥70% số câu sai, và vượt mức trùng ngẫu nhiên ≥2 (ước theo phân bố đáp án sai của lớp).
+- Cùng trình duyệt với tài khoản khác (3), dùng mã thiết bị ngẫu nhiên lưu ở localStorage; cùng IP + loại máy chỉ ghi chú (0), bỏ qua khi >2 bạn (mạng trường).
+- Làm nhanh <40% trung vị lớp mà ≥8 điểm (2; <25% là 3); cần ≥3 bài nộp.
+- Đúng vượt luyện tập ≥30 điểm %: luyện tập tính **lần đầu làm mỗi câu** (2).
+- Điểm vượt trung bình các bài khác trong lớp ≥3 (cần ≥2 bài, 2).
+- Đúng ≥70% câu khó (lớp <40% đúng) nhưng sai ≥30% câu dễ (≥75% đúng), mỗi nhóm ≥3 câu và mỗi câu ≥5 bài (2).
+- Nhịp: ~<6 giây/câu mà đúng ≥70% (2); nhịp đều CV<0,3 (1); dừng ≥90 giây rồi điền ≥5 câu trong 30 giây (2).
+- Rời tab/thoát toàn màn hình 1 lần: ghi chú (0) — trừ khi bị tự nộp do tab (1); 2 lần = 1; ≥3 lần = 2.
+- Mỗi dòng có "Chi tiết": thiết bị, TB bài trước, luyện tập lần đầu, bảng từng câu (đúng/sai, % lớp đúng, giây), và "Gợi ý hỏi lại" 3 câu em đúng mà lớp ít đúng. Có mục "Cách tính mức nghi vấn". Bài cũ không có giờ từng câu thì báo rõ.
+
+**Ghi thiết bị**: bảng `run_clients` (IP, user-agent, device_id) ghi khi bắt đầu Thi thử/Kiểm tra online/Săn thưởng; client gửi `deviceId` (`src/device-id.ts`). Bài trước bản này không có dữ liệu thiết bị.
+
+**Săn thưởng**: form Mở săn thưởng có khung "Hạn chế gian lận" (đảo đáp án, rút câu theo phần — giới hạn theo đề nhỏ nhất, từng câu, toàn màn hình; lưu `exam_integrity` kind `hunt`, exam_id = chương). Lượt săn rút câu theo cài đặt; `hunt_run_papers` ghi dấu vân tay của cả đề để rút một phần vẫn tính "đã làm đề này". Sự kiện trả lời giờ ghi cả cho Săn thưởng. Nút "Báo cáo nghi vấn" mỗi chương (GET `/api/chapters/:id/hunt-integrity-report`, so sánh theo từng đề).
+
+Kiểm thử session này: `npm test` 246/246; tsc, vite build OK; e2e exam-integrity 4/4, hunt-workspace, online-exams, online-created-popup, reward-rules đạt (desktop). Cần deploy backend Railway để có hiệu lực.
+
 ## Rút câu theo từng phần — 18/12/2026 (bổ sung)
 
 Người dùng yêu cầu thay "Mỗi em một đề: rút N câu" bằng rút riêng từng phần. Ví dụ Phần I nhiều phương án rút 10 trong 20 câu, Phần II đúng/sai rút 2 trong 4, Phần III trả lời ngắn rút 5 trong 10.

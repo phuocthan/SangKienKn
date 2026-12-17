@@ -10,8 +10,8 @@ import {
   drawnCount,
   kindCounts,
 } from "../shared/exam-integrity.js";
+import { analyzeIntegrity } from "./integrity-report.js";
 import {
-  analyzeIntegrity,
   answerFromDisplay,
   answerToDisplay,
   prepareRunQuestions,
@@ -75,48 +75,114 @@ test("per-student paper: draw per part, choice order and answer mapping", () => 
   }
 });
 
-test("integrity report flags fast, steady and better-than-practice runs", () => {
+type Input = Parameters<typeof analyzeIntegrity>[0][number];
+const qs = Array.from({ length: 10 }, (_, i) => ({ id: `q${i}`, text: `Câu ${i}` }));
+function input(
+  name: string,
+  opts: Partial<Input> & { minutes?: number; right?: number[]; gaps?: number[] },
+): Input {
   const start = 1_000_000;
-  const run = (id: string, minutes: number, score: number, gaps: number[]) => {
-    let at = start;
-    return {
-      runId: id,
-      studentName: id,
-      status: "submitted",
-      score,
-      correctCount: Math.round(score),
-      total: 10,
-      startedAt: start,
-      submittedAt: start + minutes * 60000,
-      answerEvents: gaps.map((gap, i) => ({
-        questionId: `q${i}`,
-        at: (at += gap * 1000),
-      })),
-      practice: { answers: 40, correct: 26 },
-      tabWarnings: 0,
-      fullscreenExits: 0,
-    };
+  const right = new Set(opts.right ?? [0, 1, 2, 3, 4, 5, 6]);
+  let at = start;
+  return {
+    runId: name,
+    studentId: name,
+    studentName: name,
+    status: "submitted",
+    score: right.size,
+    correctCount: right.size,
+    total: 10,
+    startedAt: start,
+    submittedAt: start + (opts.minutes ?? 25) * 60000,
+    questions: qs,
+    correct: Object.fromEntries(qs.map((q, i) => [q.id, right.has(i)])),
+    answers: Object.fromEntries(qs.map((q, i) => [q.id, right.has(i) ? 0 : 1])),
+    answerEvents: (opts.gaps ?? []).map((gap, i) => ({
+      questionId: `q${i}`,
+      at: (at += gap * 1000),
+    })),
+    practice: { answers: 40, correct: 28 },
+    history: { count: 0, average: null },
+    tabWarnings: 0,
+    fullscreenExits: 0,
+    client: null,
+    ...opts,
   };
+}
+
+test("integrity report: fast, steady, beyond practice and history", () => {
   const varied = [40, 90, 20, 150, 60, 30, 200, 45, 70, 25];
   const report = analyzeIntegrity([
-    run("Bình thường 1", 25, 7, varied),
-    run("Bình thường 2", 27, 6, varied),
-    run("Bình thường 3", 30, 7, varied),
-    {
-      ...run("Nhanh đều", 6, 10, Array(10).fill(35)),
+    input("A", { minutes: 25, gaps: varied, answers: { q7: 1 }, right: [0, 1, 2, 3, 4, 5, 6] }),
+    input("B", { minutes: 27, gaps: varied, answers: { q8: 2 }, right: [0, 1, 2, 3, 4, 5, 7] }),
+    input("C", { minutes: 30, gaps: varied, answers: { q9: 3 }, right: [0, 1, 2, 3, 4, 6, 7] }),
+    input("Nhanh đều", {
+      minutes: 6,
+      right: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+      gaps: Array(10).fill(35),
       practice: { answers: 40, correct: 16 },
+      history: { count: 3, average: 4.5 },
       fullscreenExits: 2,
-    },
+      answers: {},
+    }),
   ]);
-  assert.equal(report.classMedianSeconds, 26 * 60);
+  assert.equal(report.hasTiming, true);
   const top = report.rows[0];
   assert.equal(top.studentName, "Nhanh đều");
   assert.equal(top.level, "high");
   assert.deepEqual(
-    top.flags.map((f) => f.code),
-    ["fast", "gap", "steady", "fullscreen"],
+    top.flags.map((f) => f.code).sort(),
+    ["fast", "fullscreen", "gap", "history", "steady"],
   );
   assert.ok(report.rows.slice(1).every((row) => row.level === "ok"));
+});
+
+test("integrity report: one tab leave is only a note", () => {
+  const report = analyzeIntegrity([
+    input("A", { tabWarnings: 1 }),
+    input("B", { tabWarnings: 3, reason: "tabs" }),
+  ]);
+  const a = report.rows.find((r) => r.studentName === "A")!;
+  assert.equal(a.level, "ok");
+  assert.equal(a.flags[0].weight, 0);
+  const b = report.rows.find((r) => r.studentName === "B")!;
+  assert.equal(b.level, "watch");
+  assert.match(b.flags[0].label, /Rời tab 3 lần, bị tự nộp/);
+});
+
+test("integrity report: identical wrong answers, shared browser, hard right easy wrong", () => {
+  const wrong = { q5: 3, q6: 3, q7: 2, q8: 1, q9: 2 };
+  const crowd = ["P", "Q", "R", "S"].map((name, i) =>
+    input(name, {
+      right: [0, 1, 2, 3, 4, 5, 6],
+      answers: { q7: i, q8: i, q9: i },
+      client: { ip: `10.0.0.${i}`, device: "Windows · Chrome", deviceId: `d-${i}` },
+    }),
+  );
+  const report = analyzeIntegrity([
+    ...crowd,
+    input("Chép 1", {
+      right: [0, 1, 2, 3, 4],
+      answers: wrong,
+      client: { ip: "1.1.1.1", device: "Android · Zalo", deviceId: "same" },
+    }),
+    input("Chép 2", {
+      right: [0, 1, 2, 3, 4],
+      answers: wrong,
+      client: { ip: "1.1.1.1", device: "Android · Zalo", deviceId: "same" },
+    }),
+    // Right on q7–q9 (most miss them), wrong on q0–q2 (most get them).
+    input("Lạ", { right: [3, 4, 5, 6, 7, 8, 9] }),
+  ]);
+  const copy = report.rows.find((r) => r.studentName === "Chép 1")!;
+  assert.equal(copy.level, "high");
+  assert.ok(copy.flags.some((f) => f.code === "copy" && /Chép 2: 5 câu sai/.test(f.label)));
+  assert.ok(copy.flags.some((f) => f.code === "device"));
+  const odd = report.rows.find((r) => r.studentName === "Lạ")!;
+  assert.ok(odd.flags.some((f) => f.code === "difficulty"), JSON.stringify(odd.flags));
+  assert.equal(odd.askAbout.length, 3);
+  assert.equal(odd.details.length, 10);
+  assert.ok(report.rows.filter((r) => ["P", "Q", "R", "S"].includes(r.studentName)).every((r) => r.level === "ok"));
 });
 
 async function fixture(t: TestContext) {

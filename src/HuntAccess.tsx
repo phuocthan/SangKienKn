@@ -5,6 +5,14 @@ import { ExamUpload, type UploadedExamQuestion } from "./ExamUpload";
 import type { Chapter } from "./types";
 import type { LearningChapter } from "../shared/learning";
 import type { SessionPolicy } from "../shared/session-policy";
+import { IntegrityFields, integrityError } from "./ExamIntegrity";
+import {
+  DEFAULT_INTEGRITY,
+  QUESTION_PARTS,
+  kindCounts,
+  type ExamIntegrity,
+} from "../shared/exam-integrity";
+import type { QuestionKind } from "../shared/question-types";
 import "./class-management.css";
 
 export function HuntAccess({
@@ -46,6 +54,9 @@ export function HuntAccess({
   const [wait, setWait] = useState(state.hunt?.preparationMinutes ?? 0);
   const [minutes, setMinutes] = useState(state.hunt?.durationMinutes ?? 20);
   const [tabs, setTabs] = useState(state.hunt?.tabLimit ?? policy.closeTabs);
+  const [integrity, setIntegrity] = useState<ExamIntegrity>(
+    state.hunt?.integrity ?? { ...DEFAULT_INTEGRITY },
+  );
   const reading = papers.some((p) => p.reading);
   const paperCallbacks = useMemo(
     () =>
@@ -64,12 +75,38 @@ export function HuntAccess({
     [],
   );
   const first = papers[0];
+  // Draw counts must fit every paper, so offer the smallest part sizes.
+  const used = (multiplePapers ? papers : papers.slice(0, 1)).filter(
+    (p) => (p.reuse && p.uploadedAt) || p.questions.length,
+  );
+  const paperParts = used
+    .map((p) =>
+      !p.reuse
+        ? kindCounts(p.questions.map((row) => row.question))
+        : (state.hunt?.papers?.find((saved) => saved.slot === p.slot)?.parts ??
+          null),
+    )
+    .filter((parts): parts is Record<QuestionKind, number> => !!parts);
+  const parts: Record<QuestionKind, number> | null =
+    paperParts.length && paperParts.length === used.length
+      ? (Object.fromEntries(
+          QUESTION_PARTS.map(([kind]) => [
+            kind,
+            Math.min(...paperParts.map((p) => p[kind])),
+          ]),
+        ) as Record<QuestionKind, number>)
+      : null;
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const requests = useRef(new Map<string, string>());
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (busy || reading) return;
+    const problem = closing ? "" : integrityError(integrity, parts);
+    if (problem) {
+      setError(problem);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -82,6 +119,9 @@ export function HuntAccess({
             preparationMinutes: wait,
             durationMinutes: minutes,
             tabLimit: tabs,
+            integrity: parts
+              ? integrity
+              : { ...integrity, drawCount: null, drawCounts: null },
             ...(multiplePapers
               ? {
                   papers: papers
@@ -253,6 +293,12 @@ export function HuntAccess({
                 />
               </label>
             </div>
+            <IntegrityFields
+              value={integrity}
+              onChange={setIntegrity}
+              parts={parts}
+              disabled={busy || reading}
+            />
             <small>
               {teacherControlled
                 ? `Mở sau ${wait} phút và giữ mở đến khi giáo viên khóa. Mỗi lượt có ${minutes} phút tính từ lúc học sinh bắt đầu.`

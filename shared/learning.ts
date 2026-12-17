@@ -25,7 +25,11 @@ export type LearningChapter = {
       title: string;
       uploadedAt: number;
       questionCount: number;
+      /** Questions per part (18/12/2026). */
+      parts?: Record<import("./question-types").QuestionKind, number>;
     }[];
+    /** Anti-cheating options for this chapter's hunt (18/12/2026). */
+    integrity?: import("./exam-integrity").ExamIntegrity;
     nextSlot?: number;
     hasQuestions: boolean;
     uploadedAt: number;

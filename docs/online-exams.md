@@ -2,7 +2,7 @@
 
 ## Hạn chế gian lận — 18/12/2026
 
-Có các tùy chọn khi tạo đề: đảo A–D, mỗi em một đề (rút số câu riêng cho từng phần I/II/III), làm từng câu không quay lại, toàn màn hình. Chữ mờ tên và tài khoản học sinh luôn hiện. Báo cáo nghi vấn nằm ở thẻ bài sau khi bắt đầu. Bài này không dùng làm điểm chính thức. Chi tiết và quy tắc gắn cờ ở đầu session-handoff.md.
+Có các tùy chọn khi tạo đề: đảo A–D, mỗi em một đề (rút số câu riêng cho từng phần I/II/III), làm từng câu không quay lại, toàn màn hình. Chữ mờ tên và tài khoản học sinh luôn hiện. Báo cáo nghi vấn nằm ở thẻ bài sau khi bắt đầu; từ bản sau cùng ngày, mỗi dấu hiệu có điểm, 1 lần rời tab chỉ ghi chú, có chi tiết từng câu và gợi ý hỏi lại. Săn thưởng dùng cùng tùy chọn và báo cáo. Bài này không dùng làm điểm chính thức. Chi tiết và quy tắc gắn cờ ở đầu session-handoff.md.
 
 ## Tải đề không cần chọn chương — 14/12/2026
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "./api";
 import {
   QUESTION_PARTS,
@@ -6,6 +6,7 @@ import {
   drawnCount,
   type ExamIntegrity,
   type IntegrityReport,
+  type IntegrityReportRow,
   type RunIntegrityView,
 } from "../shared/exam-integrity";
 import type { QuestionKind } from "../shared/question-types";
@@ -234,12 +235,76 @@ const duration = (seconds: number | null) =>
       ? `${seconds} giây`
       : `${Math.floor(seconds / 60)} phút ${String(seconds % 60).padStart(2, "0")} giây`;
 const pct = (n: number | null) => (n == null ? "—" : `${Math.round(n * 100)}%`);
+const num = (n: number) =>
+  n.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+const LEVEL = {
+  high: "Nghi vấn cao",
+  watch: "Cần xem",
+  ok: "Bình thường",
+} as const;
+
+function RowDetails({ row }: { row: IntegrityReportRow }) {
+  return (
+    <div className="integrity-details">
+      {row.askAbout.length > 0 && (
+        <div>
+          <strong>Gợi ý hỏi lại</strong> (câu em làm đúng nhưng phần lớn lớp
+          làm sai):
+          <ol>
+            {row.askAbout.map((text, i) => (
+              <li key={i}>{text}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+      <p className="muted">
+        {row.device ? `Thiết bị: ${row.device}. ` : ""}
+        {row.historyCount
+          ? `Điểm trung bình ${row.historyCount} bài khác trong lớp: ${num(row.historyAverage ?? 0)}. `
+          : "Chưa có bài kiểm tra khác để so sánh. "}
+        {row.practiceAnswers
+          ? `Luyện tập: ${row.practiceAnswers} câu, lần đầu làm đúng ${pct(row.practiceAccuracy)}.`
+          : "Chưa luyện tập trong lớp này."}
+      </p>
+      <table className="integrity-question-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Câu hỏi</th>
+            <th>Kết quả</th>
+            <th>Lớp làm đúng</th>
+            <th>Thời gian</th>
+          </tr>
+        </thead>
+        <tbody>
+          {row.details.map((q, i) => (
+            <tr
+              key={i}
+              className={
+                q.correct && q.classRate != null && q.classRate < 0.4
+                  ? "integrity-hard-right"
+                  : undefined
+              }
+            >
+              <td>{i + 1}</td>
+              <td>{q.text}</td>
+              <td>{q.correct ? "Đúng" : "Sai/bỏ trống"}</td>
+              <td>{pct(q.classRate)}</td>
+              <td>{q.seconds == null ? "—" : `${q.seconds} giây`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** Teacher report of runs that deserve a second look. */
 export function IntegrityReportView({ url }: { url: string }) {
   const [report, setReport] = useState<IntegrityReport | null>(null);
   const [error, setError] = useState("");
   const [all, setAll] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   useEffect(() => {
     api<IntegrityReport>(url)
       .then(setReport)
@@ -254,19 +319,63 @@ export function IntegrityReportView({ url }: { url: string }) {
   if (!report) return <p role="status">Đang phân tích bài làm…</p>;
   const flagged = report.rows.filter((row) => row.level !== "ok");
   const shown = all ? report.rows : flagged;
+  const papers = report.rows.some((row) => row.paperTitle);
   return (
     <div className="integrity-report">
-      <p className="muted">
-        Đây là dấu hiệu để giáo viên hỏi lại, không phải kết luận gian lận. Một em
-        học tốt vẫn có thể làm nhanh. Trung vị thời gian làm bài của lớp:{" "}
-        <strong>{duration(report.classMedianSeconds)}</strong>.
-      </p>
       <p>
         <strong>{report.rows.filter((r) => r.level === "high").length}</strong>{" "}
         bài nghi vấn cao ·{" "}
         <strong>{report.rows.filter((r) => r.level === "watch").length}</strong>{" "}
-        bài cần xem · {report.rows.length} bài đã nộp.
+        bài cần xem · {report.rows.length} bài đã nộp. Trung vị thời gian làm
+        bài: <strong>{duration(report.classMedianSeconds)}</strong>.
       </p>
+      <p className="muted">
+        Đây là dấu hiệu để thầy cô cân nhắc và hỏi lại, không phải kết luận gian
+        lận. Một em học tốt vẫn có thể làm nhanh. Cách kiểm chứng tốt nhất: gọi
+        em giải lại 1–2 câu trong mục “Gợi ý hỏi lại”.
+      </p>
+      {!report.hasTiming && (
+        <p className="learning-notice">
+          Bài này chưa có giờ trả lời từng câu (bài làm trước 18/12/2026), nên
+          chưa phân tích được tốc độ và nhịp trả lời.
+        </p>
+      )}
+      <details className="integrity-help">
+        <summary>Cách tính mức nghi vấn</summary>
+        <ul>
+          <li>
+            Mỗi dấu hiệu có số điểm (ghi trong ngoặc). Tổng từ 2 là “Cần xem”,
+            từ 4 là “Nghi vấn cao”. Dấu hiệu 0 điểm chỉ để ghi chú.
+          </li>
+          <li>
+            <strong>Giống bài bạn (3):</strong> nhiều câu sai chọn y hệt một bạn,
+            đã trừ phần trùng do cả lớp hay chọn cùng một phương án nhiễu.
+          </li>
+          <li>
+            <strong>Cùng trình duyệt (3):</strong> hai tài khoản làm bài trên cùng
+            một trình duyệt.
+          </li>
+          <li>
+            <strong>Làm quá nhanh (2–3), điểm vượt luyện tập (2), vượt các bài
+            trước (2):</strong> điểm cao nhưng thời gian quá ngắn so với lớp,
+            hoặc cao hơn hẳn năng lực khi luyện tập (lần đầu làm mỗi câu) và các
+            bài kiểm tra trước.
+          </li>
+          <li>
+            <strong>Đúng câu khó, sai câu dễ (2):</strong> đúng phần lớn câu mà
+            lớp ít người đúng nhưng lại sai nhiều câu cả lớp làm đúng.
+          </li>
+          <li>
+            <strong>Nhịp trả lời (1–2):</strong> mỗi câu khoảng vài giây mà vẫn
+            đúng nhiều, nhịp đều như chụp đề chờ kết quả, hoặc dừng lâu rồi điền
+            dồn nhiều câu.
+          </li>
+          <li>
+            <strong>Rời tab, thoát toàn màn hình:</strong> 1 lần chỉ ghi chú vì
+            thường do vô tình; từ 2 lần mới tính điểm.
+          </li>
+        </ul>
+      </details>
       <label className="integrity-all">
         <input
           type="checkbox"
@@ -283,60 +392,93 @@ export function IntegrityReportView({ url }: { url: string }) {
             <thead>
               <tr>
                 <th>Học sinh</th>
+                {papers && <th>Đề</th>}
                 <th>Mức</th>
                 <th>Điểm</th>
                 <th>Thời gian</th>
-                <th>Giây/câu</th>
-                <th>Đúng luyện tập</th>
+                <th>Đúng luyện tập (lần đầu)</th>
+                <th>TB bài trước</th>
                 <th>Dấu hiệu</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {shown.map((row) => (
-                <tr key={row.runId} className={`integrity-${row.level}`}>
-                  <td>{row.studentName}</td>
-                  <td>
-                    <span className={`integrity-level ${row.level}`}>
-                      {row.level === "high"
-                        ? "Nghi vấn cao"
-                        : row.level === "watch"
-                          ? "Cần xem"
-                          : "Bình thường"}
-                    </span>
-                  </td>
-                  <td>
-                    {row.score == null
-                      ? "—"
-                      : row.score.toLocaleString("vi-VN", {
-                          maximumFractionDigits: 2,
-                        })}
-                    {row.correctCount != null && (
-                      <small>
-                        {" "}
-                        ({row.correctCount}/{row.total})
-                      </small>
-                    )}
-                  </td>
-                  <td>{duration(row.durationSeconds)}</td>
-                  <td>{row.medianAnswerSeconds ?? "—"}</td>
-                  <td>
-                    {pct(row.practiceAccuracy)}
-                    {row.practiceAnswers > 0 && (
-                      <small> ({row.practiceAnswers} câu)</small>
-                    )}
-                  </td>
-                  <td>
-                    {row.flags.length ? (
-                      <ul className="integrity-flags">
-                        {row.flags.map((flag) => (
-                          <li key={flag.code}>{flag.label}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                </tr>
+                <Fragment key={row.runId}>
+                  <tr className={`integrity-${row.level}`}>
+                    <td>{row.studentName}</td>
+                    {papers && <td>{row.paperTitle}</td>}
+                    <td>
+                      <span className={`integrity-level ${row.level}`}>
+                        {LEVEL[row.level]}
+                      </span>
+                      <small> ({row.weight} điểm)</small>
+                    </td>
+                    <td>
+                      {row.score == null ? "—" : num(row.score)}
+                      {row.correctCount != null && (
+                        <small>
+                          {" "}
+                          ({row.correctCount}/{row.total})
+                        </small>
+                      )}
+                    </td>
+                    <td>
+                      {duration(row.durationSeconds)}
+                      {row.medianAnswerSeconds != null && (
+                        <small> · {row.medianAnswerSeconds} giây/câu</small>
+                      )}
+                    </td>
+                    <td>
+                      {pct(row.practiceAccuracy)}
+                      {row.practiceAnswers > 0 && (
+                        <small> ({row.practiceAnswers} câu)</small>
+                      )}
+                    </td>
+                    <td>
+                      {row.historyAverage == null ? "—" : num(row.historyAverage)}
+                      {row.historyCount > 0 && (
+                        <small> ({row.historyCount} bài)</small>
+                      )}
+                    </td>
+                    <td>
+                      {row.flags.length ? (
+                        <ul className="integrity-flags">
+                          {row.flags.map((flag, i) => (
+                            <li
+                              key={i}
+                              className={flag.weight ? undefined : "integrity-note"}
+                            >
+                              {flag.label}{" "}
+                              <small>({flag.weight})</small>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="text-button"
+                        aria-expanded={open === row.runId}
+                        onClick={() =>
+                          setOpen(open === row.runId ? null : row.runId)
+                        }
+                      >
+                        {open === row.runId ? "Thu gọn" : "Chi tiết"}
+                      </button>
+                    </td>
+                  </tr>
+                  {open === row.runId && (
+                    <tr className="integrity-detail-row">
+                      <td colSpan={papers ? 9 : 8}>
+                        <RowDetails row={row} />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>

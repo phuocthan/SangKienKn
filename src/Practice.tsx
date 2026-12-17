@@ -20,23 +20,10 @@ import {
   X,
 } from "./icons";
 import { api, ApiError, errorMessage } from "./api";
+import { browserDeviceId } from "./device-id";
 import { Empty, Modal } from "./components";
 import type { Chapter, Question, Result } from "./types";
 
-// Random per-browser id: lets teachers see one device used by several accounts.
-function browserDeviceId(): string | undefined {
-  try {
-    const key = "greenedu-device-id";
-    let id = localStorage.getItem(key);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(key, id);
-    }
-    return id;
-  } catch {
-    return undefined;
-  }
-}
 
 export function Practice({
   chapter,

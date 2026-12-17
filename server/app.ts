@@ -2452,6 +2452,10 @@ export function createApp(
     teacher,
     student,
     classroom,
+    clientOf: (req) => ({
+      ip: clientIp(req.headers, req.socket.remoteAddress, !!options.production),
+      userAgent: String(req.headers["user-agent"] ?? ""),
+    }),
   });
   registerGroupRoutes(app, db, {
     now,
@@ -2468,6 +2472,10 @@ export function createApp(
     teacher,
     student,
     classroom,
+    clientOf: (req) => ({
+      ip: clientIp(req.headers, req.socket.remoteAddress, !!options.production),
+      userAgent: String(req.headers["user-agent"] ?? ""),
+    }),
   });
   registerFeedbackRoutes(app, db, {
     now,

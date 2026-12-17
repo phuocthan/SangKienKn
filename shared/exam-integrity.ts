@@ -146,25 +146,47 @@ export type RunIntegrityView = {
   watermark: string;
 };
 
-export type IntegrityFlag = { code: string; label: string };
+/** One reason a run deserves a second look; weight 0 is only a note. */
+export type IntegrityFlag = { code: string; label: string; weight: number };
+export type IntegrityQuestionDetail = {
+  text: string;
+  correct: boolean;
+  /** Share of the class (same paper) that got it right, if enough did it. */
+  classRate: number | null;
+  /** Seconds since the previous answer, when answer times were recorded. */
+  seconds: number | null;
+};
 export type IntegrityReportRow = {
   runId: string;
   studentName: string;
+  /** Săn thưởng: which paper the run used. */
+  paperTitle?: string;
   status: string;
   score: number | null;
   correctCount: number | null;
   total: number;
   durationSeconds: number | null;
   medianAnswerSeconds: number | null;
+  /** First try of each practice question in this class. */
   practiceAnswers: number;
   practiceAccuracy: number | null;
+  /** Other Thi thử, Kiểm tra online and Săn thưởng runs in the class. */
+  historyCount: number;
+  historyAverage: number | null;
   tabWarnings: number;
   fullscreenExits: number;
+  device: string | null;
   level: "high" | "watch" | "ok";
+  weight: number;
   flags: IntegrityFlag[];
+  /** Questions to ask the student again: right here, missed by most. */
+  askAbout: string[];
+  details: IntegrityQuestionDetail[];
 };
 export type IntegrityReport = {
   classMedianSeconds: number | null;
+  /** False when no run has answer times (exams before 18/12/2026). */
+  hasTiming: boolean;
   settings: ExamIntegrity;
   rows: IntegrityReportRow[];
 };

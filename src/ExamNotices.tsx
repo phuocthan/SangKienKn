@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BellRing, Clock3 } from "./icons";
 import type { ExamNotice } from "../shared/learning";
 import { api, ApiError, errorMessage } from "./api";
+import { browserDeviceId } from "./device-id";
 import { Modal } from "./components";
 import "./exam-notices.css";
 
@@ -102,6 +103,7 @@ export function ExamNotices({
             {
               examId: notice.id,
               requestId: keys.current.get(notice.id),
+              deviceId: browserDeviceId(),
             },
           );
       await onJoin(notice.classroomId, run.id);

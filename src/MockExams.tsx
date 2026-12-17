@@ -8,6 +8,7 @@ import {
   X,
 } from "./icons";
 import { api, errorMessage } from "./api";
+import { browserDeviceId } from "./device-id";
 import { Modal } from "./components";
 import { WorkspaceHeading } from "./WorkspaceHeading";
 import { AnswerFields } from "./AnswerFields";
@@ -168,6 +169,7 @@ export function MockExams({
     try {
       const run = await api<MockRun>(`/mock-exams/${exam.id}/start`, {
         requestId: crypto.randomUUID(),
+        deviceId: browserDeviceId(),
       });
       setRunId(run.id);
       setError("");
@@ -600,7 +602,11 @@ function MockResults({
       .catch((e) => setError(errorMessage(e)));
   }, [exam.id]);
   return (
-    <Modal title={`Kết quả · ${exam.title}`} onClose={onClose}>
+    <Modal
+      title={`Kết quả · ${exam.title}`}
+      className={report ? "integrity-report-modal" : ""}
+      onClose={onClose}
+    >
       <div className="mock-review-toolbar">
         <button
           type="button"

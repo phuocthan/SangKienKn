@@ -25,20 +25,25 @@ import {
 } from "../shared/exam-integrity.js";
 import {
   advanceRun,
-  analyzeIntegrity,
   answerFromDisplay,
   createRunIntegrity,
   deleteRunIntegrity,
   examIntegrity,
   fullscreenExits,
   integrityView,
-  practiceRecord,
   prepareRunQuestions,
   recordIntegrityEvent,
+  recordRunClient,
   runIntegrity,
   saveExamIntegrity,
   studentPaper,
 } from "./exam-integrity.js";
+import {
+  analyzeIntegrity,
+  firstAttemptPractice,
+  runClientInfo,
+  studentHistory,
+} from "./integrity-report.js";
 import {
   STUDY_DAY_MS,
   studyDate,
@@ -60,6 +65,8 @@ type Context = {
   teacher: (req: AppRequest) => void;
   student: (req: AppRequest) => void;
   classroom: (req: AppRequest, id: string) => Row;
+  /** IP and browser of a request, recorded when a run starts. */
+  clientOf?: (req: AppRequest) => { ip: string; userAgent: string };
 };
 type Snapshot = {
   id: string;
@@ -713,6 +720,14 @@ export function registerMockExamRoutes(
       exam.points ?? null,
     );
     createRunIntegrity(db, "mock", id, settings, paper.orders);
+    recordRunClient(
+      db,
+      "mock",
+      id,
+      context.clientOf?.(req),
+      req.body?.deviceId,
+      started,
+    );
     res
       .status(201)
       .json(
@@ -769,24 +784,35 @@ export function registerMockExamRoutes(
         WHERE r.mock_exam_id=? AND r.status='submitted' ORDER BY u.name,r.started_at`,
       )
       .all(exam.id);
+    const ids = new Set(runs.map((r) => String(r.id)));
     const practice = new Map<string, { answers: number; correct: number }>();
+    const history = new Map<string, { count: number; average: number | null }>();
+    const classroomId = String(exam.classroom_id);
     const report = analyzeIntegrity(
       runs.map((r) => {
         const student = String(r.student_id);
-        if (!practice.has(student))
-          practice.set(
-            student,
-            practiceRecord(db, student, String(exam.classroom_id)),
-          );
+        if (!practice.has(student)) {
+          practice.set(student, firstAttemptPractice(db, student, classroomId));
+          history.set(student, studentHistory(db, student, classroomId, ids));
+        }
+        const questions = json<Snapshot[]>(r.questions),
+          answers = json<Record<string, QuestionAnswer>>(r.answers);
         return {
           runId: String(r.id),
+          studentId: student,
           studentName: String(r.studentName),
           status: String(r.status),
+          reason: r.reason == null ? null : String(r.reason),
           score: r.score == null ? null : Number(r.score),
           correctCount: r.correct_count == null ? null : Number(r.correct_count),
-          total: json<unknown[]>(r.questions).length,
+          total: questions.length,
           startedAt: Number(r.started_at),
           submittedAt: r.submitted_at == null ? null : Number(r.submitted_at),
+          questions: questions.map((q) => ({ id: q.id, text: q.text })),
+          correct: Object.fromEntries(
+            questions.map((q) => [q.id, answerCorrect(q, answers[q.id])]),
+          ),
+          answers,
           answerEvents: db
             .prepare(
               "SELECT question_id,at FROM mock_exam_answer_events WHERE run_id=? ORDER BY at",
@@ -794,8 +820,10 @@ export function registerMockExamRoutes(
             .all(r.id)
             .map((e) => ({ questionId: String(e.question_id), at: Number(e.at) })),
           practice: practice.get(student)!,
+          history: history.get(student)!,
           tabWarnings: 0,
           fullscreenExits: fullscreenExits(db, "mock", String(r.id)),
+          client: runClientInfo(db, "mock", String(r.id)),
         };
       }),
     );
