@@ -202,3 +202,75 @@ test("online exam integrity: gate, sequential room and teacher report", async ({
   const report = page.getByRole("dialog", { name: /Báo cáo nghi vấn/ });
   await expect(report).toContainText("1 bài đã nộp");
 });
+
+test("mock exam form draws a number of questions from each part", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop covers the form once.");
+  expect(
+    (
+      await page.request.post("/api/auth/login", {
+        data: { email: "giaovien@greenedu.nk", password: "GreenEdu123!" },
+      })
+    ).ok(),
+  ).toBeTruthy();
+  const c = await (
+    await page.request.post("/api/classrooms", {
+      data: { name: "Lớp rút theo phần", subject: "Vật lý", grade: "12" },
+    })
+  ).json();
+  await page.request.post(`/api/classrooms/${c.id}/chapters`, {
+    data: { title: "Dao động" },
+  });
+  const header =
+    "Bài học,Câu hỏi,A,B,C,D,Đáp án,Lời giải,Chủ đề,Loại câu hỏi";
+  const rows = [
+    ...Array.from(
+      { length: 6 },
+      (_, i) =>
+        `Bài 1,Câu nhiều phương án số ${i + 1}?,${i},${i + 10},${i + 20},${i + 30},A,Giải thích ${i}.,,Trắc nghiệm`,
+    ),
+    ...Array.from(
+      { length: 4 },
+      (_, i) =>
+        `Bài 1,Câu đúng sai số ${i + 1}.,Ý a ${i},Ý b ${i},Ý c ${i},Ý d ${i},Đ S Đ S,Giải thích ${i}.,,Đúng/sai`,
+    ),
+    ...Array.from(
+      { length: 2 },
+      (_, i) =>
+        `Bài 1,Câu trả lời ngắn số ${i + 1}?,,,,,${i + 3},Giải thích ${i}.,,Trả lời ngắn`,
+    ),
+  ];
+  await page.goto("/");
+  await page.getByLabel("Chọn lớp học").selectOption(c.id);
+  await navigateTo(page, { name: "Ôn tập", exact: true });
+  await page.getByRole("tab", { name: "Thi thử", exact: true }).click();
+  await page.getByRole("button", { name: "Tạo bài thi thử" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Tên bài thi thử").fill("Thi thử rút theo phần");
+  await expect(form).toContainText("Tải đề lên để chọn số câu rút ở mỗi phần.");
+  await form.getByLabel("File đề (.docx hoặc .csv)").setInputFiles({
+    name: "de.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("﻿" + [header, ...rows].join("\r\n") + "\r\n"),
+  });
+  await form
+    .getByLabel("Mỗi em một đề: rút ngẫu nhiên số câu theo từng phần")
+    .check();
+  await expect(form.getByLabel("Số câu rút ở Phần I · Nhiều phương án")).toHaveValue("3");
+  await expect(form.getByLabel("Số câu rút ở Phần II · Đúng/Sai")).toHaveValue("2");
+  await expect(form.getByLabel("Số câu rút ở Phần III · Trả lời ngắn")).toHaveValue("1");
+  await form.getByLabel("Số câu rút ở Phần I · Nhiều phương án").fill("4");
+  await expect(form).toContainText("Mỗi em làm 7/12 câu");
+  await form.locator(".integrity-fields").scrollIntoViewIfNeeded();
+  await form
+    .locator(".integrity-fields")
+    .screenshot({ path: "test-results/integrity-fields.png" });
+  // The browser itself refuses more than the part holds.
+  await expect(
+    form.getByLabel("Số câu rút ở Phần II · Đúng/Sai"),
+  ).toHaveAttribute("max", "4");
+  await form.getByRole("button", { name: "Lưu bài thi thử" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByText("7 câu").first()).toBeVisible();
+});

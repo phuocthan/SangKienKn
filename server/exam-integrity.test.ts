@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { openDatabase, seedDemo } from "./db.js";
 import { createApp } from "./app.js";
-import { canShuffleChoices } from "../shared/exam-integrity.js";
+import {
+  NO_INTEGRITY,
+  canShuffleChoices,
+  drawPlanError,
+  drawnCount,
+  kindCounts,
+} from "../shared/exam-integrity.js";
 import {
   analyzeIntegrity,
   answerFromDisplay,
@@ -27,19 +33,39 @@ test("choices pointing at other choices keep their order", () => {
   );
 });
 
-test("per-student paper: draw count, choice order and answer mapping", () => {
-  const paper = ["a", "b", "c", "d", "e"].map((id) => ({
-    id,
-    choices: ["w", "x", "y", "z"],
-  }));
+test("per-student paper: draw per part, choice order and answer mapping", () => {
+  const paper: { id: string; kind?: string; choices: string[] }[] = [
+    ...Array.from({ length: 20 }, (_, i) => ({ id: `mc${i}`, choices: ["w", "x", "y", "z"] })),
+    ...Array.from({ length: 4 }, (_, i) => ({ id: `tf${i}`, kind: "true-false", choices: ["a", "b", "c", "d"] })),
+    ...Array.from({ length: 10 }, (_, i) => ({ id: `sa${i}`, kind: "short-answer", choices: [] as string[] })),
+  ];
   const { questions, orders } = prepareRunQuestions(paper, {
     shuffleChoices: true,
     sequential: false,
     fullscreen: false,
-    drawCount: 3,
+    drawCount: null,
+    drawCounts: { "multiple-choice": 10, "true-false": 2, "short-answer": 5 },
   });
-  assert.equal(questions.length, 3);
-  for (const q of questions) {
+  assert.equal(questions.length, 17);
+  assert.equal(questions.filter((q) => q.id.startsWith("mc")).length, 10);
+  assert.equal(questions.filter((q) => q.id.startsWith("tf")).length, 2);
+  assert.equal(questions.filter((q) => q.id.startsWith("sa")).length, 5);
+  assert.deepEqual(Object.keys(orders).sort(), questions.filter((q) => q.id.startsWith("mc")).map((q) => q.id).sort());
+  assert.equal(
+    drawnCount(
+      { ...NO_INTEGRITY, drawCounts: { "true-false": 2 } },
+      kindCounts(paper),
+    ),
+    32,
+  );
+  assert.match(
+    drawPlanError(
+      { ...NO_INTEGRITY, drawCounts: { "true-false": 5 } },
+      kindCounts(paper),
+    ),
+    /Phần II · Đúng\/Sai: đề chỉ có 4 câu/,
+  );
+  for (const q of questions.filter((q) => orders[q.id])) {
     const order = orders[q.id];
     assert.deepEqual([...order].sort(), [0, 1, 2, 3]);
     for (let shown = 0; shown < 4; shown++) {
@@ -146,7 +172,8 @@ test("mock exam: own paper, shuffled choices, one question at a time", async (t)
         shuffleChoices: true,
         sequential: true,
         fullscreen: true,
-        drawCount: 2,
+        drawCount: null,
+        drawCounts: { "multiple-choice": 2 },
       },
       questions: paper.map(([text, choices, correctIndex]) => ({
         chapterId: "chapter-1",
@@ -168,7 +195,7 @@ test("mock exam: own paper, shuffled choices, one question at a time", async (t)
       title: "Quá số câu",
       durationMinutes: 30,
       requestId: randomUUID(),
-      integrity: { drawCount: 5 },
+      integrity: { drawCounts: { "multiple-choice": 5 } },
       questions: [
         {
           chapterId: "chapter-1",
@@ -185,7 +212,7 @@ test("mock exam: own paper, shuffled choices, one question at a time", async (t)
     f.teacher,
   );
   assert.equal(tooMany.status, 400);
-  assert.match(tooMany.data.error, /Số câu mỗi học sinh/);
+  assert.match(tooMany.data.error, /Phần I · Nhiều phương án: đề chỉ có 1 câu/);
 
   const list = await f.request(
     "/classrooms/class-demo/mock-exams",
@@ -280,7 +307,8 @@ test("online exam: integrity is saved, applied per student and reported", async 
     shuffleChoices: true,
     sequential: true,
     fullscreen: false,
-    drawCount: 2,
+    drawCount: null,
+    drawCounts: { "multiple-choice": 2 },
   };
   const created = await f.request(
     "/classrooms/class-demo/exams",
@@ -365,5 +393,5 @@ test("online exam: integrity is saved, applied per student and reported", async 
   assert.equal(report.status, 200, JSON.stringify(report.data));
   assert.equal(report.data.rows[0].correctCount, 2);
   assert.equal(report.data.rows[0].total, 2);
-  assert.equal(report.data.settings.drawCount, 2);
+  assert.deepEqual(report.data.settings.drawCounts, { "multiple-choice": 2 });
 });

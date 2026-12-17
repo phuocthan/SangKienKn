@@ -4,7 +4,7 @@
 
 Mỗi bài Thi thử và Kiểm tra online có thể bật:
 - đảo đáp án A–D theo từng học sinh;
-- mỗi em một đề rút ngẫu nhiên;
+- mỗi em một đề: rút ngẫu nhiên số câu riêng cho từng phần (nhiều phương án, Đúng/Sai, Trả lời ngắn);
 - làm từng câu, không quay lại;
 - bắt buộc toàn màn hình, ghi lại số lần thoát.
 

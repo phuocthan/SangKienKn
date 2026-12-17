@@ -1,25 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, errorMessage } from "./api";
-import type {
-  ExamIntegrity,
-  IntegrityReport,
-  RunIntegrityView,
+import {
+  QUESTION_PARTS,
+  drawPlanError,
+  drawnCount,
+  type ExamIntegrity,
+  type IntegrityReport,
+  type RunIntegrityView,
 } from "../shared/exam-integrity";
+import type { QuestionKind } from "../shared/question-types";
 import "./exam-integrity.css";
 
 /** Options a teacher sets when creating Thi thử or Kiểm tra online. */
 export function IntegrityFields({
   value,
   onChange,
-  questionCount,
+  parts,
   disabled,
 }: {
   value: ExamIntegrity;
   onChange: (value: ExamIntegrity) => void;
-  /** Questions in the paper (upload) or picked from the bank. */
-  questionCount: number;
+  /** Questions per part of the uploaded paper; null for bank papers. */
+  parts: Record<QuestionKind, number> | null;
   disabled?: boolean;
 }) {
+  const total = parts
+    ? parts["multiple-choice"] + parts["true-false"] + parts["short-answer"]
+    : 0;
+  const drawing = value.drawCounts != null || value.drawCount != null;
   const set = (patch: Partial<ExamIntegrity>) => onChange({ ...value, ...patch });
   return (
     <fieldset className="integrity-fields" disabled={disabled}>
@@ -32,31 +40,70 @@ export function IntegrityFields({
         />
         Đảo thứ tự đáp án A–D cho từng học sinh
       </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={value.drawCount != null}
-          onChange={(e) =>
-            set({
-              drawCount: e.target.checked
-                ? Math.max(1, Math.min(questionCount - 1, Math.round(questionCount * 0.7)) || 1)
-                : null,
-            })
-          }
-        />
-        Mỗi em một đề: rút ngẫu nhiên
-        <input
-          type="number"
-          className="integrity-draw"
-          aria-label="Số câu mỗi học sinh"
-          min={1}
-          max={Math.max(1, questionCount)}
-          disabled={value.drawCount == null}
-          value={value.drawCount ?? questionCount}
-          onChange={(e) => set({ drawCount: Number(e.target.value) || 1 })}
-        />
-        câu từ {questionCount} câu của đề
-      </label>
+      <div className="integrity-draw-block">
+        <label>
+          <input
+            type="checkbox"
+            checked={drawing}
+            disabled={!parts || !total}
+            onChange={(e) =>
+              set({
+                drawCount: null,
+                drawCounts:
+                  e.target.checked && parts
+                    ? Object.fromEntries(
+                        QUESTION_PARTS.filter(([kind]) => parts[kind] > 0).map(
+                          ([kind]) => [kind, Math.ceil(parts[kind] / 2)],
+                        ),
+                      )
+                    : null,
+              })
+            }
+          />
+          Mỗi em một đề: rút ngẫu nhiên số câu theo từng phần
+        </label>
+        {!parts ? (
+          <small>Chỉ dùng khi tải đề từ file.</small>
+        ) : !total ? (
+          <small>Tải đề lên để chọn số câu rút ở mỗi phần.</small>
+        ) : (
+          drawing && (
+            <div className="integrity-parts">
+              {QUESTION_PARTS.filter(([kind]) => parts[kind] > 0).map(
+                ([kind, label]) => (
+                  <label key={kind}>
+                    <span>{label}</span>
+                    <span className="integrity-part-input">
+                      rút
+                      <input
+                        type="number"
+                        aria-label={`Số câu rút ở ${label}`}
+                        min={1}
+                        max={parts[kind]}
+                        value={value.drawCounts?.[kind] ?? parts[kind]}
+                        onChange={(e) =>
+                          set({
+                            drawCount: null,
+                            drawCounts: {
+                              ...value.drawCounts,
+                              [kind]: Number(e.target.value),
+                            },
+                          })
+                        }
+                      />
+                      / {parts[kind]} câu
+                    </span>
+                  </label>
+                ),
+              )}
+              <small>
+                Mỗi em làm {drawnCount(value, parts)}/{total} câu, rút ngẫu
+                nhiên riêng cho từng em.
+              </small>
+            </div>
+          )
+        )}
+      </div>
       <label>
         <input
           type="checkbox"
@@ -81,13 +128,17 @@ export function IntegrityFields({
   );
 }
 
-export function integrityError(value: ExamIntegrity, questionCount: number) {
-  if (value.drawCount == null) return "";
-  if (!Number.isInteger(value.drawCount) || value.drawCount < 1)
-    return "Số câu mỗi học sinh phải là số nguyên dương.";
-  if (questionCount && value.drawCount > questionCount)
-    return `Số câu mỗi học sinh không được nhiều hơn ${questionCount} câu của đề.`;
-  return "";
+export function integrityError(
+  value: ExamIntegrity,
+  parts: Record<QuestionKind, number> | null,
+) {
+  if (!parts) return "";
+  for (const [kind, label] of QUESTION_PARTS) {
+    const n = value.drawCounts?.[kind];
+    if (n != null && (!Number.isInteger(n) || n < 1))
+      return `${label}: số câu rút phải là số nguyên từ 1.`;
+  }
+  return drawPlanError(value, parts);
 }
 
 /** Faint repeated name and account over the paper. */

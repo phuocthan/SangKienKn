@@ -47,6 +47,8 @@ import {
 import { validSessionPolicy } from "../shared/session-policy.js";
 import {
   NO_INTEGRITY,
+  drawPlanError,
+  kindCounts,
   parseIntegrity,
   type ExamIntegrity,
 } from "../shared/exam-integrity.js";
@@ -2075,12 +2077,15 @@ export function registerLearningRoutes(
       } catch (error) {
         fail(400, (error as Error).message);
       }
-    if (
-      integrity.drawCount &&
-      integrity.drawCount >
-        (source === "bank" ? questions.length : rawRows.length)
-    )
-      fail(400, "Số câu mỗi học sinh không được nhiều hơn số câu của đề.");
+    const drawError = drawPlanError(
+      integrity,
+      kindCounts(
+        source === "bank"
+          ? questions
+          : rawRows.map((row) => (row?.question ?? {}) as { kind?: string }),
+      ),
+    );
+    if (drawError) fail(400, drawError);
     const id = editingId ?? randomUUID();
     db.exec("BEGIN IMMEDIATE");
     try {

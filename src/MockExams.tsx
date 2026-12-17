@@ -27,6 +27,7 @@ import {
 import { DEFAULT_EXAM_POINTS, type ExamPoints } from "../shared/exam-scoring";
 import {
   DEFAULT_INTEGRITY,
+  kindCounts,
   type ExamIntegrity,
   type RunIntegrityView,
 } from "../shared/exam-integrity";
@@ -452,7 +453,11 @@ function CreateMockExam({
       return;
     }
     const pointsError =
-      examPointsError(examPoints) || integrityError(integrity, uploaded.length);
+      examPointsError(examPoints) ||
+      integrityError(
+        integrity,
+        kindCounts(uploaded.map((row) => row.question)),
+      );
     if (pointsError) {
       setError(pointsError);
       return;
@@ -551,7 +556,7 @@ function CreateMockExam({
         <IntegrityFields
           value={integrity}
           onChange={setIntegrity}
-          questionCount={uploaded.length}
+          parts={kindCounts(uploaded.map((row) => row.question))}
           disabled={busy || reading}
         />
         {error && (

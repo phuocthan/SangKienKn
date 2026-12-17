@@ -1,5 +1,26 @@
 // Integrity options for Thi thử and Kiểm tra online (18/12/2026).
 // Watermark is always shown; the other options are chosen per exam.
+import type { QuestionKind } from "./question-types";
+
+/** Parts of a paper in the 2018 format, in display order. */
+export const QUESTION_PARTS: readonly [QuestionKind, string][] = [
+  ["multiple-choice", "Phần I · Nhiều phương án"],
+  ["true-false", "Phần II · Đúng/Sai"],
+  ["short-answer", "Phần III · Trả lời ngắn"],
+];
+/** Questions drawn per part; a missing part keeps all its questions. */
+export type DrawCounts = Partial<Record<QuestionKind, number>>;
+export const kindOf = (q: { kind?: string }) =>
+  (q.kind ?? "multiple-choice") as QuestionKind;
+export function kindCounts(questions: { kind?: string }[]) {
+  const counts: Record<QuestionKind, number> = {
+    "multiple-choice": 0,
+    "true-false": 0,
+    "short-answer": 0,
+  };
+  for (const q of questions) counts[kindOf(q)]++;
+  return counts;
+}
 
 export type ExamIntegrity = {
   /** Shuffle A–D of multiple-choice questions for every student. */
@@ -8,8 +29,10 @@ export type ExamIntegrity = {
   sequential: boolean;
   /** Ask the student to work in full screen; exits are reported. */
   fullscreen: boolean;
-  /** Each student gets this many random questions of the paper (null = all). */
+  /** Legacy (18/12 morning): random questions of the whole paper. */
   drawCount: number | null;
+  /** Random questions per part, e.g. 10 of 20 in Phần I (null = all). */
+  drawCounts: DrawCounts | null;
 };
 
 export const NO_INTEGRITY: ExamIntegrity = {
@@ -17,6 +40,7 @@ export const NO_INTEGRITY: ExamIntegrity = {
   sequential: false,
   fullscreen: false,
   drawCount: null,
+  drawCounts: null,
 };
 
 /** Defaults offered when a teacher creates a new exam. */
@@ -25,6 +49,7 @@ export const DEFAULT_INTEGRITY: ExamIntegrity = {
   sequential: false,
   fullscreen: true,
   drawCount: null,
+  drawCounts: null,
 };
 
 export function parseIntegrity(value: unknown): ExamIntegrity {
@@ -49,12 +74,54 @@ export function parseIntegrity(value: unknown): ExamIntegrity {
       throw new Error("Số câu mỗi học sinh phải là số nguyên từ 1 đến 100.");
     drawCount = v.drawCount;
   }
+  let drawCounts: DrawCounts | null = null;
+  if (v.drawCounts !== undefined && v.drawCounts !== null) {
+    if (typeof v.drawCounts !== "object" || Array.isArray(v.drawCounts))
+      throw new Error("Số câu rút theo phần không hợp lệ.");
+    drawCounts = {};
+    for (const [kind, n] of Object.entries(v.drawCounts)) {
+      if (!QUESTION_PARTS.some(([k]) => k === kind))
+        throw new Error("Số câu rút theo phần không hợp lệ.");
+      if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > 100)
+        throw new Error("Số câu rút mỗi phần phải là số nguyên từ 1 đến 100.");
+      drawCounts[kind as QuestionKind] = n;
+    }
+    if (!Object.keys(drawCounts).length) drawCounts = null;
+  }
   return {
     shuffleChoices: flag("shuffleChoices"),
     sequential: flag("sequential"),
     fullscreen: flag("fullscreen"),
     drawCount,
+    drawCounts,
   };
+}
+
+/** Questions each student gets from a paper with these part sizes. */
+export function drawnCount(
+  settings: ExamIntegrity,
+  counts: Record<QuestionKind, number>,
+) {
+  let total = 0;
+  for (const [kind] of QUESTION_PARTS)
+    total += Math.min(counts[kind], settings.drawCounts?.[kind] ?? counts[kind]);
+  return settings.drawCount ? Math.min(total, settings.drawCount) : total;
+}
+
+/** Why the draw cannot be taken from this paper, or "". */
+export function drawPlanError(
+  settings: ExamIntegrity,
+  counts: Record<QuestionKind, number>,
+) {
+  const total = counts["multiple-choice"] + counts["true-false"] + counts["short-answer"];
+  if (settings.drawCount && settings.drawCount > total)
+    return "Số câu mỗi học sinh không được nhiều hơn số câu của đề.";
+  for (const [kind, label] of QUESTION_PARTS) {
+    const n = settings.drawCounts?.[kind];
+    if (n != null && n > counts[kind])
+      return `${label}: đề chỉ có ${counts[kind]} câu, không rút được ${n} câu.`;
+  }
+  return "";
 }
 
 // Choices that point at other choices ("Cả A và B", "Tất cả đều đúng")

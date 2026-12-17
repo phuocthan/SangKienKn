@@ -3,6 +3,7 @@ import { randomInt } from "node:crypto";
 import {
   NO_INTEGRITY,
   canShuffleChoices,
+  kindOf,
   parseIntegrity,
   type ExamIntegrity,
   type IntegrityFlag,
@@ -85,10 +86,17 @@ export function prepareRunQuestions<T extends Question>(
   shuffled: T[],
   settings: ExamIntegrity,
 ) {
-  const questions =
-    settings.drawCount && settings.drawCount < shuffled.length
-      ? shuffled.slice(0, settings.drawCount)
-      : shuffled;
+  const taken: Record<string, number> = {};
+  let questions = settings.drawCounts
+    ? shuffled.filter((q) => {
+        const kind = kindOf(q),
+          limit = settings.drawCounts![kind];
+        taken[kind] = (taken[kind] ?? 0) + 1;
+        return limit == null || taken[kind] <= limit;
+      })
+    : shuffled;
+  if (settings.drawCount && settings.drawCount < questions.length)
+    questions = questions.slice(0, settings.drawCount);
   const orders: Record<string, number[]> = {};
   if (settings.shuffleChoices)
     for (const q of questions)

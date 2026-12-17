@@ -38,6 +38,7 @@ import { DEFAULT_EXAM_POINTS, type ExamPoints } from "../shared/exam-scoring";
 import {
   DEFAULT_INTEGRITY,
   NO_INTEGRITY,
+  kindCounts,
   type ExamIntegrity,
 } from "../shared/exam-integrity";
 import {
@@ -391,7 +392,9 @@ export function Learning({
       examPointsError(examPoints) ||
       integrityError(
         integrity,
-        examSource === "upload" ? uploaded.length : count,
+        examSource === "upload"
+          ? kindCounts(uploaded.map((row) => row.question))
+          : null,
       );
     if (pointsError) {
       setFormError(pointsError);
@@ -410,7 +413,11 @@ export function Learning({
       durationMinutes,
       preparationMinutes,
       points: cleanExamPoints(examPoints),
-      integrity,
+      // Drawing per part needs the uploaded paper's parts.
+      integrity:
+        examSource === "upload"
+          ? integrity
+          : { ...integrity, drawCount: null, drawCounts: null },
       ...(data?.examScheduling ? { scheduledStartAt } : {}),
       ...(data?.examProgressCredit
         ? { progressChapterId: progressChapterId || null }
@@ -849,8 +856,10 @@ export function Learning({
                   <IntegrityFields
                     value={integrity}
                     onChange={setIntegrity}
-                    questionCount={
-                      examSource === "upload" ? uploaded.length : count
+                    parts={
+                      examSource === "upload"
+                        ? kindCounts(uploaded.map((row) => row.question))
+                        : null
                     }
                     disabled={busy || uploadBusy}
                   />

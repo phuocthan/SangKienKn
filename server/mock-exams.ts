@@ -17,7 +17,12 @@ import {
   type ExamPoints,
 } from "../shared/exam-scoring.js";
 import { ANSWER_CREDIT_WINDOW_SECONDS } from "../shared/session-policy.js";
-import { parseIntegrity } from "../shared/exam-integrity.js";
+import {
+  drawPlanError,
+  drawnCount,
+  kindCounts,
+  parseIntegrity,
+} from "../shared/exam-integrity.js";
 import {
   advanceRun,
   analyzeIntegrity,
@@ -414,9 +419,10 @@ export function registerMockExamRoutes(
         const base = {
           id: e.id,
           title: e.title,
-          questionCount:
-            examIntegrity(db, "mock", String(e.id)).drawCount ??
-            questions.length,
+          questionCount: drawnCount(
+            examIntegrity(db, "mock", String(e.id)),
+            kindCounts(questions),
+          ),
           poolCount: questions.length,
           integrity: examIntegrity(db, "mock", String(e.id)),
           durationMinutes: e.duration_minutes,
@@ -563,8 +569,8 @@ export function registerMockExamRoutes(
     } catch (error) {
       fail(400, (error as Error).message);
     }
-    if (integrity.drawCount && integrity.drawCount > questions.length)
-      fail(400, "Số câu mỗi học sinh không được nhiều hơn số câu của đề.");
+    const drawError = drawPlanError(integrity, kindCounts(questions));
+    if (drawError) fail(400, drawError);
     if (!["questions", "none"].includes(timeCredit) && !chapters.has(timeCredit))
       fail(400, "Chọn chương nhận thời gian trong lớp hiện tại.");
     if (

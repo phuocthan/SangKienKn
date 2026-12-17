@@ -1,6 +1,8 @@
 /* Hạn chế gian lận: Thi thử và Kiểm tra online (18/12/2026). */
 .integrity-fields {
   display: grid;
+  justify-items: stretch;
+  text-align: left;
   gap: 8px;
   margin: 0;
   padding: 12px 14px;
@@ -11,22 +13,53 @@
   padding: 0 6px;
   font-weight: 700;
 }
+/* .learning-form label is a centred grid; these rows read left to right. */
+.learning-form .integrity-fields label,
 .integrity-fields label {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0;
+  text-align: left;
   font-weight: 500;
 }
+.learning-form .integrity-fields input[type="checkbox"],
 .integrity-fields input[type="checkbox"] {
   width: auto;
+  margin: 0;
+  flex: 0 0 auto;
 }
-.integrity-fields .integrity-draw {
+.integrity-draw-block {
+  display: grid;
+  gap: 8px;
+}
+.integrity-parts {
+  display: grid;
+  gap: 6px;
+  margin-left: 26px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.learning-form .integrity-parts label {
+  justify-content: space-between;
+}
+.integrity-part-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.learning-form .integrity-part-input input {
   width: 72px;
   min-height: 34px;
   padding: 4px 8px;
 }
-.integrity-fields small {
+.integrity-fields small,
+.learning-form .integrity-fields small {
+  text-align: left;
   color: var(--muted, #667168);
 }
 

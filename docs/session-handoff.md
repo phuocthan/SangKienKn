@@ -1,5 +1,17 @@
 # Bàn giao session GreenEdu
 
+## Rút câu theo từng phần — 18/12/2026 (bổ sung)
+
+Người dùng yêu cầu thay "Mỗi em một đề: rút N câu" bằng rút riêng từng phần. Ví dụ Phần I nhiều phương án rút 10 trong 20 câu, Phần II đúng/sai rút 2 trong 4, Phần III trả lời ngắn rút 5 trong 10.
+
+- `ExamIntegrity.drawCounts` lưu số câu rút theo loại câu (`multiple-choice`, `true-false`, `short-answer`). Phần không ghi số thì giữ đủ.
+- `drawCount` (rút trên toàn đề) chỉ còn để đọc bài đã tạo sáng 18/12.
+- `drawPlanError` báo khi rút nhiều hơn số câu có trong phần. `drawnCount` tính số câu mỗi em, dùng cho số câu hiển thị ở danh sách Thi thử.
+- Chỉ áp dụng cho đề tải từ file. Đề lấy từ ngân hàng gửi `drawCounts: null`.
+- Khi bật, form điền sẵn một nửa số câu của mỗi phần (làm tròn lên).
+- Sửa bố cục khung "Hạn chế gian lận": quy tắc chung `form label` dạng cột làm các ô chọn bị xếp dọc ở giữa; nay mỗi ô chọn nằm trên một dòng.
+- Kiểm thử: backend 243/243; `e2e/exam-integrity.spec.ts` 3/3 trên desktop, có form tải CSV 3 phần.
+
 ## Hạn chế gian lận Thi thử và Kiểm tra online — 18/12/2026
 
 Người dùng chốt: Kiểm tra online không lấy điểm chính thức (không kiểm soát 100% điện thoại chụp màn hình rồi hỏi AI), nhưng muốn học sinh trung thực. Đã thêm cho cả **Thi thử** và **Kiểm tra online**:
