@@ -15,6 +15,7 @@ import { ensureSessionClientSchema } from "./session-clients.js";
 import { ensureClassManagementSchema } from "./class-management.js";
 import { ensureWeeklyPracticeSchema } from "./weekly-practice.js";
 import { ensureMockExamSchema } from "./mock-exams.js";
+import { ensureIntegritySchema } from "./exam-integrity.js";
 
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
@@ -211,6 +212,7 @@ export function openDatabase(path: string) {
   ensureStudyHistorySchema(db);
   ensureWeeklyPracticeSchema(db);
   ensureMockExamSchema(db);
+  ensureIntegritySchema(db);
   ensureClassManagementSchema(db);
   ensureLevelSettingsSchema(db);
   ensureSessionClientSchema(db);

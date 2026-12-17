@@ -1,0 +1,131 @@
+/* Hạn chế gian lận: Thi thử và Kiểm tra online (18/12/2026). */
+.integrity-fields {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border, #e5e9e1);
+  border-radius: 12px;
+}
+.integrity-fields legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.integrity-fields label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+.integrity-fields input[type="checkbox"] {
+  width: auto;
+}
+.integrity-fields .integrity-draw {
+  width: 72px;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+.integrity-fields small {
+  color: var(--muted, #667168);
+}
+
+/* The paper sits under a faint grid of the student's name and account. */
+.exam-room .question-card,
+.mock-sequential-card {
+  position: relative;
+  overflow: hidden;
+}
+.exam-watermark {
+  position: absolute;
+  inset: -20%;
+  z-index: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: space-around;
+  justify-content: space-around;
+  gap: 48px 64px;
+  transform: rotate(-24deg);
+  pointer-events: none;
+  user-select: none;
+}
+.exam-watermark span {
+  color: rgba(23, 75, 53, 0.09);
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.exam-room .question-card > :not(.exam-watermark) {
+  position: relative;
+  z-index: 1;
+}
+
+.fullscreen-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(16, 32, 24, 0.92);
+}
+.fullscreen-gate .card {
+  max-width: 460px;
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+
+.exam-numbers button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.sequential-note {
+  margin: 0;
+  color: var(--muted, #667168);
+}
+
+.integrity-report {
+  display: grid;
+  gap: 10px;
+}
+.integrity-report p {
+  margin: 0;
+}
+.integrity-all {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.integrity-all input {
+  width: auto;
+}
+.integrity-flags {
+  margin: 0;
+  padding-left: 1.1em;
+  min-width: 240px;
+}
+.integrity-level {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--text-caption, 13px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.integrity-level.high {
+  background: #fde4e1;
+  color: #9b2c1f;
+}
+.integrity-level.watch {
+  background: #fff3d6;
+  color: #7a5200;
+}
+.integrity-level.ok {
+  background: var(--soft, #edf4eb);
+  color: var(--green, #236748);
+}
+.integrity-report-modal {
+  width: min(1100px, calc(100vw - 32px));
+  max-width: none;
+}

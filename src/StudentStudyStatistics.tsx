@@ -53,7 +53,7 @@ const EXAM_KIND = {
 const examTimeItems = (member: StudyRangeMember) =>
   (member.examTime ?? []).map(
     (item) =>
-      `${EXAM_KIND[item.kind]} · ${item.title}: ${timeLabel(item.seconds)} → ${item.chapterTitle} (${dateLabel(studyDate(item.submittedAt))})`,
+      `${timeLabel(item.seconds)} · ${EXAM_KIND[item.kind]} "${item.title}" → ${item.chapterTitle} (${dateLabel(studyDate(item.submittedAt))})`,
   );
 const examTimeLabel = (member: StudyRangeMember) =>
   examTimeItems(member).join("; ") || "Chưa có";

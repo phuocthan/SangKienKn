@@ -45,6 +45,27 @@ import {
   terminateStudy,
 } from "./class-management.js";
 import { validSessionPolicy } from "../shared/session-policy.js";
+import {
+  NO_INTEGRITY,
+  parseIntegrity,
+  type ExamIntegrity,
+} from "../shared/exam-integrity.js";
+import {
+  advanceRun,
+  analyzeIntegrity,
+  answerFromDisplay,
+  createRunIntegrity,
+  deleteRunIntegrity,
+  examIntegrity,
+  fullscreenExits,
+  integrityView,
+  practiceRecord,
+  prepareRunQuestions,
+  recordIntegrityEvent,
+  runIntegrity,
+  saveExamIntegrity,
+  studentPaper,
+} from "./exam-integrity.js";
 
 type Context = {
   now: () => number;
@@ -619,6 +640,11 @@ export function registerLearningRoutes(
           .get(fresh.exam_id)
       : undefined;
     const points = examPoints(db, fresh.exam_id);
+    const integrity = runIntegrity(db, "online", String(fresh.id));
+    const paper =
+      fresh.status === "active" && role === "student"
+        ? studentPaper(questions.map(cleanQuestion), answers, integrity)
+        : { questions: questions.map(cleanQuestion), answers };
     const released =
       fresh.status === "submitted" &&
       (role === "teacher" ||
@@ -651,8 +677,9 @@ export function registerLearningRoutes(
         sessionPolicy(db, String(fresh.classroom_id)).closeTabs,
       ),
       policy: sessionPolicy(db, String(fresh.classroom_id)),
-      questions: questions.map(cleanQuestion),
-      answers,
+      questions: paper.questions,
+      answers: paper.answers,
+      integrity: integrityView(db, integrity, String(fresh.student_id)),
       revision: fresh.revision,
       score: released ? fresh.score : null,
       points: examPoints(db, fresh.exam_id),
@@ -1842,6 +1869,7 @@ export function registerLearningRoutes(
       scheduledStartAt: online.scheduled_start_at ?? null,
       progressChapterId: online.progress_chapter_id ?? null,
       points: online.points ? json<ExamPoints>(online.points) : null,
+      integrity: examIntegrity(db, "online", String(exam.id)),
       ...(selection ?? {
         questions: json<Snapshot[]>(exam.questions).map((q) => ({
           chapterId: q.chapterless ? "" : q.chapterId,
@@ -2040,6 +2068,19 @@ export function registerLearningRoutes(
       )
     )
       fail(400, "Tổng điểm của đề phải lớn hơn 0.");
+    let integrity: ExamIntegrity = { ...NO_INTEGRITY };
+    if (online)
+      try {
+        integrity = parseIntegrity(req.body?.integrity);
+      } catch (error) {
+        fail(400, (error as Error).message);
+      }
+    if (
+      integrity.drawCount &&
+      integrity.drawCount >
+        (source === "bank" ? questions.length : rawRows.length)
+    )
+      fail(400, "Số câu mỗi học sinh không được nhiều hơn số câu của đề.");
     const id = editingId ?? randomUUID();
     db.exec("BEGIN IMMEDIATE");
     try {
@@ -2141,6 +2182,7 @@ export function registerLearningRoutes(
         db.prepare(
           "UPDATE online_exam_sessions SET progress_chapter_id=?,points=? WHERE exam_id=?",
         ).run(progressChapterId, points ? JSON.stringify(points) : null, id);
+      if (online) saveExamIntegrity(db, "online", id, integrity);
       if (requestId)
         db.prepare("INSERT INTO exam_creation_requests VALUES(?,?,?,?,?)").run(
           requestId,
@@ -2268,6 +2310,13 @@ export function registerLearningRoutes(
       db.prepare(
         "DELETE FROM exam_activity WHERE run_id IN (SELECT id FROM exam_runs WHERE exam_id=?)",
       ).run(id);
+      for (const run of db
+        .prepare("SELECT id FROM exam_runs WHERE exam_id=?")
+        .all(id))
+        deleteRunIntegrity(db, "online", String(run.id));
+      db.prepare(
+        "DELETE FROM exam_integrity WHERE kind='online' AND exam_id=?",
+      ).run(id);
       db.prepare("DELETE FROM exam_runs WHERE exam_id=?").run(id);
       db.prepare("DELETE FROM online_exam_sessions WHERE exam_id=?").run(id);
       db.prepare("DELETE FROM exam_creation_requests WHERE exam_id=?").run(id);
@@ -2341,7 +2390,9 @@ export function registerLearningRoutes(
       title: string,
       tabLimit = 4,
       chapterId: string | null = null,
-      examId: string | null = null;
+      examId: string | null = null,
+      integritySettings: ExamIntegrity | null = null,
+      choiceOrders: Record<string, number[]> = {};
     if (req.body?.examId) {
       const e = db
         .prepare("SELECT * FROM exam_definitions WHERE id=? AND classroom_id=?")
@@ -2372,6 +2423,12 @@ export function registerLearningRoutes(
       questions = online
         ? shuffle(snapshot)
         : sampleByTopic(snapshot, snapshot.length, (q) => q, randomInt);
+      if (online) {
+        integritySettings = examIntegrity(db, "online", String(e.id));
+        const paper = prepareRunQuestions(questions, integritySettings);
+        questions = paper.questions;
+        choiceOrders = paper.orders;
+      }
       deadline = online
         ? Number(e.closes_at)
         : Math.min(now() + 1200000, Number(e.closes_at));
@@ -2439,6 +2496,8 @@ export function registerLearningRoutes(
         tabLimit,
         key,
       );
+      if (integritySettings)
+        createRunIntegrity(db, "online", id, integritySettings, choiceOrders);
       if (chapterId) {
         const ticket = db
           .prepare(
@@ -2491,12 +2550,23 @@ export function registerLearningRoutes(
     const incoming = req.body?.answers;
     if (!incoming || typeof incoming !== "object" || Array.isArray(incoming))
       fail(400, "Đáp án không hợp lệ.");
-    const ids = new Set(json<Snapshot[]>(r.questions).map((q) => q.id)),
-      answers = json<Record<string, QuestionAnswer>>(r.answers);
-    for (const [id, value] of Object.entries(incoming)) {
-      if (!ids.has(id)) fail(400, "Câu không thuộc đề thi.");
-      const q = json<Snapshot[]>(r.questions).find((q) => q.id === id)!;
-      answers[id] = answerValue(q, value, true);
+    const paper = json<Snapshot[]>(r.questions),
+      answers = json<Record<string, QuestionAnswer>>(r.answers),
+      integrity = runIntegrity(db, "online", String(r.id));
+    for (const [id, shown] of Object.entries(incoming)) {
+      const index = paper.findIndex((q) => q.id === id);
+      if (index < 0) fail(400, "Câu không thuộc đề thi.");
+      // Làm từng câu: passed questions stay as they were.
+      if (integrity.sequential && index !== integrity.position) continue;
+      const q = paper[index],
+        before = JSON.stringify(answers[id] ?? null);
+      answers[id] = answerValue(
+        q,
+        answerFromDisplay(q, integrity.orders[id], shown),
+        true,
+      );
+      if (r.exam_id && JSON.stringify(answers[id]) !== before)
+        recordIntegrityEvent(db, "online", String(r.id), "answer", id, now());
     }
     db.prepare(
       "UPDATE exam_runs SET answers=?,revision=revision+1 WHERE id=?",
@@ -2505,6 +2575,72 @@ export function registerLearningRoutes(
       "INSERT INTO exam_activity VALUES(?,?) ON CONFLICT(run_id) DO UPDATE SET last_activity=excluded.last_activity",
     ).run(r.id, now());
     res.json(viewRun(r, req.user!.role));
+  });
+  app.post("/api/learning/exam-runs/:id/advance", (req: AppRequest, res) => {
+    student(req);
+    const r = ownedRun(req);
+    sweepLearningExams(db, now());
+    const fresh = db.prepare("SELECT * FROM exam_runs WHERE id=?").get(r.id)!;
+    if (fresh.status === "active")
+      advanceRun(
+        db,
+        "online",
+        String(fresh.id),
+        Number(req.body?.from),
+        json<Snapshot[]>(fresh.questions).length,
+        now(),
+      );
+    res.json(viewRun(fresh, req.user!.role));
+  });
+  app.post("/api/learning/exam-runs/:id/fullscreen", (req: AppRequest, res) => {
+    student(req);
+    const r = ownedRun(req);
+    sweepLearningExams(db, now());
+    if (
+      db.prepare("SELECT status FROM exam_runs WHERE id=?").get(r.id)
+        ?.status === "active"
+    )
+      recordIntegrityEvent(db, "online", String(r.id), "fullscreen-exit", null, now());
+    res.json({ ok: true });
+  });
+  app.get("/api/learning/exams/:id/integrity-report", (req: AppRequest, res) => {
+    teacher(req);
+    const { exam } = onlineSession(req);
+    sweepLearningExams(db, now());
+    const runs = db
+      .prepare(
+        `SELECT r.*,u.name AS studentName,(SELECT COUNT(*) FROM exam_tab_events t WHERE t.run_id=r.id) AS warnings
+        FROM exam_runs r JOIN users u ON u.id=r.student_id WHERE r.exam_id=? AND r.status='submitted' ORDER BY u.name`,
+      )
+      .all(exam.id);
+    const report = analyzeIntegrity(
+      runs.map((r) => {
+        const questions = json<Snapshot[]>(r.questions),
+          answers = json<Record<string, QuestionAnswer>>(r.answers);
+        return {
+          runId: String(r.id),
+          studentName: String(r.studentName),
+          status: String(r.status),
+          score: r.score == null ? null : Number(r.score),
+          correctCount: questions.filter((q) =>
+            answerCorrect(q, answers[q.id], q.gradingVersion === 2),
+          ).length,
+          total: questions.length,
+          startedAt: Number(r.started_at),
+          submittedAt: r.submitted_at == null ? null : Number(r.submitted_at),
+          answerEvents: db
+            .prepare(
+              "SELECT question_id,at FROM run_integrity_events WHERE kind='online' AND run_id=? AND type='answer' ORDER BY at",
+            )
+            .all(r.id)
+            .map((e) => ({ questionId: String(e.question_id), at: Number(e.at) })),
+          practice: practiceRecord(db, String(r.student_id), String(r.classroom_id)),
+          tabWarnings: Number(r.warnings),
+          fullscreenExits: fullscreenExits(db, "online", String(r.id)),
+        };
+      }),
+    );
+    res.json({ ...report, settings: examIntegrity(db, "online", String(exam.id)) });
   });
   app.post("/api/learning/exam-runs/:id/tab", (req: AppRequest, res) => {
     student(req);

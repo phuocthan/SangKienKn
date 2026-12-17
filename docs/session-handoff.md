@@ -1,5 +1,52 @@
 # Bàn giao session GreenEdu
 
+## Hạn chế gian lận Thi thử và Kiểm tra online — 18/12/2026
+
+Người dùng chốt: Kiểm tra online không lấy điểm chính thức (không kiểm soát 100% điện thoại chụp màn hình rồi hỏi AI), nhưng muốn học sinh trung thực. Đã thêm cho cả **Thi thử** và **Kiểm tra online**:
+
+- **Tùy chọn khi tạo đề** (`IntegrityFields` trong `src/ExamIntegrity.tsx`; bài mới mặc định bật đảo đáp án và toàn màn hình):
+  - Đảo thứ tự A–D cho từng học sinh. Không đảo câu đúng/sai, trả lời ngắn, hoặc câu có phương án kiểu “Cả A và B”, “Tất cả đều đúng” (`canShuffleChoices`).
+  - Mỗi em một đề: rút ngẫu nhiên N câu từ đề (`drawCount`).
+  - Làm từng câu, không quay lại câu trước.
+  - Yêu cầu toàn màn hình.
+- **Luôn bật:** tên và tài khoản (email) học sinh hiện mờ lặp lại trên câu hỏi.
+- **Lưu trữ** (bảng bổ sung, không khóa ngoại, `server/exam-integrity.ts`):
+  - `exam_integrity`: tùy chọn của bài, kind `mock` hoặc `online`.
+  - `run_integrity`: thứ tự đáp án, chế độ từng câu, vị trí, toàn màn hình của mỗi lượt.
+  - `run_integrity_events`: giờ trả lời của Kiểm tra online, chuyển câu, thoát toàn màn hình.
+- **Đảo đáp án chỉ ở lúc hiển thị.** Lượt thi vẫn lưu đáp án theo thứ tự gốc, nên chấm điểm, Excel, lời giải “Chọn B” và sổ tay không đổi. Học sinh thấy thứ tự đảo khi đang làm (`studentPaper`), thấy thứ tự gốc sau khi nộp.
+- **Làm từng câu:**
+  - Server chỉ nhận đáp án của câu hiện tại và ẩn chữ các câu chưa tới.
+  - `POST /api/mock-exam-runs/:id/advance` và `/api/learning/exam-runs/:id/advance` nhận `{from}`; gửi lại cùng `from` không nhảy thêm câu.
+  - `.../fullscreen` ghi một lần thoát toàn màn hình.
+  - Trên máy không hỗ trợ toàn màn hình (Safari iPhone) thì không chặn.
+- **Báo cáo nghi vấn cho giáo viên** (`analyzeIntegrity`):
+  - Thi thử: nút "Báo cáo nghi vấn" trong cửa sổ Kết quả.
+  - Kiểm tra online: nút cùng tên ở thẻ bài, sau khi đã bắt đầu.
+  - API: `GET /api/mock-exams/:id/integrity-report` và `/api/learning/exams/:id/integrity-report`.
+  - Dấu hiệu:
+    - làm nhanh dưới 40% trung vị của lớp mà đạt ≥ 8 điểm;
+    - đúng nhiều hơn tỉ lệ đúng luyện tập ≥ 35 điểm %, khi đã luyện ≥ 20 câu;
+    - dưới 6 giây/câu mà đúng ≥ 70%;
+    - nhịp trả lời đều (CV < 0,3);
+    - dừng ≥ 90 giây rồi điền ≥ 5 câu trong 30 giây;
+    - rời tab;
+    - thoát toàn màn hình.
+  - Mức "Nghi vấn cao" khi tổng trọng số ≥ 3. Báo cáo ghi rõ đây là gợi ý để hỏi lại, không phải kết luận.
+  - Thi thử cũ có dữ liệu giờ trả lời (`mock_exam_answer_events`) nên phân tích được cả bài cũ. Kiểm tra online chỉ có giờ trả lời từ bản này.
+- **Bài đã tạo trước bản này** không có tùy chọn và giữ cách làm cũ; chữ mờ và báo cáo vẫn áp dụng. Không thêm cho Săn thưởng.
+- **Sửa thêm:**
+  - Xóa bài Thi thử nay xóa `mock_exam_answer_events` trước. Trước đây lỗi khóa ngoại khi lượt thi đã có câu trả lời.
+  - Thống kê: mỗi mục thời gian làm bài hiện số phút trước để không bị cắt (trường hợp HS 32 Quý).
+- **Kiểm thử:**
+  - `server/exam-integrity.test.ts`: 5 test, có luồng API đầy đủ của cả hai loại bài. Backend 243/243.
+  - `e2e/exam-integrity.spec.ts`: desktop 2/2. Kiểm tra cửa chặn toàn màn hình, chữ mờ, không nhảy câu, nộp bài, báo cáo.
+  - Đã chạy thêm các e2e online, Thi thử và Ôn tập. Bốn test lỗi cũng lỗi trên giao diện trước thay đổi, nên là lỗi có sẵn, chưa sửa:
+    - `online-exam-groups.spec.ts:54`: heartbeat `creditedSeconds` bằng 0;
+    - `online-management.spec.ts:115`: `chapterIds` rỗng do tải đề không chương;
+    - `review-library.spec.ts:68` và `review-library.spec.ts:219`.
+- **Chưa thử trên Railway:** giao diện local ghi vào dữ liệu thật, còn các API mới chỉ có sau khi Railway deploy.
+
 ## Bài ôn: tải file không chọn chương, chọn chương nhận giờ — 15/12/2026
 
 - Form Tạo bài ôn bỏ ô "Chương cho file tải lên" (`ExamUpload chapterless`) và thêm "Cộng thời gian ôn vào chương" (mặc định chương đầu) cho cả nguồn file lẫn ngân hàng.

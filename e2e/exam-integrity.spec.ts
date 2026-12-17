@@ -1,0 +1,204 @@
+import { test, expect } from "@playwright/test";
+import { navigateTo } from "./navigation";
+
+// 18/12/2026: watermark, full screen gate, one question at a time and the
+// teacher's suspicion report on Thi thử.
+test("mock exam integrity: full screen, watermark, no going back, report", async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop covers the room once.");
+  expect(
+    (
+      await page.request.post("/api/auth/login", {
+        data: { email: "giaovien@greenedu.nk", password: "GreenEdu123!" },
+      })
+    ).ok(),
+  ).toBeTruthy();
+  const c = await (
+    await page.request.post("/api/classrooms", {
+      data: { name: "Lớp trung thực", subject: "Vật lý", grade: "11" },
+    })
+  ).json();
+  const chapter = await (
+    await page.request.post(`/api/classrooms/${c.id}/chapters`, {
+      data: { title: "Dao động" },
+    })
+  ).json();
+  await page.request.post(`/api/classrooms/${c.id}/memberships`, {
+    data: { email: "hocsinh@greenedu.nk" },
+  });
+  const question = (text: string, choices: string[]) => ({
+    chapterId: chapter.id,
+    question: {
+      text,
+      lesson: "Dao động điều hòa",
+      choices,
+      correctIndex: 0,
+      explanation: "Đọc từ phương trình.",
+    },
+  });
+  const created = await page.request.post(`/api/classrooms/${c.id}/mock-exams`, {
+    data: {
+      title: "Thi thử trung thực",
+      durationMinutes: 20,
+      integrity: {
+        shuffleChoices: true,
+        sequential: true,
+        fullscreen: true,
+        drawCount: 2,
+      },
+      questions: [
+        question("Biên độ của x = 4cos(2t)?", ["4 cm", "2 cm", "8 cm", "1 cm"]),
+        question("Tần số góc của x = 4cos(2t)?", ["2 rad/s", "4 rad/s", "8 rad/s", "1 rad/s"]),
+        question("Pha ban đầu của x = 4cos(2t)?", ["0", "π", "π/2", "-π/2"]),
+      ],
+    },
+  });
+  expect(created.status()).toBe(201);
+
+  const context = await browser.newContext({ ...info.project.use });
+  try {
+    const student = await context.newPage();
+    await student.request.post("/api/auth/login", {
+      data: { email: "hocsinh@greenedu.nk", password: "GreenEdu123!" },
+    });
+    await student.goto("/");
+    await student.getByLabel("Chọn lớp học").selectOption(c.id);
+    await navigateTo(student, { name: "Ôn tập", exact: true });
+    await student.getByRole("tab", { name: "Thi thử", exact: true }).click();
+    await expect(student.getByText("2 câu").first()).toBeVisible();
+    await student.getByRole("button", { name: "Bắt đầu thi thử" }).click();
+
+    const gate = student.getByRole("dialog", {
+      name: "Làm bài ở chế độ toàn màn hình",
+    });
+    await expect(gate).toBeVisible();
+    await gate.getByRole("button", { name: "Vào toàn màn hình" }).click();
+    await expect(gate).toBeHidden();
+    await expect(student.locator(".exam-watermark span").first()).toContainText(
+      "hocsinh@greenedu.nk",
+    );
+    // Question numbers cannot be used to jump around.
+    await expect(student.getByRole("button", { name: "Đến câu 2" })).toBeDisabled();
+    await expect(student.getByRole("button", { name: "Câu trước" })).toHaveCount(0);
+    await student
+      .locator(".question-card")
+      .getByRole("button", { name: /^A / })
+      .click();
+    await student.getByRole("button", { name: "Câu tiếp theo" }).click();
+    await expect(student.locator(".question-card .eyebrow")).toContainText("CÂU 2/2");
+    await expect(student.getByText("Đây là câu cuối")).toBeVisible();
+
+    await student.evaluate(() => document.exitFullscreen());
+    await expect(gate).toBeVisible();
+    await gate.getByRole("button", { name: "Vào toàn màn hình" }).click();
+
+    student.once("dialog", (dialog) => void dialog.accept());
+    await student.getByRole("button", { name: "Nộp bài" }).click();
+    await expect(student.getByText("KẾT QUẢ THI THỬ")).toBeVisible();
+    await expect(gate).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+
+  await page.goto("/");
+  await page.getByLabel("Chọn lớp học").selectOption(c.id);
+  await navigateTo(page, { name: "Ôn tập", exact: true });
+  await page.getByRole("tab", { name: "Thi thử", exact: true }).click();
+  await page.getByRole("button", { name: "Xem kết quả" }).first().click();
+  await page.getByRole("button", { name: "Báo cáo nghi vấn" }).click();
+  await expect(page.getByText("bài đã nộp")).toBeVisible();
+  await page.getByLabel("Hiện cả bài không có dấu hiệu").check();
+  await expect(page.locator(".integrity-report tbody tr")).toHaveCount(1);
+  await expect(page.locator(".integrity-flags")).toContainText(
+    "Thoát toàn màn hình 1 lần",
+  );
+});
+
+test("online exam integrity: gate, sequential room and teacher report", async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "Desktop covers the room once.");
+  expect(
+    (
+      await page.request.post("/api/auth/login", {
+        data: { email: "giaovien@greenedu.nk", password: "GreenEdu123!" },
+      })
+    ).ok(),
+  ).toBeTruthy();
+  const created = await page.request.post(
+    "/api/classrooms/learning-class/exams",
+    {
+      data: {
+        title: `Online trung thực ${Date.now()}`,
+        delivery: "online",
+        preparationMinutes: 0,
+        durationMinutes: 10,
+        chapterIds: ["learning-ch1"],
+        questionCount: 2,
+        tabLimit: 4,
+        integrity: {
+          shuffleChoices: true,
+          sequential: true,
+          fullscreen: true,
+          drawCount: null,
+        },
+        requestId: crypto.randomUUID(),
+      },
+    },
+  );
+  expect(created.ok()).toBeTruthy();
+  const id = (await created.json()).id as string;
+  expect(
+    (await page.request.post(`/api/learning/exams/${id}/open`, { data: {} })).ok(),
+  ).toBeTruthy();
+
+  const context = await browser.newContext({ ...info.project.use });
+  try {
+    const student = await context.newPage();
+    await student.request.post("/api/auth/login", {
+      data: { email: "learning@greenedu.test", password: "LearningTest123!" },
+    });
+    await student.goto("/");
+    const invitation = student
+      .getByRole("dialog")
+      .filter({ hasText: "Có kiểm tra online từ giáo viên" });
+    await expect(invitation).toBeVisible();
+    await invitation
+      .getByRole("button", { name: "Vào làm kiểm tra", exact: true })
+      .click();
+    const gate = student.getByRole("dialog", {
+      name: "Làm bài ở chế độ toàn màn hình",
+    });
+    await expect(gate).toBeVisible();
+    await gate.getByRole("button", { name: "Vào toàn màn hình" }).click();
+    await expect(gate).toBeHidden();
+    await expect(student.locator(".exam-watermark span").first()).toContainText(
+      "learning@greenedu.test",
+    );
+    await expect(student.getByRole("button", { name: "Đến câu 2" })).toBeDisabled();
+    await student
+      .locator(".question-card")
+      .getByRole("button", { name: /^A / })
+      .click();
+    await student.getByRole("button", { name: "Câu tiếp theo" }).click();
+    await expect(student.locator(".question-card .eyebrow")).toContainText(
+      "CÂU 2/2",
+    );
+    await expect(student.locator(".info-panel")).toContainText("Rời tab 0/");
+    student.once("dialog", (dialog) => void dialog.accept());
+    await student.getByRole("button", { name: "Nộp bài" }).click();
+    await expect(student.locator(".exam-room")).toContainText("Đã hoàn thành");
+  } finally {
+    await context.close();
+  }
+  await page.goto("/");
+  await page.getByLabel("Chọn lớp học").selectOption("learning-class");
+  await navigateTo(page, { name: "Kiểm tra", exact: true });
+  const group = page.locator(`[data-exam-id="${id}"]`);
+  await group.getByRole("button", { name: "Báo cáo nghi vấn" }).click();
+  const report = page.getByRole("dialog", { name: /Báo cáo nghi vấn/ });
+  await expect(report).toContainText("1 bài đã nộp");
+});

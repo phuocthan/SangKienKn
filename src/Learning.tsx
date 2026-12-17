@@ -35,6 +35,17 @@ import {
   examPointsError,
 } from "./ExamPoints";
 import { DEFAULT_EXAM_POINTS, type ExamPoints } from "../shared/exam-scoring";
+import {
+  DEFAULT_INTEGRITY,
+  NO_INTEGRITY,
+  type ExamIntegrity,
+} from "../shared/exam-integrity";
+import {
+  ExamWatermark,
+  FullscreenGate,
+  IntegrityFields,
+  integrityError,
+} from "./ExamIntegrity";
 import type { Chapter, Classroom, User } from "./types";
 import type {
   ExamRun,
@@ -143,6 +154,7 @@ export function Learning({
         scheduledStartAt: number | null;
         progressChapterId?: string | null;
         points?: ExamPoints | null;
+        integrity?: ExamIntegrity | null;
         chapterIds?: string[];
         questionCount?: number;
         lessonKeys?: string[];
@@ -151,6 +163,7 @@ export function Learning({
       }>(`/learning/exams/${id}/edit`);
       setProgressChapterId(draft.progressChapterId ?? "");
       setExamPoints(draft.points ?? { ...DEFAULT_EXAM_POINTS });
+      setIntegrity(draft.integrity ?? { ...NO_INTEGRITY });
       setTitle(draft.title);
       setExamSource(draft.source);
       setTabLimit(draft.tabLimit);
@@ -208,6 +221,9 @@ export function Learning({
   const [weights, setWeights] = useState<Record<string, number>>({});
   const [title, setTitle] = useState("");
   const [tabLimit, setTabLimit] = useState(4);
+  const [integrity, setIntegrity] = useState<ExamIntegrity>({
+    ...DEFAULT_INTEGRITY,
+  });
   const [durationMinutes, setDurationMinutes] = useState(20);
   const [preparationMinutes, setPreparationMinutes] = useState(3);
   const [examSource, setExamSource] = useState<"" | "bank" | "upload">("");
@@ -371,7 +387,12 @@ export function Learning({
       setFormError("Chọn ngày và giờ bắt đầu trong tương lai (giờ Việt Nam).");
       return;
     }
-    const pointsError = examPointsError(examPoints);
+    const pointsError =
+      examPointsError(examPoints) ||
+      integrityError(
+        integrity,
+        examSource === "upload" ? uploaded.length : count,
+      );
     if (pointsError) {
       setFormError(pointsError);
       return;
@@ -389,6 +410,7 @@ export function Learning({
       durationMinutes,
       preparationMinutes,
       points: cleanExamPoints(examPoints),
+      integrity,
       ...(data?.examScheduling ? { scheduledStartAt } : {}),
       ...(data?.examProgressCredit
         ? { progressChapterId: progressChapterId || null }
@@ -463,6 +485,7 @@ export function Learning({
                 setScheduledDate("");
                 setProgressChapterId(classroom.chapters[0]?.id ?? "");
                 setExamPoints({ ...DEFAULT_EXAM_POINTS });
+                setIntegrity({ ...DEFAULT_INTEGRITY });
               }
               setEditingExamId(null);
               setFormError("");
@@ -820,6 +843,14 @@ export function Learning({
                       examSource === "upload"
                         ? uploaded.map((row) => row.question)
                         : undefined
+                    }
+                    disabled={busy || uploadBusy}
+                  />
+                  <IntegrityFields
+                    value={integrity}
+                    onChange={setIntegrity}
+                    questionCount={
+                      examSource === "upload" ? uploaded.length : count
                     }
                     disabled={busy || uploadBusy}
                   />
@@ -1561,6 +1592,7 @@ function ExamRoom({
   const [error, setError] = useState("");
   const [pending, setPending] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
   const persist = () => {
     localStorage.setItem(
       storageKey,
@@ -1756,6 +1788,28 @@ function ExamRoom({
     persist();
     void enqueue(sync);
   }
+  async function next() {
+    const r = current.current;
+    if (!r || advancing) return;
+    const from = r.integrity?.position ?? 0;
+    const question = r.questions[from];
+    if (
+      !answerComplete(question, answers[question.id]) &&
+      !confirm(
+        "Bạn chưa trả lời câu này. Sang câu tiếp theo sẽ không quay lại được. Tiếp tục?",
+      )
+    )
+      return;
+    setAdvancing(true);
+    await enqueue(async () => {
+      await sync();
+      accept(
+        await api<ExamRun>(`/learning/exam-runs/${id}/advance`, { from }),
+      );
+      setError("");
+    });
+    setAdvancing(false);
+  }
   async function submit() {
     setSubmitting(true);
     await enqueue(async () => {
@@ -1808,12 +1862,22 @@ function ExamRoom({
       </div>
     );
   const seconds = Math.max(0, Math.ceil((run.deadlineAt - now) / 1000));
-  const q = run.questions[index];
+  const sequential = active && !teacher && !!run.integrity?.sequential;
+  const shownIndex = sequential ? (run.integrity?.position ?? 0) : index;
+  const q = run.questions[shownIndex];
   const questionResult = run.results?.find(
     (result) => result.questionId === q.id,
   );
   return (
     <div className="exam-room">
+      <FullscreenGate
+        active={active && !teacher && !!run.integrity?.fullscreen}
+        onExit={() =>
+          void api(`/learning/exam-runs/${id}/fullscreen`, {}).catch(
+            () => undefined,
+          )
+        }
+      />
       {warningPopup && (
         <Modal
           title="Nhắc nhở bài kiểm tra"
@@ -1898,19 +1962,25 @@ function ExamRoom({
               <button
                 key={question.id}
                 aria-label={`Đến câu ${i + 1}`}
-                aria-current={index === i ? "true" : undefined}
-                className={`${index === i ? "current" : ""} ${answerComplete(question, answers[question.id]) ? "answered" : ""}`}
+                aria-current={shownIndex === i ? "true" : undefined}
+                className={`${shownIndex === i ? "current" : ""} ${answerComplete(question, answers[question.id]) ? "answered" : ""}`}
+                disabled={sequential}
                 onClick={() => setIndex(i)}
               >
                 {i + 1}
               </button>
             ))}
           </div>
-          <p>Chọn số để chuyển câu. Đáp án tự lưu khi chọn.</p>
+          <p>
+            {sequential
+              ? "Làm từng câu: đã sang câu sau thì không quay lại câu trước. Đáp án tự lưu khi chọn."
+              : "Chọn số để chuyển câu. Đáp án tự lưu khi chọn."}
+          </p>
         </aside>
         <article className="card question-card">
+          <ExamWatermark text={run.integrity?.watermark} />
           <span className="eyebrow">
-            CÂU {index + 1}/{run.questions.length}
+            CÂU {shownIndex + 1}/{run.questions.length}
             {q.chapterTitle ? ` · ${q.chapterTitle}` : ""}
           </span>
           <h2>
@@ -1921,7 +1991,12 @@ function ExamRoom({
             value={answers[q.id]}
             result={questionResult}
             disabled={
-              !active || teacher || submitting || seconds === 0 || tabLocked
+              !active ||
+              teacher ||
+              submitting ||
+              advancing ||
+              seconds === 0 ||
+              tabLocked
             }
             onChange={(value) => choose(q.id, value)}
           />
@@ -1937,22 +2012,40 @@ function ExamRoom({
               </p>
             </div>
           )}
-          <div className="learning-actions">
-            <button
-              className="button secondary"
-              disabled={!index}
-              onClick={() => setIndex((i) => i - 1)}
-            >
-              Câu trước
-            </button>
-            <button
-              className="button secondary"
-              disabled={index === run.questions.length - 1}
-              onClick={() => setIndex((i) => i + 1)}
-            >
-              Câu sau
-            </button>
-          </div>
+          {sequential ? (
+            <div className="learning-actions">
+              {shownIndex < run.questions.length - 1 ? (
+                <button
+                  className="button secondary"
+                  disabled={advancing || submitting || tabLocked}
+                  onClick={() => void next()}
+                >
+                  {advancing ? "Đang chuyển…" : "Câu tiếp theo"}
+                </button>
+              ) : (
+                <p className="sequential-note">
+                  Đây là câu cuối. Bấm Nộp bài khi làm xong.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="learning-actions">
+              <button
+                className="button secondary"
+                disabled={!index}
+                onClick={() => setIndex((i) => i - 1)}
+              >
+                Câu trước
+              </button>
+              <button
+                className="button secondary"
+                disabled={index === run.questions.length - 1}
+                onClick={() => setIndex((i) => i + 1)}
+              >
+                Câu sau
+              </button>
+            </div>
+          )}
         </article>
       </div>
       <div className="exam-footer">

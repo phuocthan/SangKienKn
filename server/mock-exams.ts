@@ -17,6 +17,23 @@ import {
   type ExamPoints,
 } from "../shared/exam-scoring.js";
 import { ANSWER_CREDIT_WINDOW_SECONDS } from "../shared/session-policy.js";
+import { parseIntegrity } from "../shared/exam-integrity.js";
+import {
+  advanceRun,
+  analyzeIntegrity,
+  answerFromDisplay,
+  createRunIntegrity,
+  deleteRunIntegrity,
+  examIntegrity,
+  fullscreenExits,
+  integrityView,
+  practiceRecord,
+  prepareRunQuestions,
+  recordIntegrityEvent,
+  runIntegrity,
+  saveExamIntegrity,
+  studentPaper,
+} from "./exam-integrity.js";
 import {
   STUDY_DAY_MS,
   studyDate,
@@ -292,7 +309,12 @@ export function registerMockExamRoutes(
       answers = json<Record<string, QuestionAnswer>>(run.answers);
     const submitted = run.status === "submitted";
     const points = run.points ? json<ExamPoints>(run.points) : null;
+    const integrity = runIntegrity(db, "mock", String(run.id));
+    const paper = submitted
+      ? { questions, answers }
+      : studentPaper(questions, answers, integrity);
     return {
+      integrity: integrityView(db, integrity, String(run.student_id)),
       points,
       id: run.id,
       mockExamId: run.mock_exam_id,
@@ -303,10 +325,10 @@ export function registerMockExamRoutes(
       submittedAt: run.submitted_at ?? null,
       serverNow: now(),
       reason: run.reason ?? null,
-      questions: questions.map(
+      questions: paper.questions.map(
         ({ correctIndex: _c, correctAnswer: _a, explanation: _e, ...q }) => q,
       ),
-      answers,
+      answers: paper.answers,
       score: submitted ? Number(run.score) : null,
       correctCount: submitted ? Number(run.correct_count) : null,
       pointsEarned:
@@ -346,9 +368,14 @@ export function registerMockExamRoutes(
     const questions = json<Snapshot[]>(run.questions),
       answers = json<Record<string, QuestionAnswer>>(run.answers);
     const changed: string[] = [];
-    for (const [id, value] of Object.entries(incoming as object)) {
-      const q = questions.find((question) => question.id === id);
-      if (!q) fail(400, "Câu không thuộc đề thi thử.");
+    const integrity = runIntegrity(db, "mock", String(run.id));
+    for (const [id, shown] of Object.entries(incoming as object)) {
+      const index = questions.findIndex((question) => question.id === id);
+      if (index < 0) fail(400, "Câu không thuộc đề thi thử.");
+      const q = questions[index];
+      // Làm từng câu: only the current question can still change.
+      if (integrity.sequential && index !== integrity.position) continue;
+      const value = answerFromDisplay(q, integrity.orders[id], shown);
       const before = JSON.stringify(answers[id] ?? null);
       if (value === null) delete answers[id];
       else
@@ -387,7 +414,11 @@ export function registerMockExamRoutes(
         const base = {
           id: e.id,
           title: e.title,
-          questionCount: questions.length,
+          questionCount:
+            examIntegrity(db, "mock", String(e.id)).drawCount ??
+            questions.length,
+          poolCount: questions.length,
+          integrity: examIntegrity(db, "mock", String(e.id)),
           durationMinutes: e.duration_minutes,
           enabled: !!e.enabled,
           createdAt: e.created_at,
@@ -526,6 +557,14 @@ export function registerMockExamRoutes(
         chapterTitle: row.chapterId ? chapters.get(row.chapterId)! : "",
       };
     });
+    let integrity;
+    try {
+      integrity = parseIntegrity(req.body?.integrity);
+    } catch (error) {
+      fail(400, (error as Error).message);
+    }
+    if (integrity.drawCount && integrity.drawCount > questions.length)
+      fail(400, "Số câu mỗi học sinh không được nhiều hơn số câu của đề.");
     if (!["questions", "none"].includes(timeCredit) && !chapters.has(timeCredit))
       fail(400, "Chọn chương nhận thời gian trong lớp hiện tại.");
     if (
@@ -550,6 +589,7 @@ export function registerMockExamRoutes(
       points ? JSON.stringify(points) : null,
       timeCredit,
     );
+    saveExamIntegrity(db, "mock", id, integrity);
     res.status(201).json({ id });
   });
 
@@ -570,7 +610,18 @@ export function registerMockExamRoutes(
     const exam = ownedExam(req);
     db.exec("BEGIN IMMEDIATE");
     try {
+      for (const run of db
+        .prepare("SELECT id FROM mock_exam_runs WHERE mock_exam_id=?")
+        .all(exam.id)) {
+        db.prepare("DELETE FROM mock_exam_answer_events WHERE run_id=?").run(
+          run.id,
+        );
+        deleteRunIntegrity(db, "mock", String(run.id));
+      }
       db.prepare("DELETE FROM mock_exam_runs WHERE mock_exam_id=?").run(exam.id);
+      db.prepare("DELETE FROM exam_integrity WHERE kind='mock' AND exam_id=?").run(
+        exam.id,
+      );
       db.prepare("DELETE FROM mock_exams WHERE id=?").run(exam.id);
       db.exec("COMMIT");
     } catch (error) {
@@ -636,6 +687,11 @@ export function registerMockExamRoutes(
     }
     const id = randomUUID(),
       started = now();
+    const settings = examIntegrity(db, "mock", String(exam.id));
+    const paper = prepareRunQuestions(
+      shuffle(json<Snapshot[]>(exam.questions)),
+      settings,
+    );
     db.prepare(
       `INSERT INTO mock_exam_runs(id,mock_exam_id,student_id,classroom_id,questions,answers,started_at,deadline_at,status,request_id,points)
       VALUES(?,?,?,?,?,'{}',?,?,'active',?,?)`,
@@ -644,12 +700,13 @@ export function registerMockExamRoutes(
       exam.id,
       req.user!.id,
       exam.classroom_id,
-      JSON.stringify(shuffle(json<Snapshot[]>(exam.questions))),
+      JSON.stringify(paper.questions),
       started,
       started + Number(exam.duration_minutes) * 60000,
       requestId,
       exam.points ?? null,
     );
+    createRunIntegrity(db, "mock", id, settings, paper.orders);
     res
       .status(201)
       .json(
@@ -667,6 +724,79 @@ export function registerMockExamRoutes(
     if (run.status !== "active") return res.json(viewRun(run));
     saveAnswers(run, req.body?.answers);
     res.json({ ok: true });
+  });
+
+  app.post("/api/mock-exam-runs/:id/advance", (req: AppRequest, res) => {
+    student(req);
+    const run = ownedRun(req);
+    if (run.status === "active") {
+      saveAnswers(run, req.body?.answers);
+      advanceRun(
+        db,
+        "mock",
+        String(run.id),
+        Number(req.body?.from),
+        json<unknown[]>(run.questions).length,
+        now(),
+      );
+    }
+    res.json(
+      viewRun(db.prepare("SELECT * FROM mock_exam_runs WHERE id=?").get(run.id)!),
+    );
+  });
+
+  app.post("/api/mock-exam-runs/:id/fullscreen", (req: AppRequest, res) => {
+    student(req);
+    const run = ownedRun(req);
+    if (run.status === "active")
+      recordIntegrityEvent(db, "mock", String(run.id), "fullscreen-exit", null, now());
+    res.json({ ok: true });
+  });
+
+  app.get("/api/mock-exams/:id/integrity-report", (req: AppRequest, res) => {
+    teacher(req);
+    const exam = ownedExam(req);
+    sweep("mock_exam_id=?", String(exam.id));
+    const runs = db
+      .prepare(
+        `SELECT r.*,u.name AS studentName FROM mock_exam_runs r JOIN users u ON u.id=r.student_id
+        WHERE r.mock_exam_id=? AND r.status='submitted' ORDER BY u.name,r.started_at`,
+      )
+      .all(exam.id);
+    const practice = new Map<string, { answers: number; correct: number }>();
+    const report = analyzeIntegrity(
+      runs.map((r) => {
+        const student = String(r.student_id);
+        if (!practice.has(student))
+          practice.set(
+            student,
+            practiceRecord(db, student, String(exam.classroom_id)),
+          );
+        return {
+          runId: String(r.id),
+          studentName: String(r.studentName),
+          status: String(r.status),
+          score: r.score == null ? null : Number(r.score),
+          correctCount: r.correct_count == null ? null : Number(r.correct_count),
+          total: json<unknown[]>(r.questions).length,
+          startedAt: Number(r.started_at),
+          submittedAt: r.submitted_at == null ? null : Number(r.submitted_at),
+          answerEvents: db
+            .prepare(
+              "SELECT question_id,at FROM mock_exam_answer_events WHERE run_id=? ORDER BY at",
+            )
+            .all(r.id)
+            .map((e) => ({ questionId: String(e.question_id), at: Number(e.at) })),
+          practice: practice.get(student)!,
+          tabWarnings: 0,
+          fullscreenExits: fullscreenExits(db, "mock", String(r.id)),
+        };
+      }),
+    );
+    res.json({
+      ...report,
+      settings: examIntegrity(db, "mock", String(exam.id)),
+    });
   });
 
   app.post("/api/mock-exam-runs/:id/submit", (req: AppRequest, res) => {

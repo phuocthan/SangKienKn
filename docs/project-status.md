@@ -1,5 +1,15 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Hạn chế gian lận Thi thử/Kiểm tra online — 18/12/2026
+
+Mỗi bài Thi thử và Kiểm tra online có thể bật:
+- đảo đáp án A–D theo từng học sinh;
+- mỗi em một đề rút ngẫu nhiên;
+- làm từng câu, không quay lại;
+- bắt buộc toàn màn hình, ghi lại số lần thoát.
+
+Tên và tài khoản học sinh luôn hiện mờ trên bài. Giáo viên có báo cáo nghi vấn: làm quá nhanh, điểm vượt xa luyện tập, nhịp trả lời bất thường, rời tab, thoát toàn màn hình. Kiểm tra online không dùng làm điểm chính thức. Chi tiết đầu session-handoff.md.
+
 ## Điểm theo loại câu — 14/12/2026
 
 Thi thử và Kiểm tra online cho giáo viên đặt điểm mỗi câu theo loại (nhiều phương án, đúng/sai, trả lời ngắn); đúng/sai chấm theo số ý đúng, điểm bài quy về thang 10 kèm điểm thô. Bài cũ giữ cách chấm cũ. Chi tiết đầu session-handoff.md.

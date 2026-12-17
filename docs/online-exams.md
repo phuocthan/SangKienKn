@@ -1,5 +1,9 @@
 # Kiểm tra online do giáo viên bắt đầu
 
+## Hạn chế gian lận — 18/12/2026
+
+Có các tùy chọn khi tạo đề: đảo A–D, mỗi em một đề (rút N câu), làm từng câu không quay lại, toàn màn hình. Chữ mờ tên và tài khoản học sinh luôn hiện. Báo cáo nghi vấn nằm ở thẻ bài sau khi bắt đầu. Bài này không dùng làm điểm chính thức. Chi tiết và quy tắc gắn cờ ở đầu session-handoff.md.
+
 ## Tải đề không cần chọn chương — 14/12/2026
 
 Upload không còn ô chọn chương. Câu được lưu dưới chương nhận giờ (hoặc chương đầu của lớp) chỉ để thỏa ràng buộc database, đánh dấu `chapterless`, không hiện tên chương và không bật quyền kiểm tra của chương khi bắt đầu. Chi tiết đầu session-handoff.md.

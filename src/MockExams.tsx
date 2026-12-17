@@ -25,6 +25,18 @@ import {
   examPointsError,
 } from "./ExamPoints";
 import { DEFAULT_EXAM_POINTS, type ExamPoints } from "../shared/exam-scoring";
+import {
+  DEFAULT_INTEGRITY,
+  type ExamIntegrity,
+  type RunIntegrityView,
+} from "../shared/exam-integrity";
+import {
+  ExamWatermark,
+  FullscreenGate,
+  IntegrityFields,
+  IntegrityReportView,
+  integrityError,
+} from "./ExamIntegrity";
 import "./learning.css";
 import "./review-library.css";
 import "./mock-exams.css";
@@ -61,6 +73,7 @@ type MockRun = {
   submittedAt: number | null;
   serverNow: number;
   reason: string | null;
+  integrity?: RunIntegrityView;
   questions: (AnswerQuestion & {
     id: string;
     chapterTitle: string;
@@ -425,6 +438,9 @@ function CreateMockExam({
     ...DEFAULT_EXAM_POINTS,
   });
   const [uploaded, setUploaded] = useState<UploadedExamQuestion[]>([]);
+  const [integrity, setIntegrity] = useState<ExamIntegrity>({
+    ...DEFAULT_INTEGRITY,
+  });
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -435,7 +451,8 @@ function CreateMockExam({
       setError("Tải ít nhất một file đề Word/CSV.");
       return;
     }
-    const pointsError = examPointsError(examPoints);
+    const pointsError =
+      examPointsError(examPoints) || integrityError(integrity, uploaded.length);
     if (pointsError) {
       setError(pointsError);
       return;
@@ -449,6 +466,7 @@ function CreateMockExam({
         questions: uploaded,
         points: cleanExamPoints(examPoints),
         timeCredit,
+        integrity,
         requestId: requestId.current,
       });
       onCreated();
@@ -530,6 +548,12 @@ function CreateMockExam({
           questions={uploaded.map((row) => row.question)}
           disabled={busy || reading}
         />
+        <IntegrityFields
+          value={integrity}
+          onChange={setIntegrity}
+          questionCount={uploaded.length}
+          disabled={busy || reading}
+        />
         {error && (
           <p className="error-banner" role="alert">
             {error}
@@ -564,6 +588,7 @@ function MockResults({
 }) {
   const [runs, setRuns] = useState<TeacherRun[] | null>(null);
   const [error, setError] = useState("");
+  const [report, setReport] = useState(false);
   useEffect(() => {
     api<{ runs: TeacherRun[] }>(`/mock-exams/${exam.id}/results`)
       .then((data) => setRuns(data.runs))
@@ -571,6 +596,19 @@ function MockResults({
   }, [exam.id]);
   return (
     <Modal title={`Kết quả · ${exam.title}`} onClose={onClose}>
+      <div className="mock-review-toolbar">
+        <button
+          type="button"
+          className="button secondary small"
+          onClick={() => setReport((value) => !value)}
+        >
+          {report ? "Xem bảng điểm" : "Báo cáo nghi vấn"}
+        </button>
+      </div>
+      {report ? (
+        <IntegrityReportView url={`/mock-exams/${exam.id}/integrity-report`} />
+      ) : (
+        <>
       {error && (
         <p className="error-banner" role="alert">
           {error}
@@ -628,6 +666,8 @@ function MockResults({
           </table>
         </div>
       )}
+        </>
+      )}
     </Modal>
   );
 }
@@ -647,6 +687,7 @@ function MockRoom({
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [onlyWrong, setOnlyWrong] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
   const [clock, setClock] = useState(Date.now());
   const offset = useRef(0);
   const dirty = useRef<Record<string, QuestionAnswer>>({});
@@ -892,9 +933,48 @@ function MockRoom({
     );
   }
 
-  const q = run.questions[index];
+  const sequential = !!run.integrity?.sequential && !teacher;
+  const position = run.integrity?.position ?? 0;
+  const shownIndex = sequential ? position : index;
+  const q = run.questions[shownIndex];
+  async function next() {
+    if (!run || advancing) return;
+    if (
+      !answerComplete(q, answers[q.id]) &&
+      !confirm(
+        "Bạn chưa trả lời câu này. Sang câu tiếp theo sẽ không quay lại được. Tiếp tục?",
+      )
+    )
+      return;
+    window.clearTimeout(saveTimer.current);
+    const pending = dirty.current;
+    dirty.current = {};
+    setAdvancing(true);
+    try {
+      accept(
+        await api<MockRun>(`/mock-exam-runs/${id}/advance`, {
+          from: position,
+          answers: pending,
+        }),
+      );
+      setError("");
+    } catch (e) {
+      dirty.current = { ...pending, ...dirty.current };
+      setError(errorMessage(e));
+    } finally {
+      setAdvancing(false);
+    }
+  }
   return (
     <div className="exam-room">
+      <FullscreenGate
+        active={active && !teacher && !!run.integrity?.fullscreen}
+        onExit={() =>
+          void api(`/mock-exam-runs/${id}/fullscreen`, {}).catch(
+            () => undefined,
+          )
+        }
+      />
       <WorkspaceHeading className="learning-heading">
         <div>
           <span className="eyebrow">THI THỬ</span>
@@ -919,6 +999,7 @@ function MockRoom({
         <p>
           {answered}/{run.questions.length} câu đã làm · Đáp án tự lưu. Nộp bài
           xong sẽ thấy ngay điểm, câu sai và đáp án. Giờ học (nếu bật) được cộng khi nộp bài, tính theo các lần trả lời.
+          {sequential && " Làm từng câu: đã sang câu sau thì không quay lại câu trước."}
         </p>
       </div>
       <div className="exam-columns">
@@ -929,8 +1010,9 @@ function MockRoom({
               <button
                 key={question.id}
                 aria-label={`Đến câu ${i + 1}`}
-                aria-current={index === i ? "true" : undefined}
-                className={`${index === i ? "current" : ""} ${answerComplete(question, answers[question.id]) ? "answered" : ""}`}
+                aria-current={shownIndex === i ? "true" : undefined}
+                className={`${shownIndex === i ? "current" : ""} ${answerComplete(question, answers[question.id]) ? "answered" : ""}`}
+                disabled={sequential}
                 onClick={() => setIndex(i)}
               >
                 {i + 1}
@@ -939,8 +1021,9 @@ function MockRoom({
           </div>
         </aside>
         <article className="card question-card">
+          <ExamWatermark text={run.integrity?.watermark} />
           <span className="eyebrow">
-            CÂU {index + 1}/{run.questions.length}
+            CÂU {shownIndex + 1}/{run.questions.length}
             {q.chapterTitle ? ` · ${q.chapterTitle}` : ""}
           </span>
           <h2>
@@ -949,9 +1032,26 @@ function MockRoom({
           <AnswerFields
             question={q}
             value={answers[q.id]}
-            disabled={teacher || submitting || seconds === 0}
+            disabled={teacher || submitting || advancing || seconds === 0}
             onChange={(value) => choose(q.id, value)}
           />
+          {sequential ? (
+            <div className="learning-actions">
+              {shownIndex < run.questions.length - 1 ? (
+                <button
+                  className="button secondary"
+                  disabled={advancing || submitting}
+                  onClick={() => void next()}
+                >
+                  {advancing ? "Đang chuyển…" : "Câu tiếp theo"}
+                </button>
+              ) : (
+                <p className="sequential-note">
+                  Đây là câu cuối. Bấm Nộp bài khi làm xong.
+                </p>
+              )}
+            </div>
+          ) : (
           <div className="learning-actions">
             <button
               className="button secondary"
@@ -968,6 +1068,7 @@ function MockRoom({
               Câu sau
             </button>
           </div>
+          )}
         </article>
       </div>
       <div className="exam-footer">

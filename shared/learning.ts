@@ -74,6 +74,8 @@ export type ExamDefinition = {
   blockedChapters: { id: string; title: string }[];
 };
 export type ExamRun = {
+  /** 18/12/2026: watermark, one-question-at-a-time and full screen. */
+  integrity?: import("./exam-integrity").RunIntegrityView;
   policy?: SessionPolicy;
   practiceAfterSubmission?: boolean;
   delivery?: "online" | "scheduled";

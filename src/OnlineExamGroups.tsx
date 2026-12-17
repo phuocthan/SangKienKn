@@ -3,6 +3,8 @@ import { Clock3, Download, Trash2, Pencil } from "./icons";
 import type { ExamDefinition, LearningOverview } from "../shared/learning";
 import { api, errorMessage } from "./api";
 import { ExamMetadata } from "./ExamMetadata";
+import { Modal } from "./components";
+import { IntegrityReportView } from "./ExamIntegrity";
 
 type RunSummary = LearningOverview["runs"][number];
 const date = (value: number) =>
@@ -113,6 +115,7 @@ function ExamGroup({
   const [runs, setRuns] = useState<RunSummary[] | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const announced = exam.startedAt != null;
   const ended = announced && (!exam.enabled || now >= exam.closesAt);
   const running = announced && !ended && now >= exam.startsAt;
@@ -228,6 +231,15 @@ function ExamGroup({
                   Đóng bài thi
                 </button>
               )}
+              {announced && (
+                <button
+                  type="button"
+                  className="button secondary small"
+                  onClick={() => setReportOpen(true)}
+                >
+                  Báo cáo nghi vấn
+                </button>
+              )}
               {ended && data.onlineExamGroups && (
                 <a
                   className="button secondary small"
@@ -335,6 +347,17 @@ function ExamGroup({
           </div>
         ))}
       </details>
+      {reportOpen && (
+        <Modal
+          title={`Báo cáo nghi vấn · ${exam.title}`}
+          className="integrity-report-modal"
+          onClose={() => setReportOpen(false)}
+        >
+          <IntegrityReportView
+            url={`/learning/exams/${exam.id}/integrity-report`}
+          />
+        </Modal>
+      )}
     </article>
   );
 }
