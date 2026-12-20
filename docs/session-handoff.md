@@ -1,5 +1,9 @@
 # Bàn giao session GreenEdu
 
+## Xóa hẳn tài khoản học sinh — 21/12/2026
+
+Quản lý lớp → danh sách học sinh có nút **Xóa tài khoản**: hộp thoại yêu cầu gõ đúng email/tài khoản, rồi POST `/api/classrooms/:id/students/:studentId/delete` `{confirmEmail}` xóa vĩnh viễn user và mọi dữ liệu theo học sinh (`server/student-deletion.ts`: luyện tập, bài ôn, thi thử, kiểm tra/săn thưởng và bảng phụ, giờ học, thưởng/vé, góp ý riêng, phiên đăng nhập, avatar). Chỉ chủ lớp; từ chối nếu em có lớp của giáo viên khác (403) hoặc là nhóm trưởng/đã nộp file, bài, thảo luận nhóm (409) để không mất bài của nhóm. Người dùng yêu cầu xóa 47tay (lớp 11/2) trên Railway; thao tác thực hiện qua giao diện sau khi backend mới được triển khai và người dùng xác nhận. Test: `server/student-deletion.test.ts`, `e2e/student-delete.spec.ts`.
+
 ## Xóa hết câu đã tải — 18/12/2026
 
 Khung tải đề dùng chung (`src/ExamUpload.tsx`: Săn thưởng, Kiểm tra online, Thi thử, Bài ôn) có nút **Xóa hết câu đã chọn** (hỏi xác nhận) cạnh dòng “N câu đã chọn / tối đa 100”, thay việc bỏ từng câu. Chỉ xóa câu trong form chưa lưu, không đụng đề đã lưu. E2E `e2e/upload-clear-all.spec.ts`.

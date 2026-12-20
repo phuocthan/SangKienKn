@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Xóa hẳn tài khoản học sinh — 21/12/2026
+
+Giáo viên chủ lớp xóa vĩnh viễn tài khoản học sinh và toàn bộ dữ liệu sau khi gõ email xác nhận; chặn nếu em thuộc lớp giáo viên khác hoặc có sản phẩm nhóm. Chi tiết đầu session-handoff.md.
+
 ## Xóa hết câu đã tải — 18/12/2026
 
 Form tải đề có nút Xóa hết câu đã chọn. Chi tiết đầu session-handoff.md.

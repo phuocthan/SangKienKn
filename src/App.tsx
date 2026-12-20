@@ -2436,6 +2436,88 @@ function Corrections({
     </>
   );
 }
+/** Xóa hẳn tài khoản học sinh: the teacher types the account to confirm. */
+function DeleteStudentDialog({
+  classroom,
+  student,
+  onClose,
+  onDeleted,
+}: {
+  classroom: Classroom;
+  student: Student;
+  onClose: () => void;
+  onDeleted: () => void;
+}) {
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const matches = typed.trim().toLowerCase() === student.email.toLowerCase();
+  async function remove(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!matches || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api(`/classrooms/${classroom.id}/students/${student.id}/delete`, {
+        confirmEmail: typed.trim(),
+      });
+      onDeleted();
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal
+      title={`Xóa hẳn tài khoản · ${student.name}`}
+      onClose={onClose}
+      dismissible={!busy}
+    >
+      <form className="delete-student-form" onSubmit={(e) => void remove(e)}>
+        <p>
+          Xóa vĩnh viễn tài khoản <strong>{student.email}</strong> cùng toàn bộ
+          dữ liệu của em: luyện tập, bài ôn, thi thử, kiểm tra, săn thưởng, giờ
+          học, điểm thưởng và góp ý riêng. <strong>Không thể khôi phục.</strong>
+        </p>
+        <label>
+          <span>
+            Gõ <strong>{student.email}</strong> để xác nhận
+          </span>
+          <input
+            value={typed}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => setTyped(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+        {error && (
+          <p className="error-banner" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="button-group">
+          <button
+            type="button"
+            className="button outline"
+            onClick={onClose}
+            disabled={busy}
+          >
+            Hủy
+          </button>
+          <button
+            type="submit"
+            className="button danger"
+            disabled={!matches || busy}
+          >
+            {busy ? "Đang xóa…" : "Xóa vĩnh viễn"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 function Roster({
   classroom,
   revision,
@@ -2450,6 +2532,7 @@ function Roster({
   const [leaderboard, setLeaderboard] = useState<ClassLeaderboard>();
   const [boardError, setBoardError] = useState("");
   const [notebookStudent, setNotebookStudent] = useState<Student | null>(null);
+  const [deleting, setDeleting] = useState<Student | null>(null);
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   const [statisticsStudent, setStatisticsStudent] = useState("");
   const [rowsReceivedAt, setRowsReceivedAt] = useState(0);
@@ -2686,6 +2769,15 @@ function Roster({
                           >
                             Cấp lại mật khẩu
                           </button>
+                          <button
+                            type="button"
+                            className="text-button roster-reset-password roster-delete-student"
+                            aria-label={`Xóa tài khoản · ${s.name}`}
+                            disabled={classroom.canManageClass === false}
+                            onClick={() => setDeleting(s)}
+                          >
+                            Xóa tài khoản
+                          </button>
                         </div>
                       </div>
                     </td>
@@ -2775,6 +2867,18 @@ function Roster({
           />
         )}
       </div>
+      {deleting && (
+        <DeleteStudentDialog
+          classroom={classroom}
+          student={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setRows((list) => list.filter((row) => row.id !== deleting.id));
+            setDeleting(null);
+            setRetry((n) => n + 1);
+          }}
+        />
+      )}
       {notebookStudent && (
         <StudentNotebook
           classroom={classroom}
