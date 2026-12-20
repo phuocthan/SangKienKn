@@ -102,3 +102,45 @@ test("teacher permanently deletes a student account with all of its data after t
   const students = await request("/classrooms/class-demo/students", undefined, teacher);
   assert.ok(!students.data.some((s: { id: string }) => s.id === "student-demo"));
 });
+
+test("teacher renames a student and changes the login account; duplicates and other roles are refused", async (t) => {
+  const db = openDatabase(":memory:");
+  seedDemo(db);
+  const server = createApp(db).listen(0, "127.0.0.1");
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const base = `http://127.0.0.1:${address.port}/api`;
+  t.after(async () => {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    db.close();
+  });
+  const request = async (path: string, body?: unknown, cookie = "") => {
+    const r = await fetch(base + path, {
+      method: body === undefined ? "GET" : "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: r.status, data: await r.json(), cookie: r.headers.get("set-cookie")?.split(";")[0] ?? "" };
+  };
+  const login = async (email: string) =>
+    (await request("/auth/login", { email, password: "GreenEdu123!" })).cookie;
+  const teacher = await login("giaovien@greenedu.nk");
+  const student = await login("hocsinh@greenedu.nk");
+  const url = "/classrooms/class-demo/students/student-demo/profile";
+  assert.equal((await request(url, { name: "X", email: "x@greenedu.nk" }, student)).status, 403);
+  assert.equal((await request(url, { name: "X", email: "minhkhoi@greenedu.nk" }, teacher)).status, 409);
+  assert.equal((await request(url, { name: "X", email: "khong-hop-le" }, teacher)).status, 400);
+  assert.equal((await request(url, { name: "  ", email: "x@greenedu.nk" }, teacher)).status, 400);
+  const done = await request(url, { name: "35 Vy", email: " 116.35VY@greenedu.nk " }, teacher);
+  assert.equal(done.status, 200, JSON.stringify(done.data));
+  assert.deepEqual(
+    { ...db.prepare("SELECT name,email FROM users WHERE id='student-demo'").get() },
+    { name: "35 Vy", email: "116.35vy@greenedu.nk" },
+  );
+  // Same password, new account name; the old one no longer signs in.
+  assert.equal((await request("/auth/login", { email: "hocsinh@greenedu.nk", password: "GreenEdu123!" })).status, 401);
+  assert.equal((await request("/auth/login", { email: "116.35vy@greenedu.nk", password: "GreenEdu123!" })).status, 200);
+  // Unchanged email is fine.
+  assert.equal((await request(url, { name: "35 Vy", email: "116.35vy@greenedu.nk" }, teacher)).status, 200);
+});

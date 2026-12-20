@@ -1485,6 +1485,50 @@ export function createApp(
       res.json({ ok: true });
     },
   );
+  // Sửa tên hiển thị và tài khoản đăng nhập của học sinh (21/12/2026).
+  app.post(
+    "/api/classrooms/:id/students/:studentId/profile",
+    (req: AppRequest, res) => {
+      teacher(req);
+      const c = classroom(req, String(req.params.id));
+      const id = String(req.params.studentId);
+      if (
+        !db
+          .prepare(
+            "SELECT 1 FROM memberships m JOIN users u ON u.id=m.student_id WHERE m.classroom_id=? AND m.student_id=? AND u.role='student'",
+          )
+          .get(c.id, id)
+      )
+        fail(404, "Học sinh không thuộc lớp này.");
+      if (
+        db
+          .prepare(
+            "SELECT 1 FROM memberships m JOIN classrooms c ON c.id = m.classroom_id WHERE m.student_id = ? AND c.teacher_id != ?",
+          )
+          .get(id, req.user!.id)
+      )
+        fail(
+          403,
+          "Tài khoản có lớp do giáo viên khác quản lý. Cần quản trị viên hỗ trợ.",
+        );
+      const name = text(req.body?.name, "Họ tên", 100);
+      const email = text(req.body?.email, "Email", 254).toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+        fail(400, "Email không hợp lệ.");
+      if (
+        db
+          .prepare("SELECT 1 FROM users WHERE email = ? AND id != ?")
+          .get(email, id)
+      )
+        fail(409, "Tài khoản này đã có người dùng. Chọn tên tài khoản khác.");
+      db.prepare("UPDATE users SET name = ?, email = ? WHERE id = ?").run(
+        name,
+        email,
+        id,
+      );
+      res.json({ id, name, email });
+    },
+  );
   // Xóa hẳn tài khoản học sinh (21/12/2026): cannot be undone, so the
   // teacher must type the account email to confirm.
   app.post(

@@ -2436,6 +2436,95 @@ function Corrections({
     </>
   );
 }
+/** Sửa tên hiển thị và tài khoản đăng nhập; the password stays the same. */
+function EditStudentDialog({
+  classroom,
+  student,
+  onClose,
+  onSaved,
+}: {
+  classroom: Classroom;
+  student: Student;
+  onClose: () => void;
+  onSaved: (name: string, email: string) => void;
+}) {
+  const [name, setName] = useState(student.name);
+  const [email, setEmail] = useState(student.email);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const saved = await api<{ name: string; email: string }>(
+        `/classrooms/${classroom.id}/students/${student.id}/profile`,
+        { name: name.trim(), email: email.trim() },
+      );
+      onSaved(saved.name, saved.email);
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal
+      title={`Sửa tên, tài khoản · ${student.name}`}
+      onClose={onClose}
+      dismissible={!busy}
+    >
+      <form className="delete-student-form" onSubmit={(e) => void save(e)}>
+        <label>
+          Tên hiển thị
+          <input
+            value={name}
+            maxLength={100}
+            required
+            onChange={(e) => setName(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+        <label>
+          Tài khoản đăng nhập (email)
+          <input
+            type="email"
+            value={email}
+            maxLength={254}
+            required
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => setEmail(e.target.value)}
+            disabled={busy}
+          />
+        </label>
+        <p className="muted">
+          Mật khẩu giữ nguyên. Sau khi đổi tài khoản, em đăng nhập bằng tài khoản
+          mới; tài khoản cũ không dùng được nữa.
+        </p>
+        {error && (
+          <p className="error-banner" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="button-group">
+          <button
+            type="button"
+            className="button outline"
+            onClick={onClose}
+            disabled={busy}
+          >
+            Hủy
+          </button>
+          <button type="submit" className="button primary" disabled={busy}>
+            {busy ? "Đang lưu…" : "Lưu thay đổi"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 /** Xóa hẳn tài khoản học sinh: the teacher types the account to confirm. */
 function DeleteStudentDialog({
   classroom,
@@ -2533,6 +2622,7 @@ function Roster({
   const [boardError, setBoardError] = useState("");
   const [notebookStudent, setNotebookStudent] = useState<Student | null>(null);
   const [deleting, setDeleting] = useState<Student | null>(null);
+  const [renaming, setRenaming] = useState<Student | null>(null);
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   const [statisticsStudent, setStatisticsStudent] = useState("");
   const [rowsReceivedAt, setRowsReceivedAt] = useState(0);
@@ -2771,6 +2861,15 @@ function Roster({
                           </button>
                           <button
                             type="button"
+                            className="text-button roster-reset-password"
+                            aria-label={`Sửa tên, tài khoản · ${s.name}`}
+                            disabled={classroom.canManageClass === false}
+                            onClick={() => setRenaming(s)}
+                          >
+                            Sửa tên, tài khoản
+                          </button>
+                          <button
+                            type="button"
                             className="text-button roster-reset-password roster-delete-student"
                             aria-label={`Xóa tài khoản · ${s.name}`}
                             disabled={classroom.canManageClass === false}
@@ -2867,6 +2966,22 @@ function Roster({
           />
         )}
       </div>
+      {renaming && (
+        <EditStudentDialog
+          classroom={classroom}
+          student={renaming}
+          onClose={() => setRenaming(null)}
+          onSaved={(name, email) => {
+            setRows((list) =>
+              list.map((row) =>
+                row.id === renaming.id ? { ...row, name, email } : row,
+              ),
+            );
+            setRenaming(null);
+            setRetry((n) => n + 1);
+          }}
+        />
+      )}
       {deleting && (
         <DeleteStudentDialog
           classroom={classroom}
