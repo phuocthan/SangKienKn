@@ -1,6 +1,5 @@
 import { updateQuestionSources } from "./question-updates.js";
 import { rankClassHonors } from "../shared/class-honors.js";
-import { deleteStudentAccount, studentGroupWork } from "./student-deletion.js";
 import {
   questionMistakes,
   mistakeWorkbook,
@@ -1483,96 +1482,6 @@ export function createApp(
       db.prepare("DELETE FROM sessions WHERE user_id = ?").run(id);
       db.prepare("DELETE FROM study_sessions WHERE student_id = ?").run(id);
       res.json({ ok: true });
-    },
-  );
-  // Sửa tên hiển thị và tài khoản đăng nhập của học sinh (21/12/2026).
-  app.post(
-    "/api/classrooms/:id/students/:studentId/profile",
-    (req: AppRequest, res) => {
-      teacher(req);
-      const c = classroom(req, String(req.params.id));
-      const id = String(req.params.studentId);
-      if (
-        !db
-          .prepare(
-            "SELECT 1 FROM memberships m JOIN users u ON u.id=m.student_id WHERE m.classroom_id=? AND m.student_id=? AND u.role='student'",
-          )
-          .get(c.id, id)
-      )
-        fail(404, "Học sinh không thuộc lớp này.");
-      if (
-        db
-          .prepare(
-            "SELECT 1 FROM memberships m JOIN classrooms c ON c.id = m.classroom_id WHERE m.student_id = ? AND c.teacher_id != ?",
-          )
-          .get(id, req.user!.id)
-      )
-        fail(
-          403,
-          "Tài khoản có lớp do giáo viên khác quản lý. Cần quản trị viên hỗ trợ.",
-        );
-      const name = text(req.body?.name, "Họ tên", 100);
-      const email = text(req.body?.email, "Email", 254).toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-        fail(400, "Email không hợp lệ.");
-      if (
-        db
-          .prepare("SELECT 1 FROM users WHERE email = ? AND id != ?")
-          .get(email, id)
-      )
-        fail(409, "Tài khoản này đã có người dùng. Chọn tên tài khoản khác.");
-      db.prepare("UPDATE users SET name = ?, email = ? WHERE id = ?").run(
-        name,
-        email,
-        id,
-      );
-      res.json({ id, name, email });
-    },
-  );
-  // Xóa hẳn tài khoản học sinh (21/12/2026): cannot be undone, so the
-  // teacher must type the account email to confirm.
-  app.post(
-    "/api/classrooms/:id/students/:studentId/delete",
-    (req: AppRequest, res) => {
-      teacher(req);
-      const c = classroom(req, String(req.params.id));
-      const id = String(req.params.studentId);
-      const target = db
-        .prepare(
-          "SELECT u.id,u.email,u.name FROM users u JOIN memberships m ON m.student_id=u.id WHERE m.classroom_id=? AND u.id=? AND u.role='student'",
-        )
-        .get(c.id, id);
-      if (!target) fail(404, "Học sinh không thuộc lớp này.");
-      if (
-        db
-          .prepare(
-            "SELECT 1 FROM memberships m JOIN classrooms c ON c.id = m.classroom_id WHERE m.student_id = ? AND c.teacher_id != ?",
-          )
-          .get(id, req.user!.id)
-      )
-        fail(
-          403,
-          "Tài khoản có lớp do giáo viên khác quản lý. Cần quản trị viên hỗ trợ.",
-        );
-      if (
-        String(req.body?.confirmEmail ?? "").trim().toLowerCase() !==
-        String(target.email).toLowerCase()
-      )
-        fail(400, "Nhập đúng tài khoản của học sinh để xác nhận xóa.");
-      if (studentGroupWork(db, id))
-        fail(
-          409,
-          "Học sinh là nhóm trưởng hoặc đã nộp file/bài/thảo luận trong hoạt động nhóm. Đổi nhóm trưởng hoặc xử lý sản phẩm nhóm trước khi xóa.",
-        );
-      db.exec("BEGIN IMMEDIATE");
-      try {
-        deleteStudentAccount(db, id);
-        db.exec("COMMIT");
-      } catch (error) {
-        db.exec("ROLLBACK");
-        throw error;
-      }
-      res.json({ ok: true, name: String(target.name) });
     },
   );
   app.get("/api/classrooms/:id/export", (req: AppRequest, res) => {

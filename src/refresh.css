@@ -382,18 +382,3 @@
     padding: 12px;
   }
 }
-.app-shell .student-roster .roster-delete-student {
-  border-color: #e7c2bd;
-  background: #fdf3f1;
-  color: #9b2c1f;
-}
-.app-shell .student-roster .roster-delete-student:hover:not(:disabled) {
-  background: #f8e1dd;
-}
-.delete-student-form {
-  display: grid;
-  gap: 12px;
-}
-.delete-student-form .button-group {
-  justify-content: flex-end;
-}

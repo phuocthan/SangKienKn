@@ -1,12 +1,8 @@
 # Bàn giao session GreenEdu
 
-## Sửa tên, tài khoản học sinh — 21/12/2026
+## Đã gỡ: Xóa tài khoản / Sửa tên, tài khoản học sinh — 21/12/2026
 
-Danh sách học sinh có nút **Sửa tên, tài khoản**: POST `/api/classrooms/:id/students/:studentId/profile` `{name, email}` (chủ lớp; 403 nếu em có lớp giáo viên khác; 409 nếu email đã có người dùng). Mật khẩu giữ nguyên, tài khoản cũ không đăng nhập được. Danh sách tuần cũ (`weekly_practice_members/preliminary.name`) giữ tên tại thời điểm chốt. Người dùng yêu cầu đổi 116.35dau (lớp 11/6) thành 35 Vy · 116.35vy@greenedu.nk.
-
-## Xóa hẳn tài khoản học sinh — 21/12/2026
-
-Quản lý lớp → danh sách học sinh có nút **Xóa tài khoản**: hộp thoại yêu cầu gõ đúng email/tài khoản, rồi POST `/api/classrooms/:id/students/:studentId/delete` `{confirmEmail}` xóa vĩnh viễn user và mọi dữ liệu theo học sinh (`server/student-deletion.ts`: luyện tập, bài ôn, thi thử, kiểm tra/săn thưởng và bảng phụ, giờ học, thưởng/vé, góp ý riêng, phiên đăng nhập, avatar). Chỉ chủ lớp; từ chối nếu em có lớp của giáo viên khác (403) hoặc là nhóm trưởng/đã nộp file, bài, thảo luận nhóm (409) để không mất bài của nhóm. Người dùng yêu cầu xóa 47tay (lớp 11/2) trên Railway; thao tác thực hiện qua giao diện sau khi backend mới được triển khai và người dùng xác nhận. Test: `server/student-deletion.test.ts`, `e2e/student-delete.spec.ts`.
+Hai nút tạm thời trong danh sách học sinh (commit 66e1b87, 275b476) đã được dùng trên Railway để đổi 116.35dau → 35 Vy · 116.35vy@greenedu.nk (lớp 11/6). Theo yêu cầu người dùng khi tài khoản đã ổn định, đã hoàn tác cả hai commit: không còn API `/students/:id/delete`, `/students/:id/profile`, `server/student-deletion.ts` và test liên quan. Muốn dùng lại thì revert commit hoàn tác này.
 
 ## Xóa hết câu đã tải — 18/12/2026
 

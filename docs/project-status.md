@@ -1,12 +1,8 @@
 # Tiến độ và lộ trình GreenEdu
 
-## Sửa tên, tài khoản học sinh — 21/12/2026
+## Đã gỡ chức năng xóa/sửa tài khoản học sinh — 21/12/2026
 
-Giáo viên chủ lớp đổi tên hiển thị và tài khoản đăng nhập của học sinh; mật khẩu giữ nguyên. Chi tiết đầu session-handoff.md.
-
-## Xóa hẳn tài khoản học sinh — 21/12/2026
-
-Giáo viên chủ lớp xóa vĩnh viễn tài khoản học sinh và toàn bộ dữ liệu sau khi gõ email xác nhận; chặn nếu em thuộc lớp giáo viên khác hoặc có sản phẩm nhóm. Chi tiết đầu session-handoff.md.
+Hai nút tạm Xóa tài khoản và Sửa tên, tài khoản đã được gỡ theo yêu cầu. Chi tiết đầu session-handoff.md.
 
 ## Xóa hết câu đã tải — 18/12/2026
 
