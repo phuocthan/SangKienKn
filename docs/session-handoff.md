@@ -1,5 +1,9 @@
 # Bàn giao session GreenEdu
 
+## Phóng lớn chữ và menu trái — 23/12/2026
+
+Theo phản hồi người dùng (chữ quá nhỏ, menu trái nhỏ), làm lại thang chữ và tỉ lệ khối trong `src/studio.css`; không đổi chức năng, API hay dữ liệu. Quy chuẩn đầu [app-design.md](app-design.md). Test `class-honors` và `workspace-density` cập nhật theo cỡ mới. Màu khối, danh sách học sinh một dòng và hàng nút ngang tab cũng nằm trong đợt này. Kiểm thử 23/12/2026: `npm test` 246/246, `tsc` và build đạt. Toàn bộ e2e desktop + mobile đã chạy, nhưng lúc đó máy mất mạng (`navigator.onLine` = false) nên nhiều ca đồng bộ hỏng; mọi file có ca hỏng đã chạy lại khi có mạng và đạt. Lỗi thật duy nhất tìm thấy là nhãn tab hai dòng ở điện thoại, đã sửa bằng `line-height: 1.25`. Lưu ý: `question-formatting` hỏng khi chạy sau các file khác trên cùng database (ô có nhiều dòng thời gian, bảng không có dấu "; " như CSV), chạy riêng thì đạt; ca săn thưởng mobile trong `learning` hỏng một lần khi chạy chung, chạy riêng đạt.
+
 ## Cập nhật test Playwright cũ theo giao diện hiện hành — 23/12/2026
 
 Các ca E2E lỗi liệt kê ở mục 22/12 bên dưới đều do test mô tả giao diện cũ, không phải lỗi ứng dụng; chỉ sửa `e2e/`, không đổi mã ứng dụng.

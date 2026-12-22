@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Phóng lớn chữ và menu trái — 23/12/2026
+
+Thang chữ, menu trái và tỉ lệ khối lớn hơn trên mọi trang. Chi tiết đầu app-design.md.
+
 ## Cập nhật test Playwright cũ — 23/12/2026
 
 Các ca E2E còn lỗi sau đợt thiết kế lại đã được cập nhật theo giao diện hiện hành; không phát hiện lỗi ứng dụng. Chi tiết đầu session-handoff.md.

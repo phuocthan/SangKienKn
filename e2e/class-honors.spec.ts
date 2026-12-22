@@ -173,10 +173,10 @@ test("top ten has gold above silver on left and bronze on right, followed by ran
     expect(silver.y).toBeLessThan(bronze.y);
     expect(silver.y - gold.y).toBeGreaterThanOrEqual(12);
     expect(bronze.y - silver.y).toBeGreaterThanOrEqual(12);
-    expect(gold.height).toBeLessThanOrEqual(190);
+    expect(gold.height).toBeLessThanOrEqual(width >= 1200 ? 270 : 190);
     expect(
       (await honors.locator(".honors-podium").boundingBox())!.width,
-    ).toBeLessThanOrEqual(800);
+    ).toBeLessThanOrEqual(width >= 1200 ? 1040 : 800);
     expect(
       Math.max(
         silver.y + silver.height,

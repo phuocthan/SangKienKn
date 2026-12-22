@@ -73,7 +73,7 @@ test("teacher chapter and roster lists use compact, readable rows", async ({
   }
   await expect(
     page.getByRole("heading", { name: "Quản lý chương" }),
-  ).toHaveCSS("font-size", "19px");
+  ).toHaveCSS("font-size", "25px");
   await expect(
     page.getByRole("heading", { name: "Quản lý lớp", level: 1 }),
   ).toHaveCSS("font-family", /^"?Plus Jakarta Sans/);

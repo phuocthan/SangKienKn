@@ -2205,6 +2205,7 @@ function TeacherHome({
           icon={<Users size={21} />}
           label="Học sinh"
           value={String(classroom.studentCount)}
+          note="Trong lớp này"
         />
         <Stat
           icon={<BookOpen size={21} />}
@@ -2702,7 +2703,10 @@ function Roster({
                       data-label="Thời gian học"
                       data-recorded-seconds={recordedSeconds(s)}
                     >
-                      {duration(recordedSeconds(s))}
+                      {duration(recordedSeconds(s))}{" "}
+                      <small className="roster-time-detail">
+                        {Math.floor(recordedSeconds(s) % 60)} giây
+                      </small>
                       <button
                         className="text-button roster-statistics-search"
                         aria-label={`Xem thống kê · ${s.name}`}
@@ -2714,9 +2718,6 @@ function Roster({
                       >
                         <Search size={18} />
                       </button>
-                      <small className="roster-time-detail">
-                        {Math.floor(recordedSeconds(s) % 60)} giây
-                      </small>
                       {activity.isStudying(s.id) && (
                         <span className="roster-study-status">
                           Đang luyện tập
