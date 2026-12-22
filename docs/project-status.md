@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Thiết kế lại giao diện toàn ứng dụng — 22/12/2026
+
+Thống nhất thang chữ, khoảng cách, màu và bố cục cho mọi trang giáo viên và học sinh. Chi tiết đầu app-design.md.
+
 ## Thời gian làm bài ở Săn thưởng, Kiểm tra online, Thi thử — 22/12/2026
 
 Giáo viên thấy thời gian làm của từng bài đã nộp trong danh sách lượt săn thưởng, bài nộp Kiểm tra online và bảng kết quả Thi thử. Chi tiết đầu session-handoff.md.

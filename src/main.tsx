@@ -33,6 +33,7 @@ import "./greenedu-icons.css";
 import "katex/dist/katex.min.css";
 import "./formula.css";
 import "./zeno-theme.css";
+import "./studio.css";
 import { installMotionInput } from "./motion";
 
 installMotionInput();

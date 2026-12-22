@@ -1,5 +1,9 @@
 # Bàn giao session GreenEdu
 
+## Thiết kế lại bố cục, tỉ lệ, màu toàn ứng dụng — 22/12/2026
+
+Theo yêu cầu người dùng, chỉnh bố cục, tỉ lệ khối/chữ và màu ở cả giáo viên và học sinh. Quy chuẩn ở đầu [app-design.md](app-design.md); mã ở `src/studio.css` (nạp cuối), cùng thay đổi nhỏ trong `TeacherHome` (App.tsx) và `GroupActivities.tsx`. Không đổi API, dữ liệu hay quy tắc nghiệp vụ. Kiểm thử: `npm test` 246/246, tsc, build. E2E đủ 160 ca trên cả desktop và mobile: các ca còn lỗi đều là test cũ, đã đối chiếu với bản build trước khi đổi giao diện hoặc do test đòi nội dung cũ (ví dụ "10.0" trong khi ứng dụng hiện "10,0"): chapter-management:4, garden-week, learning:342, login-layout:3, online-exam-groups:54, online-management:115, question-formatting:6, question-types:38, redesign:14, review-library:68 và :219, student-activity:4, study-statistics:76, teacher-menu, warm-journey:5, workspace-density:48. Các test này cần cập nhật riêng. Chưa kiểm tra bằng dữ liệu Railway.
+
 ## Thời gian làm bài ở Săn thưởng, Kiểm tra online, Thi thử — 22/12/2026
 
 Mục "Lượt thi & kết quả" (giáo viên) ghi thêm "Làm trong X phút YY giây" ở mỗi bài đã nộp. API `/api/classrooms/:id/learning` trả `runs[].elapsedMs` = lúc nộp − lúc bắt đầu, tối đa tới hạn nộp; bài đang làm là null. Có cho cả bài cũ vì dùng giờ đã lưu. Kiểm tra online: "Học sinh tham gia & bài nộp" (`OnlineExamGroups`) hiện cùng dạng, API `/api/learning/exams/:id/runs` trả `elapsedMs`. Thi thử: bảng Kết quả có cột "Thời gian làm" (tính từ `startedAt`/`submittedAt` có sẵn), modal rộng 1100px để đủ cột. Chỉ giáo viên thấy. Kiểm thử: `npm test` 246/246, tsc, vite build, e2e exam-integrity, hunt-workspace, online-exams đạt (8/8). Cần backend Railway mới để hiện.

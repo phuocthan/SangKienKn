@@ -1,0 +1,691 @@
+/* 22/12/2026 — Bố cục, tỉ lệ và màu dùng chung cho mọi trang.
+   Nạp sau cùng. Thang chữ: 26 / 19 / 16 / 15 / 13. Nhịp khoảng cách: 8 / 12 / 16 / 24.
+   Nền xám xanh nhạt, thẻ trắng, một màu chính (xanh rừng), ba màu phụ có nghĩa:
+   xanh dương = thông tin, cam = cần chú ý, đỏ = xóa/khóa. */
+:root {
+  --zg-bg: #f4f7f5;
+  --zg-surface-soft: #f5f8f6;
+  --zg-mint: #e4f2ea;
+  --zg-ink: #16271f;
+  --zg-muted: #56675e;
+  --zg-border: #dfe7e2;
+  --zg-border-strong: #c5d3ca;
+  --zg-shadow: 0 1px 2px rgba(22, 39, 31, 0.05);
+  --zg-shadow-sm: 0 1px 2px rgba(22, 39, 31, 0.06);
+  --zg-radius-card: 16px;
+  --zg-radius-button: 10px;
+  --st-info: #1f5f9e;
+  --st-info-soft: #e7f0fa;
+  --st-danger: #b3372b;
+  --st-danger-soft: #fdf0ee;
+  --st-danger-border: #ecc3bd;
+  --st-gap: 16px;
+  --st-sidebar: 244px;
+
+  --text-title: 26px;
+  --text-section: 19px;
+  --text-card: 16px;
+  --text-body: 15px;
+  --text-label: 14px;
+  --text-caption: 13px;
+  --text-metric: 28px;
+  --workspace-space: 16px;
+  --workspace-surface: #fff;
+  --workspace-divider: var(--zg-border);
+}
+
+/* ---------- Nền và thẻ: một màu trắng duy nhất ---------- */
+.app-shell {
+  --polish-surface: #fff;
+  --polish-border: var(--zg-border);
+  background: var(--zg-bg);
+}
+.app-shell
+  .main-content
+  .card:not(:is(.chapter-card, .class-honors, .garden-honors, .student-garden)),
+.app-shell .main-content .home-tasks {
+  background: var(--zg-surface);
+  border-color: var(--zg-border);
+  box-shadow: var(--zg-shadow);
+}
+
+/* ---------- Thang chữ ---------- */
+.app-shell .main-shell h1 {
+  font-size: var(--text-title);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.app-shell .main-content h2 {
+  font-size: var(--text-section);
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+}
+.app-shell .main-content h3:where(:not(.honors-winner h3)) {
+  font-size: var(--text-card);
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+}
+.app-shell .main-content p {
+  line-height: 1.6;
+}
+/* Số lớn dùng chữ số thường; chỉ cột bảng mới cần chữ số đều. */
+.app-shell .main-content .stat-card > strong,
+.app-shell .student-cell small {
+  font-variant-numeric: normal;
+}
+
+/* ---------- Khung: menu gọn hơn, nội dung rộng hơn ---------- */
+@media (min-width: 1101px), (min-width: 701px) and (orientation: landscape) {
+  .app-shell .sidebar {
+    inset: 0 auto 0 0;
+    width: var(--st-sidebar);
+    padding: 22px 14px 14px;
+    border-radius: 0;
+  }
+  .app-shell .main-shell {
+    margin-left: var(--st-sidebar);
+    width: calc(100% - var(--st-sidebar));
+  }
+  .app-shell .sidebar .logo {
+    margin: 0 6px 20px;
+    font-size: 23px;
+    letter-spacing: -0.03em;
+  }
+  .app-shell .sidebar .school-crest {
+    width: 42px;
+    height: 42px;
+  }
+  .app-shell .sidebar .workspace-label {
+    margin: 0 12px 8px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+  .app-shell .sidebar nav {
+    gap: 2px;
+  }
+  .app-shell .sidebar .nav-item {
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 14.5px;
+    letter-spacing: 0;
+  }
+  .app-shell .sidebar .nav-item.active {
+    box-shadow: none;
+  }
+  .app-shell .sidebar .sidebar-bottom {
+    padding-top: 16px;
+  }
+  .app-shell .workspace-topbar {
+    padding: 16px 32px;
+    background: rgba(255, 255, 255, 0.94);
+    border-bottom: 1px solid var(--zg-border);
+  }
+  .app-shell .main-content {
+    padding: 24px 32px 28px;
+  }
+  .app-shell .topbar .class-switch,
+  .app-shell .topbar .profile {
+    min-height: 46px;
+    border-radius: 12px;
+    box-shadow: none;
+  }
+  .app-shell .topbar .profile {
+    padding: 4px 14px 4px 5px;
+  }
+  .app-shell .topbar .profile .avatar {
+    width: 36px;
+    height: 36px;
+    font-size: 13px;
+  }
+  .app-shell .topbar .profile strong {
+    font-size: 14px;
+  }
+  .app-shell .topbar .profile small {
+    font-size: 12px;
+  }
+  .app-shell .topbar .class-switch select {
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+}
+@media (min-width: 701px) and (max-width: 1100px) and (orientation: landscape) {
+  :root {
+    --st-sidebar: 208px;
+  }
+  .app-shell .workspace-topbar,
+  .app-shell .main-content {
+    padding-inline: 20px;
+  }
+}
+
+/* ---------- Tab: gạch chân, không thêm một khung nữa ---------- */
+@media (min-width: 1101px), (min-width: 701px) and (orientation: landscape) {
+  .app-shell .main-content .workspace-tabs {
+    width: 100%;
+    gap: 4px;
+    padding: 0;
+    margin: -8px 0 20px;
+    border: 0;
+    border-bottom: 1px solid var(--zg-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .app-shell .main-content .workspace-tabs > button {
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 8px 8px 0 0;
+    font-size: 14.5px;
+  }
+  .app-shell .main-content .workspace-tabs > button[aria-selected="true"] {
+    background: transparent;
+    box-shadow: inset 0 -3px var(--zg-green);
+  }
+  .app-shell
+    .main-content
+    .workspace-tabs
+    > button:hover:not([aria-selected="true"]) {
+    background: var(--zg-mint);
+  }
+  .app-shell .main-content .workspace-tabs > button:focus-visible {
+    box-shadow: var(--zg-ring);
+  }
+}
+
+/* ---------- Nút: một nút chính, nút phụ viền nhạt, xóa/khóa viền đỏ ---------- */
+.app-shell .button {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.app-shell .button.primary:not(:disabled) {
+  box-shadow: none;
+}
+.app-shell .button.outline:not(:disabled),
+.app-shell .button.secondary:not(:disabled),
+.app-shell
+  .student-roster
+  .roster-corrections-cell
+  .text-button:not(:disabled) {
+  border: 1px solid var(--zg-border-strong);
+}
+.app-shell .main-shell .button.danger:not(:disabled) {
+  background: #fff;
+  border: 1px solid var(--st-danger-border);
+  color: var(--st-danger);
+  box-shadow: none;
+}
+.app-shell .main-shell .button.danger:not(:disabled):hover {
+  background: var(--st-danger-soft);
+  border-color: var(--st-danger);
+}
+.app-shell .main-content a.button {
+  text-decoration: none;
+}
+
+/* ---------- Tiêu đề khu vực ---------- */
+.app-shell .main-content .section-title {
+  align-items: center;
+  margin: 24px 0 12px;
+}
+.app-shell .main-content section > .section-title:first-child {
+  margin-top: 0;
+}
+.app-shell .main-content .section-title :is(h2, p) {
+  margin: 0;
+}
+
+/* ---------- Thẻ số liệu ---------- */
+.app-shell .main-content .stats-grid {
+  gap: var(--st-gap);
+  margin-bottom: var(--st-gap);
+}
+.app-shell .main-content .stat-card.card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 0 14px;
+  min-height: 0;
+  padding: 16px 18px;
+}
+.app-shell .main-content .stat-card > .stat-icon {
+  grid-row: 1 / 4;
+  align-self: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+.app-shell .main-content .stat-card > :is(.stat-label, strong, small) {
+  grid-column: 2;
+}
+.app-shell .main-content .stat-card > .stat-label {
+  grid-row: 1;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.app-shell .main-content .stat-card > strong {
+  grid-row: 2;
+  justify-self: start;
+  margin: 0;
+  font-size: var(--text-metric);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--zg-ink);
+}
+.app-shell .main-content .stat-card > small {
+  grid-row: 3;
+  margin: 0;
+  line-height: 1.45;
+}
+.app-shell .main-content .stat-icon.blue {
+  background: var(--st-info-soft);
+  color: var(--st-info);
+}
+
+/* ---------- Tổng quan giáo viên ---------- */
+.app-shell .teacher-home-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  align-items: start;
+  gap: var(--st-gap);
+}
+.app-shell .home-tasks {
+  padding: 18px 20px;
+  margin-bottom: var(--st-gap);
+  border-radius: var(--zg-radius-card);
+}
+.app-shell .main-content .home-tasks h2,
+.app-shell .main-content .home-shortcuts h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.app-shell .home-task {
+  min-height: 56px;
+  padding: 10px 8px;
+  border-radius: 8px;
+}
+.app-shell .home-task:hover {
+  background: var(--zg-surface-soft);
+}
+.app-shell .home-shortcuts {
+  padding: 18px 20px 12px;
+}
+.app-shell .main-content .home-shortcuts .quick-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin: 8px 0 0;
+}
+.app-shell .main-content .home-shortcuts .quick-actions > button.card {
+  grid-template-columns: 36px minmax(0, 1fr) 18px;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px;
+  border: 0;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.app-shell .main-content .home-shortcuts .quick-actions > button.card:hover {
+  background: var(--zg-surface-soft);
+  box-shadow: none;
+}
+.app-shell .main-content .home-shortcuts .stat-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.app-shell .main-content .home-shortcuts h3 {
+  align-self: center;
+  grid-row: 1 / 3;
+  font-size: 15px;
+}
+@media (max-width: 1000px) {
+  .app-shell .teacher-home-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Khu vườn của tôi ---------- */
+.app-shell .student-home .garden-welcome-grid {
+  gap: var(--st-gap);
+  margin-bottom: var(--st-gap);
+}
+.app-shell .main-content .student-home .student-welcome-hero {
+  border-radius: var(--zg-radius-card);
+  padding: 20px 24px;
+  background: linear-gradient(120deg, #fff 35%, #e4f2ea);
+}
+.app-shell .main-content .student-home .student-welcome-hero h2 {
+  font-size: 22px;
+}
+.app-shell .main-content .student-home .garden-goal {
+  align-content: start;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: var(--zg-radius-card);
+}
+.app-shell .main-content .student-home .garden-goal .garden-goal-heading h2 {
+  font-size: 17px;
+}
+@media (min-width: 1101px) {
+  .app-shell .main-content .student-home .student-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .app-shell .main-content .student-home .student-stats .stat-card:last-child {
+    grid-column: auto;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+  }
+  .app-shell .main-content .student-home .stat-correction-details {
+    grid-column: 3;
+    grid-row: 1 / 4;
+    padding: 0;
+    margin: 0;
+    background: none;
+  }
+  .app-shell .main-content .student-home .stat-correction-details p {
+    display: none;
+  }
+}
+.app-shell .main-content .progress-table .chapter-level-card {
+  padding-block: 18px;
+}
+
+/* ---------- Thẻ chương luyện tập ---------- */
+.app-shell .main-content .chapter-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--st-gap);
+}
+.app-shell .chapter-card .chapter-body {
+  gap: 10px;
+}
+
+/* ---------- Danh sách học sinh: một hàng gọn ---------- */
+.app-shell .student-roster th {
+  padding-block: 10px;
+  font-size: 13px;
+}
+.app-shell .student-roster .student-cell strong {
+  font-size: 15px;
+  color: var(--zg-ink);
+}
+.app-shell .student-roster .roster-reset-password:not(:disabled) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--zg-green);
+  font-size: 13px;
+}
+.app-shell .student-roster .roster-reset-password:not(:disabled):hover {
+  border-color: transparent;
+  background: var(--zg-mint);
+}
+@media (min-width: 1200px) {
+  .app-shell .student-roster td {
+    padding-block: 6px;
+  }
+  .app-shell .student-roster .student-cell > div {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) auto;
+    align-items: center;
+    column-gap: 20px;
+    width: 100%;
+  }
+  .app-shell .student-roster .student-cell > div > strong {
+    grid-area: 1 / 1;
+    align-self: end;
+  }
+  .app-shell .student-roster .student-cell > div > small {
+    grid-area: 2 / 1;
+    align-self: start;
+  }
+  .app-shell .student-roster .student-cell > div > :not(strong, small, button) {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+  .app-shell .student-roster .roster-reset-password {
+    grid-area: 2 / 2;
+    margin: 0;
+    padding-inline: 6px;
+  }
+}
+
+/* ---------- Quản lý chương ---------- */
+.app-shell .main-content .chapter-list {
+  display: grid;
+  gap: 12px;
+}
+.app-shell .main-content .chapter-list .chapter-row {
+  margin: 0;
+  padding: 16px 18px 12px;
+  background: var(--zg-surface);
+}
+
+/* ---------- Danh sách bài: từng dòng tách nhau ---------- */
+.app-shell .main-content .learning-section {
+  padding: 20px;
+  margin-bottom: var(--st-gap);
+}
+.app-shell .main-content .learning-list {
+  display: grid;
+  gap: 8px;
+}
+.app-shell .main-content .learning-list > .learning-row {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--zg-border);
+  border-radius: 12px;
+}
+.app-shell .main-content .learning-list > .learning-row p {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+
+/* ---------- Nhãn chương: chữ, không phải viên màu ---------- */
+.app-shell
+  .main-content
+  :is(.chapter-body, .chapter-level-card, .hunt-chapter)
+  > h3 {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--zg-ink);
+  font-size: 17px;
+}
+
+/* ---------- Khối trống và chân trang ---------- */
+.app-shell .main-content .page-footer {
+  margin-top: 28px;
+  padding-top: 14px;
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) and (orientation: portrait), (max-width: 700px) {
+  :root {
+    --text-title: 23px;
+    --text-section: 18px;
+    --text-metric: 24px;
+    --st-gap: 12px;
+  }
+  .app-shell .main-content .stat-card.card {
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 0 10px;
+    padding: 14px;
+  }
+  .app-shell .main-content .stat-card > .stat-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .app-shell .main-content .learning-section {
+    padding: 16px;
+  }
+}
+
+/* ---------- Hộp thoại và biểu mẫu: nền trắng, khung lồng nhau bỏ viền ---------- */
+.app-shell .modal,
+.login-page .modal,
+.modal {
+  background: #fff;
+  border-color: var(--zg-border);
+  border-radius: 18px;
+}
+.modal .modal-head h2 {
+  font-size: 20px;
+}
+@media (min-width: 900px) {
+  .modal:has(.study-statistics):not(.study-statistics-modal) {
+    width: min(860px, calc(100vw - 32px));
+    max-width: none;
+  }
+}
+:is(.learning-form, .hunt-access-form, .mock-exam-form, .class-management-card)
+  fieldset,
+.app-shell .main-content .session-policy-fields,
+.app-shell .main-content .policy-pair {
+  background: var(--zg-surface-soft);
+  border-color: var(--zg-border);
+}
+:is(.learning-form, .hunt-access-form, .mock-exam-form) fieldset fieldset,
+.app-shell .main-content .policy-pair {
+  background: #fff;
+}
+.modal .study-statistics-summary > div,
+.study-statistics .study-periods {
+  background: var(--zg-surface-soft);
+  border-color: var(--zg-border);
+}
+
+/* ---------- Luyện tập và làm bài ---------- */
+.app-shell .choice.selected:not(.wrong-choice, .correct-choice) {
+  border-color: var(--zg-green);
+  background: var(--zg-mint);
+  color: var(--zg-forest);
+  box-shadow: 0 0 0 1px var(--zg-green);
+}
+.app-shell .choice.selected:not(.wrong-choice, .correct-choice) .choice-letter {
+  background: var(--zg-green);
+  color: #fff;
+}
+
+/* ---------- Trang có tiêu đề nằm trên thanh đầu: bỏ dải màu ---------- */
+.app-shell .main-shell .learning-page-heading,
+.app-shell .main-shell .group-workspace-heading {
+  background: none;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+/* ---------- Khoảng cách giữa các khu vực chỉ do lưới quyết định ---------- */
+.app-shell .main-content .learning-workspace {
+  gap: var(--st-gap);
+}
+.app-shell .main-content .learning-workspace > .learning-section {
+  margin-bottom: 0;
+}
+
+/* ---------- Bảng màu ô liu cũ về cùng tông nền ---------- */
+.app-shell .main-content .exam-required-level,
+.app-shell .main-content .hunt-threshold,
+.app-shell .main-content .section-tabs,
+.app-shell .main-content .bank-explanation {
+  background: var(--zg-surface-soft);
+  border-color: var(--zg-border);
+}
+
+/* ---------- Vinh danh: giữ bục vàng – bạc – đồng, danh sách nền trắng ---------- */
+.app-shell .main-content section.class-honors.card {
+  background: linear-gradient(#fdf8e8, #fff 320px);
+  border-color: #eadfba;
+  margin-block: var(--st-gap);
+}
+.app-shell .main-content .honors-list li {
+  background: #fff;
+  border-color: var(--zg-border);
+}
+.app-shell .main-content .ranking-scope.card {
+  margin-bottom: var(--st-gap);
+}
+
+/* ---------- Tổng quan: hai khối cao bằng nhau ---------- */
+.app-shell .teacher-home-columns {
+  align-items: stretch;
+}
+.app-shell .teacher-home-columns > .home-tasks {
+  margin-bottom: 0;
+}
+
+/* ---------- Danh sách học sinh ---------- */
+.app-shell .student-roster .roster-corrections-cell .pill {
+  margin-right: 8px;
+}
+@media (min-width: 1200px) {
+  .app-shell .student-roster .student-cell > div {
+    row-gap: 0;
+  }
+}
+
+/* ---------- Quản lý chương: tên, số liệu, thao tác trên một hàng ---------- */
+@media (min-width: 1101px) {
+  .app-shell .main-content .chapter-row-main {
+    align-items: center;
+  }
+  .app-shell .main-content .chapter-row-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+  }
+  .app-shell .main-content .chapter-row-copy > * {
+    margin: 0;
+  }
+}
+.app-shell .main-content .chapter-exam-status {
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 13px;
+}
+.app-shell .main-content .chapter-exam-status.open {
+  background: var(--zg-mint);
+  color: var(--zg-forest);
+}
+
+/* ---------- Cài đặt, góp ý ---------- */
+.app-shell .main-content .class-management-card {
+  max-width: none;
+}
+.app-shell .main-content .feedback-layout {
+  gap: var(--st-gap);
+}
+.app-shell .main-content .feedback-layout .empty,
+.app-shell .main-content .feedback-placeholder {
+  margin: 0;
+}
+.app-shell .main-content .empty {
+  padding: 36px 22px;
+  border: 1px dashed var(--zg-border-strong);
+  border-radius: var(--zg-radius-card);
+}
+.app-shell .main-content .group-list-filters > .button {
+  margin-left: auto;
+}
+
+/* Cửa sổ thấp: menu được ưu tiên, lời nhắn tạm ẩn thay vì bắt cuộn. */
+@media (min-width: 1101px) and (max-height: 740px) {
+  .app-shell .sidebar .sidebar-note {
+    display: none;
+  }
+}
+
+/* ---------- Chỉnh thẳng hàng ---------- */
+@media (min-width: 1101px) {
+  .app-shell .sidebar .workspace-label {
+    padding-inline: 0;
+  }
+}
+.app-shell .main-content .chapter-title-row .button {
+  border-color: transparent;
+  background: transparent;
+}
+.app-shell .main-content .chapter-title-row .button:hover:not(:disabled) {
+  background: var(--st-danger-soft);
+}

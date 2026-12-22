@@ -1,5 +1,18 @@
 # Thiết kế giao diện GreenEdu
 
+## Bố cục, tỉ lệ và màu thống nhất — 22/12/2026 (hiện hành)
+
+Lớp `src/studio.css` nạp sau cùng trong `src/main.tsx`, áp cho cả giáo viên và học sinh; các lớp cũ vẫn còn bên dưới. Khi mô tả cũ mâu thuẫn, theo mục này.
+
+- **Chữ**: 26 tiêu đề trang / 19 khu vực / 16 thẻ / 15 nội dung / 13 chú thích; số liệu 28. Điện thoại: 23 / 18 / 24.
+- **Khoảng cách**: khe giữa các khối 16 (điện thoại 12), lề trang 32, bo góc thẻ 16, nút 10.
+- **Màu**: nền xám xanh `#f4f7f5`, thẻ và hộp thoại trắng, bỏ các nền kem/ô liu. Xanh rừng là màu chính; xanh dương = thông tin, cam = cần chú ý, đỏ viền = xóa/khóa (không còn nút nâu đặc trong trang). Bục vàng – bạc – đồng, cây 5 cấp và tranh khu vườn giữ nguyên.
+- **Khung máy tính**: menu sát mép rộng 244px (trước 300px kể cả lề), thanh đầu nền trắng; tab con là gạch chân. Cửa sổ thấp hơn 740px ẩn lời nhắn để menu không phải cuộn. Điện thoại giữ thanh điều hướng dưới và tab nổi.
+- **Tổng quan giáo viên**: số liệu trước, dưới là Cần theo dõi (rộng) cạnh Chuẩn bị cho buổi học.
+- **Danh sách học sinh** (từ 1200px): tên/email bên trái, cây và Cấp lại mật khẩu bên phải; hàng cao khoảng 81px thay vì 137px.
+- **Khu vườn của tôi**: ba thẻ số liệu một hàng. **Quản lý chương**: tên, số bài, số câu và liên kết chung một hàng. **Hoạt động nhóm**: nút tạo nằm cùng hàng bộ lọc.
+- Đáp án đang chọn viền xanh rõ hơn; màu đúng/sai sau khi chấm không đổi.
+
 ## Phong cách ZenoGreen — 06/12/2026
 
 Hiện hành: giao diện desktop/mobile dùng phong cách ZenoGreen (tham chiếu zenogreen.com/bai-viet) — chỉ đổi màu, hình khối và font; giữ vị trí, tên menu, chức năng, ảnh cây 5 cấp, bục vinh danh vàng/bạc/đồng và minh họa khu vườn. Lớp `src/zeno-theme.css` nạp sau cùng (sau `formula.css`), chỉ ghi đè bằng tiền tố `.app-shell`/`.login-page`; font Plus Jakarta Sans (`@fontsource/plus-jakarta-sans`, có subset tiếng Việt), dự phòng Be Vietnam Pro.

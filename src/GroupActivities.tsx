@@ -266,11 +266,12 @@ export function GroupActivities({
               <option value="open">Đang nhận bài</option>
               <option value="closed">Đã hết hạn</option>
             </select>
+            {teacher && !user.readOnly && createButton}
           </div>
         </>
       )}
-      <div className="group-toolbar">
-        {selected && (
+      {selected && (
+        <div className="group-toolbar">
           <button
             className="text-button"
             onClick={() => {
@@ -282,9 +283,9 @@ export function GroupActivities({
             <ArrowLeft size={16} />
             Danh sách hoạt động
           </button>
-        )}
-        {teacher && !user.readOnly && createButton}
-      </div>
+          {teacher && !user.readOnly && createButton}
+        </div>
+      )}
       {loading && <p role="status">Đang tải hoạt động…</p>}
       {!selected &&
         !loading &&

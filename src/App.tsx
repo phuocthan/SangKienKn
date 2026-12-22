@@ -2188,12 +2188,6 @@ function TeacherHome({
   return (
     <div className="teacher-home">
       <PageHeading title="Tổng quan" />
-      <HomeTasks
-        key={classroom.id}
-        classroom={classroom}
-        teacher
-        onNavigate={onPage}
-      />
       {error && (
         <div className="error-banner" role="alert">
           {error}
@@ -2256,40 +2250,53 @@ function TeacherHome({
           color="rose"
         />
       </div>
-      <SectionTitle title="Chuẩn bị cho buổi học" />
-      <div className="quick-actions">
-        <button
-          className="card"
-          disabled={classroom.canManageClass === false}
-          onClick={() => onEditor("student")}
+      <div className="teacher-home-columns">
+        <HomeTasks
+          key={classroom.id}
+          classroom={classroom}
+          teacher
+          onNavigate={onPage}
+        />
+        <section
+          className="card home-shortcuts"
+          aria-label="Chuẩn bị cho buổi học"
         >
-          <span className="stat-icon green">
-            <Users size={22} />
-          </span>
-          <h3>Thêm học sinh</h3>
+          <h2>Chuẩn bị cho buổi học</h2>
+          <div className="quick-actions">
+            <button
+              className="card"
+              disabled={classroom.canManageClass === false}
+              onClick={() => onEditor("student")}
+            >
+              <span className="stat-icon green">
+                <Users size={22} />
+              </span>
+              <h3>Thêm học sinh</h3>
 
-          <ArrowRight size={18} />
-        </button>
-        <button
-          className="card"
-          disabled={classroom.canManageClass === false}
-          onClick={() => onEditor("chapter")}
-        >
-          <span className="stat-icon blue">
-            <BookOpen size={22} />
-          </span>
-          <h3>Tạo chương học</h3>
+              <ArrowRight size={18} />
+            </button>
+            <button
+              className="card"
+              disabled={classroom.canManageClass === false}
+              onClick={() => onEditor("chapter")}
+            >
+              <span className="stat-icon blue">
+                <BookOpen size={22} />
+              </span>
+              <h3>Tạo chương học</h3>
 
-          <ArrowRight size={18} />
-        </button>
-        <button className="card" onClick={() => onPage("classes")}>
-          <span className="stat-icon amber">
-            <TrendingUp size={22} />
-          </span>
-          <h3>Xem tiến độ</h3>
+              <ArrowRight size={18} />
+            </button>
+            <button className="card" onClick={() => onPage("classes")}>
+              <span className="stat-icon amber">
+                <TrendingUp size={22} />
+              </span>
+              <h3>Xem tiến độ</h3>
 
-          <ArrowRight size={18} />
-        </button>
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        </section>
       </div>
     </div>
   );
