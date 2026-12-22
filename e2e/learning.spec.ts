@@ -385,7 +385,7 @@ test("student uses hunt ticket and teacher approves the earned point", async ({
   }
   page.on("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Nộp bài", exact: true }).click();
-  await expect(page.locator(".info-panel")).toContainText("Điểm 10.0 / 10");
+  await expect(page.locator(".info-panel")).toContainText("Điểm 10,0 / 10");
   await page.getByRole("button", { name: "Về danh sách", exact: true }).click();
   await page.getByRole("button", { name: "Đăng xuất", exact: true }).click();
   await login(page, true);

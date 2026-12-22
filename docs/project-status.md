@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Cập nhật test Playwright cũ — 23/12/2026
+
+Các ca E2E còn lỗi sau đợt thiết kế lại đã được cập nhật theo giao diện hiện hành; không phát hiện lỗi ứng dụng. Chi tiết đầu session-handoff.md.
+
 ## Thiết kế lại giao diện toàn ứng dụng — 22/12/2026
 
 Thống nhất thang chữ, khoảng cách, màu và bố cục cho mọi trang giáo viên và học sinh. Chi tiết đầu app-design.md.

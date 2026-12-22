@@ -4,9 +4,10 @@ import { navigateTo } from "./navigation";
 test("teacher sees a student's credited practice time and session start/stop without reloading", async ({
   page,
   playwright,
+  baseURL,
 }, info) => {
   const learner = await playwright.request.newContext({
-    baseURL: "http://127.0.0.1:3101",
+    baseURL,
   });
   await learner.post("/api/auth/login", {
     data: { email: "learning@greenedu.test", password: "LearningTest123!" },
@@ -30,6 +31,16 @@ test("teacher sees a student's credited practice time and session start/stop wit
   expect(start.ok()).toBe(true);
   const { sessionId } = await start.json();
   try {
+    // Practice time only counts near a submitted answer (rule of 08/12/2026).
+    const answered = await learner.post("/api/attempts", {
+      data: {
+        questionId: "learning-ch2-q1",
+        selected: 0,
+        mode: "practice",
+        requestId: crypto.randomUUID(),
+      },
+    });
+    expect(answered.ok()).toBe(true);
     await expect(row.getByText("Đang luyện tập", { exact: true })).toBeVisible({
       timeout: 10000,
     });

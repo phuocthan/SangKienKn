@@ -140,6 +140,12 @@ test("each exam groups counts and runs; tab auto-submit restores practice time b
     await expect(
       student.getByLabel("Thời gian phiên học").locator("time"),
     ).not.toHaveText("00:00:00", { timeout: 5000 });
+    // Time is credited only near a submitted answer (rule of 08/12/2026).
+    await student.locator(".choices .choice").first().click();
+    await student
+      .getByRole("button", { name: "Kiểm tra đáp án", exact: true })
+      .click();
+    await expect(student.locator(".explanation")).toBeVisible();
     const heartbeat = await student.waitForResponse(
       (response) =>
         response.url().endsWith("/api/study/heartbeat") && response.ok(),

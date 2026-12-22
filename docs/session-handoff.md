@@ -1,5 +1,19 @@
 # Bàn giao session GreenEdu
 
+## Cập nhật test Playwright cũ theo giao diện hiện hành — 23/12/2026
+
+Các ca E2E lỗi liệt kê ở mục 22/12 bên dưới đều do test mô tả giao diện cũ, không phải lỗi ứng dụng; chỉ sửa `e2e/`, không đổi mã ứng dụng.
+
+- **Giờ học bằng 0** (`student-activity:4`, `online-exam-groups:54`): đúng quy tắc 08/12 — giờ Luyện tập chỉ cộng trong 5 phút sau câu trả lời cùng chương. Test nay nộp một câu trả lời trước khi kiểm tra `creditedSeconds` > 0. `online-exam-groups:54` có thể tự đạt khi chạy sau ca khác vừa trả lời câu cùng chương, nên trước đây lúc đạt lúc lỗi.
+- **Focus bàn phím** (`review-library:219`): phím mũi tên đúng; nay sang tab **Thi thử** trước rồi mới tới Săn thưởng.
+- **Tab và menu** (`teacher-menu`, `review-library:68`, `chapter-management:4`, `workspace-density:48`, `warm-journey:5`): Ôn tập có bốn tab; Quản lý lớp là mục menu riêng với ba tab; menu có 5 mục; học sinh vào Kiểm tra online từ mục Kiểm tra.
+- **Nội dung và kích thước**: điểm "10,0"; bỏ nhãn chào ở trang đăng nhập; hình khu vườn trên điện thoại 150px; tiêu đề khu vực 19px, font Plus Jakarta Sans; viền thẻ `#dfe7e2`, viền nút phụ `#c5d3ca`; danh sách bài ôn chỉ hiện tiêu đề (bỏ số câu từ 5b0b25a); thẻ chương nằm ở Luyện tập, không còn ở Khu vườn của tôi; thẻ bài kiểm tra có thêm dòng "Cộng giờ".
+- **Dữ liệu gửi đi** (`online-management:115`): đề tải lên không gắn chương từ 14/12.
+- **CSV thống kê** (`study-statistics:76`): tiêu đề cột cuối trong CSV ghi rõ hơn bảng trên màn hình (thêm "(Ôn tập, Thi thử, Săn thưởng, Kiểm tra online)"); số liệu trùng khớp. Test chấp nhận khác biệt này.
+- `student-activity` dùng `baseURL` của Playwright thay cổng 3101 ghi cứng, để chạy song song trên cổng khác.
+
+Kiểm thử: build Vite hiện hành, database E2E riêng (cổng 3111/3112, không chạy trên Railway). Mọi ca trong danh sách đạt trên cả desktop và mobile. Không chạy lại toàn bộ 160 ca, vì chỉ sửa test.
+
 ## Thiết kế lại bố cục, tỉ lệ, màu toàn ứng dụng — 22/12/2026
 
 Theo yêu cầu người dùng, chỉnh bố cục, tỉ lệ khối/chữ và màu ở cả giáo viên và học sinh. Quy chuẩn ở đầu [app-design.md](app-design.md); mã ở `src/studio.css` (nạp cuối), cùng thay đổi nhỏ trong `TeacherHome` (App.tsx) và `GroupActivities.tsx`. Không đổi API, dữ liệu hay quy tắc nghiệp vụ. Kiểm thử: `npm test` 246/246, tsc, build. E2E đủ 160 ca trên cả desktop và mobile: các ca còn lỗi đều là test cũ, đã đối chiếu với bản build trước khi đổi giao diện hoặc do test đòi nội dung cũ (ví dụ "10.0" trong khi ứng dụng hiện "10,0"): chapter-management:4, garden-week, learning:342, login-layout:3, online-exam-groups:54, online-management:115, question-formatting:6, question-types:38, redesign:14, review-library:68 và :219, student-activity:4, study-statistics:76, teacher-menu, warm-journey:5, workspace-density:48. Các test này cần cập nhật riêng. Chưa kiểm tra bằng dữ liệu Railway.

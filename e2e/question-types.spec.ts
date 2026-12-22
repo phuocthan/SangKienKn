@@ -148,7 +148,7 @@ test("typed exam autosaves unfinished statements and decimal text across reload,
   ).toBeTruthy();
   await teacher.close();
   await page.reload();
-  await expect(page.locator(".exam-room")).toContainText("Điểm 10.0 / 10");
+  await expect(page.locator(".exam-room")).toContainText("Điểm 10,0 / 10");
   await expect(page.locator(".explanation")).toBeVisible();
 });
 test("completed review starts a fresh round without changing the old answers", async ({

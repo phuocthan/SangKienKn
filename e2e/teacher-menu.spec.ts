@@ -105,6 +105,7 @@ test("teacher opens class management directly and creates reviews above the libr
   const tabs = page.getByRole("tablist", { name: "Ôn tập", exact: true });
   await expect(tabs.getByRole("tab")).toHaveText([
     "Ôn tập",
+    "Thi thử",
     "Săn thưởng",
     "Kiểm tra online",
   ]);
@@ -143,7 +144,7 @@ test("teacher opens class management directly and creates reviews above the libr
     path: info.outputPath("review-action.png"),
     fullPage: true,
   });
-  for (const label of ["Săn thưởng", "Kiểm tra online"]) {
+  for (const label of ["Thi thử", "Săn thưởng", "Kiểm tra online"]) {
     await tabs.getByRole("tab", { name: label, exact: true }).click();
     await expect(
       page.getByRole("heading", { name: label === "Kiểm tra online" ? "Kiểm tra" : label, exact: true }),
@@ -187,7 +188,11 @@ test("student keeps access to exams without teacher class management", async ({
   await expect(
     page.getByRole("button", { name: "Tạo bài ôn", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("tab", { name: "Kiểm tra online", exact: true }).click();
+  // Students open online exams from their own Kiểm tra destination.
+  await nav.getByRole("button", { name: "Kiểm tra", exact: true }).click();
+  await expect(
+    page.getByRole("tab", { name: "Kiểm tra online", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
   await expect(
     page.getByRole("heading", { name: "Kiểm tra", exact: true }),
   ).toBeVisible();

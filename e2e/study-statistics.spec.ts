@@ -148,8 +148,14 @@ test("toolbar statistics includes the full roster despite search and CSV follows
             `"${(/^[\s]*[=+@-]/.test(cell) ? "'" + cell : cell).replace(/"/g, '""')}"`,
         )
         .join(",");
+    // Only the CSV header spells out which exams the last column covers.
+    const comparable = text.replace(
+      "đã cộng (Ôn tập, Thi thử, Săn thưởng, Kiểm tra online)",
+      "đã cộng",
+    );
+    expect(tables).toHaveLength(1);
     for (const table of tables)
-      expect(text).toContain(table.map(csvRow).join("\r\n"));
+      expect(comparable).toContain(table.map(csvRow).join("\r\n"));
     expect(text).not.toContain("Mã học sinh");
     expect(text).not.toContain("(giây)");
   };

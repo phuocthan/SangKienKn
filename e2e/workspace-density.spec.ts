@@ -55,9 +55,9 @@ test("teacher chapter and roster lists use compact, readable rows", async ({
   await page.goto("/");
   await page
     .getByRole("navigation", { name: "Điều hướng chính" })
-    .getByRole("button", { name: "Lớp học của tôi" })
+    .getByRole("button", { name: "Quản lý lớp", exact: true })
     .click();
-  await page.getByRole("tab", { name: "Quản lý lớp", exact: true }).click();
+  await page.getByRole("tab", { name: "Chương học", exact: true }).click();
   const chapters = page.locator(".chapter-list .chapter-row");
   await expect(chapters.first()).toBeVisible();
   if ((await chapters.count()) > 1) {
@@ -73,10 +73,11 @@ test("teacher chapter and roster lists use compact, readable rows", async ({
   }
   await expect(
     page.getByRole("heading", { name: "Quản lý chương" }),
-  ).toHaveCSS("font-size", "22px");
+  ).toHaveCSS("font-size", "19px");
   await expect(
     page.getByRole("heading", { name: "Quản lý lớp", level: 1 }),
-  ).toHaveCSS("font-family", /Be Vietnam Pro/);
+  ).toHaveCSS("font-family", /^"?Plus Jakarta Sans/);
+  await page.getByRole("tab", { name: "Học sinh", exact: true }).click();
   const studentRow = page.locator(".roster-card tbody tr").first();
   await expect(studentRow).toBeVisible();
   expect((await studentRow.boundingBox())!.height).toBeLessThan(100);

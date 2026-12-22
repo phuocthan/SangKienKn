@@ -71,7 +71,12 @@ test("teacher uploads a titled Word/CSV review; student selects, resumes and rep
   const c = await setup(page, `Bài ôn ${info.project.name} ${Date.now()}`);
   const title = `Ôn tuần 1 · ${info.project.name}`;
   const tabs = page.getByRole("tablist", { name: "Ôn tập" });
-  await expect(tabs.getByRole("tab")).toHaveCount(3);
+  await expect(tabs.getByRole("tab")).toHaveText([
+    "Ôn tập",
+    "Thi thử",
+    "Săn thưởng",
+    "Kiểm tra online",
+  ]);
   await page.getByRole("button", { name: "Tạo bài ôn", exact: true }).click();
   const form = page.getByRole("dialog", { name: "Tạo bài ôn", exact: true });
   await form.getByLabel("Tiêu đề bài ôn").fill(title);
@@ -94,7 +99,7 @@ test("teacher uploads a titled Word/CSV review; student selects, resumes and rep
   await form.getByRole("button", { name: "Lưu bài ôn", exact: true }).click();
   await expect(form).toHaveCount(0);
   await expect(page.locator(".review-paper")).toContainText(title);
-  await expect(page.locator(".review-paper")).toContainText("3 câu");
+  // The library lists titles only; the student run below checks all 3 questions.
   await page.screenshot({
     path: info.outputPath("teacher-library.png"),
     fullPage: true,
@@ -216,7 +221,7 @@ test("review creation preserves title and file after response loss and retries w
   await expect(page.locator(".review-paper")).toHaveCount(1);
 });
 
-test("three learning tabs fit mobile, keep dock positions and survive reload and keyboard navigation", async ({
+test("four learning tabs fit mobile, keep dock positions and survive reload and keyboard navigation", async ({
   page,
 }, info) => {
   const c = await setup(
@@ -227,7 +232,7 @@ test("three learning tabs fit mobile, keep dock positions and survive reload and
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     let dock: number[] | undefined;
-    for (const name of ["Ôn tập", "Săn thưởng", "Kiểm tra online"]) {
+    for (const name of ["Ôn tập", "Thi thử", "Săn thưởng", "Kiểm tra online"]) {
       await list.getByRole("tab", { name, exact: true }).click();
       await expect(
         page.getByRole("heading", { name: name === "Kiểm tra online" ? "Kiểm tra" : name, exact: true }),
@@ -267,6 +272,10 @@ test("three learning tabs fit mobile, keep dock positions and survive reload and
   }
   await list.getByRole("tab", { name: "Ôn tập", exact: true }).click();
   await list.getByRole("tab", { name: "Ôn tập", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(
+    list.getByRole("tab", { name: "Thi thử", exact: true }),
+  ).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(
     list.getByRole("tab", { name: "Săn thưởng", exact: true }),

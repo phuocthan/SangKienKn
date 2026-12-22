@@ -20,9 +20,7 @@ for (const role of ["teacher", "student"] as const) {
     await page.goto("/");
     await page.setViewportSize({ width: 1440, height: 1000 });
     const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
-    await expect(nav.getByRole("button")).toHaveCount(
-      role === "teacher" ? 6 : 7,
-    );
+    await expect(nav.getByRole("button")).toHaveCount(5);
     await expect(page.locator(".topbar .breadcrumb")).toHaveCount(0);
     await expect(
       page.locator(".workspace-heading-slot > .page-heading"),
@@ -33,15 +31,17 @@ for (const role of ["teacher", "student"] as const) {
     ).toHaveCount(0);
     await expect(page.locator(".sidebar-note-art")).toBeVisible();
     if (role === "student") {
+      const outline = page.getByRole("button", {
+        name: "Xem hành trình",
+        exact: true,
+      });
+      await expect(outline).toHaveCSS("background-color", "rgb(255, 255, 255)");
+      await expect(outline).toHaveCSS("border-top-color", "rgb(197, 211, 202)");
+      // Chapter cards live on Luyện tập; the garden page keeps the timelines.
+      await navigateTo(page, { name: "Luyện tập", exact: true });
       const chapter = page.locator(".chapter-card").first();
-      await expect(chapter.locator(".button")).toHaveCSS(
-        "background-color",
-        "rgb(255, 255, 255)",
-      );
-      await expect(chapter.locator(".button")).toHaveCSS(
-        "border-top-color",
-        "rgb(18, 73, 56)",
-      );
+      // This fixture chapter has no questions, so practice stays disabled.
+      await expect(chapter.locator(".button")).toBeDisabled();
       await expect(chapter.locator(".chapter-progress > span")).toHaveCSS(
         "font-style",
         "italic",
@@ -52,7 +52,7 @@ for (const role of ["teacher", "student"] as const) {
       );
       await expect(page.locator(".chapter-card").nth(1)).toHaveCSS(
         "border-top-color",
-        "rgb(225, 237, 230)",
+        "rgb(223, 231, 226)",
       );
       await expect(chapter.locator(".chapter-progress")).toContainText(
         "để lên Chồi",
@@ -61,6 +61,7 @@ for (const role of ["teacher", "student"] as const) {
         "aria-valuenow",
         "0",
       );
+      await navigateTo(page, { name: "Khu vườn của tôi", exact: true });
       const timeline = page.locator(".chapter-level-timeline").first();
       await expect(timeline.locator(".journey-path-base")).toHaveCount(1);
       await expect(timeline.locator(".locked")).toHaveCount(4);
@@ -97,9 +98,7 @@ for (const role of ["teacher", "student"] as const) {
       await page.setViewportSize(viewport);
       await expect(page.locator(".workspace-heading-slot")).toBeHidden();
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-      await expect(nav.getByRole("button")).toHaveCount(
-        role === "teacher" ? 6 : 7,
-      );
+      await expect(nav.getByRole("button")).toHaveCount(5);
       await navigateTo(page, { name: "Xếp hạng chăm chỉ", exact: true });
       await expect(
         nav.getByRole("button", { name: "Lớp học của tôi", exact: true }),

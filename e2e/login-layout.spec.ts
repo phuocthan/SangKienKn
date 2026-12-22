@@ -45,9 +45,9 @@ test("login aligns title and form, and forgotten-password help preserves fields 
     const formTitle = (await form
       .getByRole("heading", { level: 2 })
       .boundingBox())!;
-    const welcome = (await form.locator(":scope > .pill").boundingBox())!;
+    const firstField = (await email.boundingBox())!;
     expect(title.y + title.height).toBeLessThanOrEqual(caption.y);
-    expect(formTitle.y + formTitle.height).toBeLessThanOrEqual(welcome.y);
+    expect(formTitle.y + formTitle.height).toBeLessThanOrEqual(firstField.y);
     if (width <= 700) {
       expect(Math.abs(title.x - card.x)).toBeLessThan(2);
       expect(card.y - caption.y - caption.height).toBeLessThanOrEqual(30);

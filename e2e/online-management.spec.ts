@@ -167,7 +167,11 @@ test("Word upload reads both real 15-question files without prior chapter checks
   expect(payload.source).toBe("upload");
   expect(payload.lessonKeys).toBeUndefined();
   expect(payload.questions).toHaveLength(30);
-  expect(payload.chapterIds.sort()).toEqual(["learning-ch1", "learning-ch2"]);
+  // Uploaded papers no longer belong to a chapter; the server picks storage.
+  expect(
+    payload.questions.every((row: { chapterId: string }) => !row.chapterId),
+  ).toBe(true);
+  expect(payload.chapterIds.filter(Boolean)).toEqual([]);
   await acknowledgeOnlineExamCreated(page);
 });
 

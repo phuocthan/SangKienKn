@@ -36,7 +36,8 @@ test("personal garden shows the selected class's week separately from lifetime a
     await page.setViewportSize({ width, height: 1000 });
     await expect(art).toBeVisible();
     const box = await art.boundingBox();
-    expect(box!.width).toBeGreaterThanOrEqual(width < 700 ? 175 : 180);
+    // Phones use the compact 150px artwork since 04/12/2026.
+    expect(box!.width).toBeGreaterThanOrEqual(width < 700 ? 150 : 180);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,

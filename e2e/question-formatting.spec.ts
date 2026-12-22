@@ -72,7 +72,7 @@ test("scripts render in exam, unit answers earn the right score, and range CSV m
       data: { enabled: false },
     });
     await page.reload();
-    await expect(page.locator(".exam-room")).toContainText("Điểm 10.0 / 10");
+    await expect(page.locator(".exam-room")).toContainText("Điểm 10,0 / 10");
     await expect(page.locator(".explanation strong")).toHaveText("Đúng");
     await expect(page.locator(".explanation sub")).toHaveCount(2);
     await page

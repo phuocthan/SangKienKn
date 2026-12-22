@@ -72,7 +72,10 @@ test("online creation opens on demand, keeps draft on failure and saves without 
     .locator(".online-exam-group")
     .filter({ has: page.getByText(title, { exact: true }) });
   await expect(row).toContainText("Chờ giáo viên bắt đầu");
-  await expect(row.locator(".exam-metadata li")).toHaveCount(4);
+  await expect(row.locator(".exam-metadata li")).toHaveCount(5);
+  await expect(row.locator(".exam-metadata")).toContainText(
+    "Cộng giờ: Chương ôn I",
+  );
   await expect(row.locator(".exam-meta-rule")).toContainText("10");
   const overview = await (
     await page.request.get("/api/classrooms/learning-class/learning")
