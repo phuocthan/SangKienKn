@@ -1,5 +1,9 @@
 # Bàn giao session GreenEdu
 
+## Thời gian làm bài trong danh sách lượt săn thưởng — 22/12/2026
+
+Mục "Lượt thi & kết quả" (giáo viên) ghi thêm "Làm trong X phút YY giây" ở mỗi bài đã nộp. API `/api/classrooms/:id/learning` trả `runs[].elapsedMs` = lúc nộp − lúc bắt đầu, tối đa tới hạn nộp; bài đang làm là null. Có cho cả bài cũ vì dùng giờ đã lưu. Danh sách bài theo buổi Kiểm tra online (`OnlineExamGroups`) và Thi thử chưa thêm. Kiểm thử: `npm test` 246/246, tsc, vite build, e2e hunt-workspace đạt. Cần backend Railway mới để hiện.
+
 ## Đã gỡ: Xóa tài khoản / Sửa tên, tài khoản học sinh — 21/12/2026
 
 Hai nút tạm thời trong danh sách học sinh (commit 66e1b87, 275b476) đã được dùng trên Railway để đổi 116.35dau → 35 Vy · 116.35vy@greenedu.nk (lớp 11/6). Theo yêu cầu người dùng khi tài khoản đã ổn định, đã hoàn tác cả hai commit: không còn API `/students/:id/delete`, `/students/:id/profile`, `server/student-deletion.ts` và test liên quan. Muốn dùng lại thì revert commit hoàn tác này.

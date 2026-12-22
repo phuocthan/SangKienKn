@@ -32,12 +32,44 @@ test("teacher reward workspace reopens an expired paper and closes an active pap
         tabLimit: 4,
         open,
       };
+      const run = {
+        kind: "hunt",
+        title: "Săn thưởng · Chương ôn I · Đề 1",
+        deadlineAt: Date.now(),
+        warnings: 0,
+      };
+      data.runs = [
+        {
+          ...run,
+          id: "timed",
+          studentName: "Em đã nộp",
+          status: "submitted",
+          score: 9.5,
+          elapsedMs: 754000,
+        },
+        {
+          ...run,
+          id: "active",
+          studentName: "Em đang làm",
+          status: "active",
+          score: null,
+          elapsedMs: null,
+        },
+      ];
       await route.fulfill({ response, json: data });
     },
   );
   await page.goto("/");
   await page.getByLabel("Chọn lớp học").selectOption("learning-class");
   await navigateTo(page, { name: "Săn thưởng", exact: true });
+  await expect(
+    page.getByText(
+      "Em đã nộp · Đã nộp · 9,5 / 10 · Làm trong 12 phút 34 giây · 0 lần rời tab",
+    ),
+  ).toBeVisible();
+  await expect(page.getByText(/Em đang làm · Đang làm/)).not.toContainText(
+    "Làm trong",
+  );
   const row = page
     .locator(".learning-row")
     .filter({ has: page.getByText("Chương ôn I", { exact: true }) })

@@ -47,6 +47,7 @@ import {
   FullscreenGate,
   IntegrityFields,
   IntegrityReportView,
+  duration as workTime,
   integrityError,
 } from "./ExamIntegrity";
 import type { Chapter, Classroom, User } from "./types";
@@ -1353,6 +1354,9 @@ export function Learning({
                         {r.status === "active"
                           ? `Đang làm · Hạn ${date(r.deadlineAt)}`
                           : `Đã nộp · ${r.score == null ? "Chờ công bố điểm" : `${r.score.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} / 10`}`}{" "}
+                        {teacher && r.elapsedMs != null
+                          ? `· Làm trong ${workTime(Math.round(r.elapsedMs / 1000))} `
+                          : ""}
                         · {r.warnings} lần rời tab
                       </p>
                     </div>

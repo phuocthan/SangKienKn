@@ -891,6 +891,14 @@ export function registerLearningRoutes(
           score: req.user!.role === "teacher" || !r.unreleased ? r.score : null,
           deadlineAt: r.deadline_at,
           warnings: r.warnings,
+          elapsedMs:
+            r.status === "submitted" && r.submitted_at != null
+              ? Math.max(
+                  0,
+                  Math.min(Number(r.submitted_at), Number(r.deadline_at)) -
+                    Number(r.started_at),
+                )
+              : null,
         })),
       reviews: db
         .prepare(

@@ -228,7 +228,7 @@ export function FullscreenGate({
 
 export type { RunIntegrityView };
 
-const duration = (seconds: number | null) =>
+export const duration = (seconds: number | null) =>
   seconds == null
     ? "—"
     : seconds < 60

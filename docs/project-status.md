@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Thời gian làm bài ở danh sách săn thưởng — 22/12/2026
+
+Giáo viên thấy thời gian làm của từng bài đã nộp trong "Lượt thi & kết quả". Chi tiết đầu session-handoff.md.
+
 ## Đã gỡ chức năng xóa/sửa tài khoản học sinh — 21/12/2026
 
 Hai nút tạm Xóa tài khoản và Sửa tên, tài khoản đã được gỡ theo yêu cầu. Chi tiết đầu session-handoff.md.

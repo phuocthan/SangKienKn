@@ -167,6 +167,8 @@ export type LearningOverview = {
     score: number | null;
     deadlineAt: number;
     warnings: number;
+    /** Start to submission, capped at the deadline; absent on older servers. */
+    elapsedMs?: number | null;
   }[];
   reviews: {
     id: string;

@@ -38,6 +38,13 @@ test("hunt threshold belongs to each class, validates access and applies only to
     return id;
   };
   const first = await submitHalf();
+  const elapsed = async () => (await f.read("/classrooms/class-demo/learning", f.teacher)).runs.find((r: any) => r.id === first).elapsedMs;
+  assert.equal(await elapsed(), 45000);
+  // A run the server closed late counts only up to its deadline.
+  const saved = f.db.prepare("SELECT submitted_at,started_at,deadline_at FROM exam_runs WHERE id=?").get(first)!;
+  f.db.prepare("UPDATE exam_runs SET submitted_at=deadline_at+3600000 WHERE id=?").run(first);
+  assert.equal(await elapsed(), Number(saved.deadline_at) - Number(saved.started_at));
+  f.db.prepare("UPDATE exam_runs SET submitted_at=? WHERE id=?").run(saved.submitted_at, first);
   assert.equal(f.db.prepare("SELECT 1 FROM learning_rewards WHERE source=?").get(`exam:${first}`), undefined);
   await f.post(settings, { huntMinimumScore: 5 }, f.teacher);
   assert.equal(f.db.prepare("SELECT 1 FROM learning_rewards WHERE source=?").get(`exam:${first}`), undefined);
