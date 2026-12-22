@@ -4,7 +4,7 @@ import type { ExamDefinition, LearningOverview } from "../shared/learning";
 import { api, errorMessage } from "./api";
 import { ExamMetadata } from "./ExamMetadata";
 import { Modal } from "./components";
-import { IntegrityReportView } from "./ExamIntegrity";
+import { IntegrityReportView, duration as workTime } from "./ExamIntegrity";
 
 type RunSummary = LearningOverview["runs"][number];
 const date = (value: number) =>
@@ -334,6 +334,9 @@ function ExamGroup({
                     ? "Chưa có điểm"
                     : `${run.score.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} / 10`
                   : "Chờ công bố điểm"}{" "}
+                {teacher && run.elapsedMs != null
+                  ? `· Làm trong ${workTime(Math.round(run.elapsedMs / 1000))} `
+                  : ""}
                 · {run.warnings} lần rời tab
               </p>
             </div>

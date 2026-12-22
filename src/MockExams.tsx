@@ -37,6 +37,7 @@ import {
   FullscreenGate,
   IntegrityFields,
   IntegrityReportView,
+  duration as workTime,
   integrityError,
 } from "./ExamIntegrity";
 import "./learning.css";
@@ -604,7 +605,7 @@ function MockResults({
   return (
     <Modal
       title={`Kết quả · ${exam.title}`}
-      className={report ? "integrity-report-modal" : ""}
+      className="integrity-report-modal"
       onClose={onClose}
     >
       <div className="mock-review-toolbar">
@@ -638,6 +639,7 @@ function MockResults({
                 <th>Điểm</th>
                 <th>Câu đúng</th>
                 <th>Điểm thô</th>
+                <th>Thời gian làm</th>
                 <th>Nộp lúc</th>
                 <th />
               </tr>
@@ -658,6 +660,16 @@ function MockResults({
                     {run.pointsEarned == null || run.pointsMax == null
                       ? "—"
                       : `${points(run.pointsEarned)}/${points(run.pointsMax)}`}
+                  </td>
+                  <td>
+                    {run.submittedAt
+                      ? workTime(
+                          Math.max(
+                            0,
+                            Math.round((run.submittedAt - run.startedAt) / 1000),
+                          ),
+                        )
+                      : "—"}
                   </td>
                   <td>{run.submittedAt ? date(run.submittedAt) : "—"}</td>
                   <td>

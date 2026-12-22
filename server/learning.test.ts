@@ -895,7 +895,11 @@ test("online groups count exact exam IDs, protect student results and export eac
     { examId: a.id, requestId: randomUUID() },
     f.peer,
   );
+  f.advance(20000);
   await f.post(`/learning/exam-runs/${run.id}/submit`, {});
+  const timed = await f.read(`/learning/exams/${a.id}/runs`, f.teacher);
+  assert.equal(timed.find((r: any) => r.id === run.id).elapsedMs, 20000);
+  assert.equal(timed.find((r: any) => r.id !== run.id).elapsedMs, null);
   const overview = await f.read("/classrooms/class-demo/learning", f.teacher);
   assert.equal(overview.onlineExamGroups, true);
   assert.equal(overview.serverNow, f.now());

@@ -1,8 +1,8 @@
 # Tiến độ và lộ trình GreenEdu
 
-## Thời gian làm bài ở danh sách săn thưởng — 22/12/2026
+## Thời gian làm bài ở Săn thưởng, Kiểm tra online, Thi thử — 22/12/2026
 
-Giáo viên thấy thời gian làm của từng bài đã nộp trong "Lượt thi & kết quả". Chi tiết đầu session-handoff.md.
+Giáo viên thấy thời gian làm của từng bài đã nộp trong danh sách lượt săn thưởng, bài nộp Kiểm tra online và bảng kết quả Thi thử. Chi tiết đầu session-handoff.md.
 
 ## Đã gỡ chức năng xóa/sửa tài khoản học sinh — 21/12/2026
 

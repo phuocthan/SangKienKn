@@ -207,6 +207,17 @@ function examPoints(db: DatabaseSync, examId: unknown): ExamPoints | null {
   return row?.points ? json<ExamPoints>(row.points) : null;
 }
 
+/** Time from start to submission, capped at the deadline; null while active. */
+function runElapsedMs(run: Row) {
+  return run.status === "submitted" && run.submitted_at != null
+    ? Math.max(
+        0,
+        Math.min(Number(run.submitted_at), Number(run.deadline_at)) -
+          Number(run.started_at),
+      )
+    : null;
+}
+
 function finalize(
   db: DatabaseSync,
   run: Row,
@@ -891,14 +902,7 @@ export function registerLearningRoutes(
           score: req.user!.role === "teacher" || !r.unreleased ? r.score : null,
           deadlineAt: r.deadline_at,
           warnings: r.warnings,
-          elapsedMs:
-            r.status === "submitted" && r.submitted_at != null
-              ? Math.max(
-                  0,
-                  Math.min(Number(r.submitted_at), Number(r.deadline_at)) -
-                    Number(r.started_at),
-                )
-              : null,
+          elapsedMs: runElapsedMs(r),
         })),
       reviews: db
         .prepare(
@@ -953,6 +957,7 @@ export function registerLearningRoutes(
         score: req.user!.role === "teacher" || released ? r.score : null,
         deadlineAt: r.deadline_at,
         warnings: r.warnings,
+        elapsedMs: runElapsedMs(r),
       })),
     );
   });

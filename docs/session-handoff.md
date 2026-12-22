@@ -1,8 +1,8 @@
 # Bàn giao session GreenEdu
 
-## Thời gian làm bài trong danh sách lượt săn thưởng — 22/12/2026
+## Thời gian làm bài ở Săn thưởng, Kiểm tra online, Thi thử — 22/12/2026
 
-Mục "Lượt thi & kết quả" (giáo viên) ghi thêm "Làm trong X phút YY giây" ở mỗi bài đã nộp. API `/api/classrooms/:id/learning` trả `runs[].elapsedMs` = lúc nộp − lúc bắt đầu, tối đa tới hạn nộp; bài đang làm là null. Có cho cả bài cũ vì dùng giờ đã lưu. Danh sách bài theo buổi Kiểm tra online (`OnlineExamGroups`) và Thi thử chưa thêm. Kiểm thử: `npm test` 246/246, tsc, vite build, e2e hunt-workspace đạt. Cần backend Railway mới để hiện.
+Mục "Lượt thi & kết quả" (giáo viên) ghi thêm "Làm trong X phút YY giây" ở mỗi bài đã nộp. API `/api/classrooms/:id/learning` trả `runs[].elapsedMs` = lúc nộp − lúc bắt đầu, tối đa tới hạn nộp; bài đang làm là null. Có cho cả bài cũ vì dùng giờ đã lưu. Kiểm tra online: "Học sinh tham gia & bài nộp" (`OnlineExamGroups`) hiện cùng dạng, API `/api/learning/exams/:id/runs` trả `elapsedMs`. Thi thử: bảng Kết quả có cột "Thời gian làm" (tính từ `startedAt`/`submittedAt` có sẵn), modal rộng 1100px để đủ cột. Chỉ giáo viên thấy. Kiểm thử: `npm test` 246/246, tsc, vite build, e2e exam-integrity, hunt-workspace, online-exams đạt (8/8). Cần backend Railway mới để hiện.
 
 ## Đã gỡ: Xóa tài khoản / Sửa tên, tài khoản học sinh — 21/12/2026
 

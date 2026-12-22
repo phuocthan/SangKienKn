@@ -107,6 +107,12 @@ test("mock exam integrity: full screen, watermark, no going back, report", async
   await navigateTo(page, { name: "Ôn tập", exact: true });
   await page.getByRole("tab", { name: "Thi thử", exact: true }).click();
   await page.getByRole("button", { name: "Xem kết quả" }).first().click();
+  const table = page.locator(".mock-results-table");
+  await expect(table.getByRole("columnheader", { name: "Thời gian làm" })).toBeVisible();
+  await expect(table.locator("tbody tr").first()).toContainText(/\d+ giây/);
+  // The table fits, so "Xem bài" needs no sideways scrolling.
+  expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: "test-results/mock-results.png" });
   await page.getByRole("button", { name: "Báo cáo nghi vấn" }).click();
   await expect(page.getByText("bài đã nộp")).toBeVisible();
   await page.getByLabel("Hiện cả bài không có dấu hiệu").check();
@@ -203,6 +209,10 @@ test("online exam integrity: gate, sequential room and teacher report", async ({
   await page.getByLabel("Chọn lớp học").selectOption("learning-class");
   await navigateTo(page, { name: "Kiểm tra", exact: true });
   const group = page.locator(`[data-exam-id="${id}"]`);
+  await group.getByText("Học sinh tham gia & bài nộp").click();
+  await expect(group.locator(".online-exam-result")).toContainText(
+    /Đã nộp · .* \/ 10 · Làm trong (\d+ phút )?\d+ giây · 0 lần rời tab/,
+  );
   await group.getByRole("button", { name: "Báo cáo nghi vấn" }).click();
   const report = page.getByRole("dialog", { name: /Báo cáo nghi vấn/ });
   await expect(report).toContainText("1 bài đã nộp");
