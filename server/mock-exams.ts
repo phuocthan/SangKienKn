@@ -785,16 +785,10 @@ export function registerMockExamRoutes(
       )
       .all(exam.id);
     const ids = new Set(runs.map((r) => String(r.id)));
-    const practice = new Map<string, { answers: number; correct: number }>();
-    const history = new Map<string, { count: number; average: number | null }>();
     const classroomId = String(exam.classroom_id);
     const report = analyzeIntegrity(
       runs.map((r) => {
         const student = String(r.student_id);
-        if (!practice.has(student)) {
-          practice.set(student, firstAttemptPractice(db, student, classroomId));
-          history.set(student, studentHistory(db, student, classroomId, ids));
-        }
         const questions = json<Snapshot[]>(r.questions),
           answers = json<Record<string, QuestionAnswer>>(r.answers);
         return {
@@ -819,8 +813,19 @@ export function registerMockExamRoutes(
             )
             .all(r.id)
             .map((e) => ({ questionId: String(e.question_id), at: Number(e.at) })),
-          practice: practice.get(student)!,
-          history: history.get(student)!,
+          practice: firstAttemptPractice(
+            db,
+            student,
+            classroomId,
+            Number(r.started_at),
+          ),
+          history: studentHistory(
+            db,
+            student,
+            classroomId,
+            ids,
+            Number(r.started_at),
+          ),
           tabWarnings: 0,
           fullscreenExits: fullscreenExits(db, "mock", String(r.id)),
           client: runClientInfo(db, "mock", String(r.id)),

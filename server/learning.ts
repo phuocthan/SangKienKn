@@ -2703,18 +2703,12 @@ export function registerLearningRoutes(
   /** Báo cáo nghi vấn for exam_runs rows (Kiểm tra online, Săn thưởng). */
   function examRunsReport(runs: Row[], hunt: boolean) {
     const ids = new Set(runs.map((r) => String(r.id)));
-    const practice = new Map<string, { answers: number; correct: number }>();
-    const history = new Map<string, { count: number; average: number | null }>();
     return analyzeIntegrity(
       runs.map((r) => {
         const questions = json<Snapshot[]>(r.questions),
           answers = json<Record<string, QuestionAnswer>>(r.answers),
           student = String(r.student_id),
           classroomId = String(r.classroom_id);
-        if (!practice.has(student)) {
-          practice.set(student, firstAttemptPractice(db, student, classroomId));
-          history.set(student, studentHistory(db, student, classroomId, ids));
-        }
         const correct = Object.fromEntries(
           questions.map((q) => [
             q.id,
@@ -2747,8 +2741,19 @@ export function registerLearningRoutes(
             )
             .all(r.id)
             .map((e) => ({ questionId: String(e.question_id), at: Number(e.at) })),
-          practice: practice.get(student)!,
-          history: history.get(student)!,
+          practice: firstAttemptPractice(
+            db,
+            student,
+            classroomId,
+            Number(r.started_at),
+          ),
+          history: studentHistory(
+            db,
+            student,
+            classroomId,
+            ids,
+            Number(r.started_at),
+          ),
           tabWarnings: Number(r.warnings),
           fullscreenExits: fullscreenExits(db, "online", String(r.id)),
           client: runClientInfo(db, "online", String(r.id)),

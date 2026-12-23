@@ -4,7 +4,7 @@
 
 Người dùng chỉ thấy Đề 1 và không có chỗ chọn Đề 2, 3; cột Dấu hiệu bị khuất vì bảng tràn ngang. Sửa ở `src/ExamIntegrity.tsx` (prop `huntSlots`), `src/Learning.tsx`, `src/studio.css`; API và cách tính điểm không đổi. Ba nút Đề 1/2/3 kèm số bài nộp, số nghi vấn, hoặc "Chưa có bài nộp"/"Chưa tải đề"; số liệu và trung vị theo đề đang chọn. Đề nhận ra từ đuôi tên "· Đề N"; lượt cũ không có số nằm ở "Đề cũ". Cột Dấu hiệu đứng sau Mức; điện thoại hiện dạng thẻ. Đã thử: e2e exam-integrity 4/4 desktop, hunt-workspace desktop + mobile, `npm test`, tsc, build.
 
-Chưa sửa, đã báo người dùng: báo cáo tính lại mỗi lần mở theo dữ liệu luyện tập và bài khác **đến hiện tại**, nên dấu hiệu "vượt luyện tập"/"vượt các bài trước" có thể tự mất sau vài hôm.
+Mốc so sánh cố định (cùng ngày, người dùng đồng ý): `firstAttemptPractice` và `studentHistory` chỉ lấy luyện tập, bài khác có **trước lúc bắt đầu lượt làm** (`started_at`), áp dụng cả Săn thưởng, Kiểm tra online và Thi thử; học thêm về sau không làm mất dấu hiệu. Các dấu hiệu so với cả lớp (trung vị thời gian, câu khó/dễ, giống bài bạn) vẫn thay đổi khi có thêm bạn nộp cùng đề. Cần backend Railway cập nhật mới có hiệu lực.
 
 ## Phóng lớn chữ và menu trái — 23/12/2026
 

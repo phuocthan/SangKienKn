@@ -13,42 +13,48 @@ import type { IntegrityKind } from "./exam-integrity.js";
  * shows the numbers behind each one and how much it weighs.
  */
 
-/** First try of each practice question in this class: honest ability. */
+/**
+ * First try of each practice question in this class: honest ability. Only
+ * practice before the run started counts (24/12/2026), so studying afterwards
+ * never makes an old sign disappear.
+ */
 export function firstAttemptPractice(
   db: DatabaseSync,
   studentId: string,
   classroomId: string,
+  before: number,
 ) {
   const row = db
     .prepare(
       `SELECT COUNT(*) n, COALESCE(SUM(correct),0) ok FROM (
         SELECT a.correct, ROW_NUMBER() OVER (PARTITION BY a.question_id ORDER BY a.created_at, a.id) rn
         FROM attempts a JOIN questions q ON q.id=a.question_id JOIN chapters ch ON ch.id=q.chapter_id
-        WHERE a.student_id=? AND ch.classroom_id=? AND a.mode='practice'
+        WHERE a.student_id=? AND ch.classroom_id=? AND a.mode='practice' AND a.created_at<?
       ) WHERE rn=1`,
     )
-    .get(studentId, classroomId);
+    .get(studentId, classroomId, before);
   return { answers: Number(row?.n ?? 0), correct: Number(row?.ok ?? 0) };
 }
 
-/** Average score of the student's other submitted exams in the class. */
+/** Average score of the student's other exams submitted before this run. */
 export function studentHistory(
   db: DatabaseSync,
   studentId: string,
   classroomId: string,
   excludeRunIds: Set<string>,
+  before: number,
 ) {
   const scores = [
     ...db
       .prepare(
-        "SELECT id,score FROM exam_runs WHERE student_id=? AND classroom_id=? AND status='submitted' AND score IS NOT NULL",
+        "SELECT id,score FROM exam_runs WHERE student_id=? AND classroom_id=? AND status='submitted' AND score IS NOT NULL AND submitted_at<=?",
       )
-      .all(studentId, classroomId),
+      .all(studentId, classroomId, before),
     ...db
       .prepare(
-        "SELECT id,score FROM mock_exam_runs WHERE student_id=? AND classroom_id=? AND status='submitted' AND score IS NOT NULL",
+        "SELECT id,score FROM mock_exam_runs WHERE student_id=? AND classroom_id=? AND status='submitted' AND score IS NOT NULL AND submitted_at<=?",
       )
-      .all(studentId, classroomId),
+      .all(studentId, classroomId, before),
   ]
     .filter((r) => !excludeRunIds.has(String(r.id)))
     .map((r) => Number(r.score));

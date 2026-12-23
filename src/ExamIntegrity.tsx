@@ -431,6 +431,10 @@ export function IntegrityReportView({
             bài kiểm tra trước.
           </li>
           <li>
+            Luyện tập và các bài khác chỉ tính đến lúc em bắt đầu làm bài này,
+            nên học thêm về sau không làm mất dấu hiệu.
+          </li>
+          <li>
             <strong>Đúng câu khó, sai câu dễ (2):</strong> đúng phần lớn câu mà
             lớp ít người đúng nhưng lại sai nhiều câu cả lớp làm đúng.
           </li>

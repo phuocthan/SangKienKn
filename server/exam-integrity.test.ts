@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -10,7 +11,11 @@ import {
   drawnCount,
   kindCounts,
 } from "../shared/exam-integrity.js";
-import { analyzeIntegrity } from "./integrity-report.js";
+import {
+  analyzeIntegrity,
+  firstAttemptPractice,
+  studentHistory,
+} from "./integrity-report.js";
 import {
   answerFromDisplay,
   answerToDisplay,
@@ -460,4 +465,33 @@ test("online exam: integrity is saved, applied per student and reported", async 
   assert.equal(report.data.rows[0].correctCount, 2);
   assert.equal(report.data.rows[0].total, 2);
   assert.deepEqual(report.data.settings.drawCounts, { "multiple-choice": 2 });
+});
+
+test("report compares a run only with practice and exams from before it started", () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE chapters(id,classroom_id);
+    CREATE TABLE questions(id,chapter_id);
+    CREATE TABLE attempts(id,student_id,question_id,correct,mode,created_at);
+    CREATE TABLE exam_runs(id,student_id,classroom_id,status,score,submitted_at);
+    CREATE TABLE mock_exam_runs(id,student_id,classroom_id,status,score,submitted_at);
+    INSERT INTO chapters VALUES('ch','c');
+    INSERT INTO questions VALUES('q1','ch'),('q2','ch'),('q3','ch');
+    INSERT INTO attempts VALUES
+      ('1','s','q1',0,'practice',100),('2','s','q2',1,'practice',200),
+      ('3','s','q1',1,'practice',1100),('4','s','q3',1,'practice',1200);
+    INSERT INTO exam_runs VALUES
+      ('old','s','c','submitted',4,500),('this','s','c','submitted',9,1050),
+      ('new','s','c','submitted',10,2000);
+    INSERT INTO mock_exam_runs VALUES
+      ('m1','s','c','submitted',6,900),('m2','s','c','submitted',10,3000);
+  `);
+  assert.deepEqual(firstAttemptPractice(db, "s", "c", 1000), {
+    answers: 2,
+    correct: 1,
+  });
+  assert.deepEqual(studentHistory(db, "s", "c", new Set(["this"]), 1000), {
+    count: 2,
+    average: 5,
+  });
 });
