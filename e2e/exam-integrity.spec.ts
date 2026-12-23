@@ -339,5 +339,88 @@ test("hunt form offers the integrity options and the chapter has a report", asyn
     "multiple-choice": 3,
   });
   await page.getByRole("button", { name: "Báo cáo nghi vấn" }).click();
-  await expect(page.getByRole("dialog")).toContainText("0 bài đã nộp");
+  const report = page.getByRole("dialog");
+  await expect(report).toContainText("0 bài đã nộp");
+  const papers = report.getByRole("group", { name: "Chọn đề săn thưởng" });
+  await expect(papers.getByRole("button")).toHaveText([
+    "Đề 1Chưa có bài nộp",
+    "Đề 2Chưa tải đề",
+    "Đề 3Chưa tải đề",
+  ]);
+  await papers.getByRole("button", { name: /Đề 2/ }).click();
+  await expect(report).toContainText("Chưa có em nào nộp Đề 2");
+
+  // Papers are read one at a time and the signs stay inside the window.
+  const row = (id: string, name: string, slot: number, weight: number) => ({
+    runId: id,
+    studentName: name,
+    paperTitle: `Săn thưởng · Chương săn · Đề ${slot}`,
+    status: "submitted",
+    score: 8.8,
+    correctCount: 22,
+    total: 25,
+    durationSeconds: 1005,
+    medianAnswerSeconds: 26,
+    practiceAnswers: 310,
+    practiceAccuracy: 0.93,
+    historyCount: 3,
+    historyAverage: 7.4,
+    tabWarnings: weight ? 3 : 0,
+    fullscreenExits: 0,
+    device: "Chrome · Windows",
+    level: weight >= 4 ? "high" : weight ? "watch" : "ok",
+    weight,
+    flags: weight
+      ? [
+          { code: "tabs", weight: 2, label: "Rời tab 3 lần, bị tự nộp" },
+          {
+            code: "burst",
+            weight: weight - 2,
+            label: "Dừng 4,5 phút rồi điền liền 9 câu trong 30 giây",
+          },
+        ]
+      : [],
+    askAbout: [],
+    details: [],
+  });
+  await page.route("**/hunt-integrity-report", (route) =>
+    route.fulfill({
+      json: {
+        classMedianSeconds: 1005,
+        hasTiming: true,
+        settings: {},
+        rows: [
+          row("a", "2 Duyên", 1, 2),
+          row("b", "5 Giang", 1, 0),
+          row("c", "34 Thịnh", 2, 4),
+        ],
+      },
+    }),
+  );
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Báo cáo nghi vấn" }).click();
+  await expect(papers.getByRole("button").first()).toHaveText(
+    "Đề 12 bài nộp · 1 nghi vấn",
+  );
+  await expect(report.locator("tbody tr")).toHaveCount(1);
+  await expect(report.locator("tbody")).toContainText("2 Duyên");
+  await papers.getByRole("button", { name: /Đề 2/ }).click();
+  await expect(report.locator("tbody")).toContainText("34 Thịnh");
+  await expect(report.locator("tbody")).not.toContainText("2 Duyên");
+  for (const [width, height] of [
+    [1280, 720],
+    [1536, 730],
+    [1707, 795],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await report.evaluate((dialog) =>
+        [dialog, ...dialog.querySelectorAll(".mock-results-table")].every(
+          (el) => el.scrollWidth <= el.clientWidth + 1,
+        ),
+      ),
+    ).toBe(true);
+    await page.screenshot({ path: info.outputPath(`report-${width}.png`) });
+  }
 });

@@ -703,6 +703,10 @@ export function Learning({
             >
               <IntegrityReportView
                 url={`/chapters/${huntReport}/hunt-integrity-report`}
+                huntSlots={(
+                  data.chapters.find((c) => c.id === huntReport)?.hunt
+                    ?.papers ?? []
+                ).map((paper) => paper.slot)}
               />
             </Modal>
           )}

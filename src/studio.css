@@ -1373,3 +1373,117 @@
     grid-area: 1 / 3 / 3 / 4;
   }
 }
+
+/* ---------- Báo cáo nghi vấn: chọn đề, bảng vừa khung ---------- */
+.integrity-report {
+  grid-template-columns: minmax(0, 1fr);
+}
+.integrity-papers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.integrity-papers button {
+  display: grid;
+  gap: 2px;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 1px solid var(--tone-green-line);
+  border-radius: 14px;
+  background: #fff;
+  color: #17382a;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.integrity-papers button strong {
+  font-size: 17px;
+}
+.integrity-papers button span {
+  font-size: 14px;
+}
+.integrity-papers button:hover {
+  background: var(--tone-green);
+}
+.integrity-papers button[aria-pressed="true"] {
+  background: #14503a;
+  border-color: #14503a;
+  color: #fff;
+}
+.integrity-papers button:focus-visible {
+  outline: 3px solid #1f7a4d;
+  outline-offset: 2px;
+}
+.integrity-table > thead > tr > th,
+.integrity-table > tbody > tr > td {
+  white-space: normal;
+  vertical-align: top;
+}
+.integrity-table > thead > tr > th,
+.integrity-table > tbody > tr:not(.integrity-detail-row) > td {
+  padding: 12px 10px;
+}
+.integrity-table > thead > tr > th {
+  white-space: nowrap;
+}
+.integrity-table > tbody > tr > td:first-child {
+  font-weight: 600;
+}
+.integrity-table > tbody > tr:not(.integrity-detail-row) small {
+  display: block;
+}
+.integrity-table .integrity-flags small {
+  display: inline !important;
+}
+.integrity-table .integrity-signs {
+  width: 40%;
+}
+.modal.integrity-report-modal {
+  width: min(1240px, calc(100vw - 32px));
+}
+.integrity-table .integrity-flags {
+  min-width: 0;
+}
+.integrity-table .integrity-flags li + li {
+  margin-top: 4px;
+}
+@media (max-width: 900px) {
+  .integrity-papers {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  }
+  .integrity-papers button {
+    padding: 8px 10px;
+  }
+  .integrity-table > thead {
+    display: none;
+  }
+  .integrity-table,
+  .integrity-table > tbody {
+    display: block;
+  }
+  .integrity-table > tbody > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 8px 0;
+    border-bottom: 1px solid var(--tone-green-line);
+  }
+  .integrity-table > tbody > tr:not(.integrity-detail-row) > td {
+    padding: 6px 4px;
+    border: 0;
+  }
+  .integrity-table .integrity-signs,
+  .integrity-table > tbody > tr.integrity-detail-row > td {
+    grid-column: 1 / -1;
+    width: auto;
+    min-width: 0;
+  }
+  .integrity-table > tbody > tr > td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .integrity-details {
+    overflow-x: auto;
+  }
+}

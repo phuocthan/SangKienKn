@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Báo cáo nghi vấn Săn thưởng theo từng đề — 24/12/2026
+
+Chọn Đề 1/2/3 trong báo cáo của mỗi chương; bảng vừa khung, thấy đủ dấu hiệu. Chi tiết ở [session-handoff.md](session-handoff.md).
+
 ## Phóng lớn chữ và menu trái — 23/12/2026
 
 Thang chữ, menu trái và tỉ lệ khối lớn hơn trên mọi trang. Chi tiết đầu app-design.md.

@@ -299,8 +299,28 @@ function RowDetails({ row }: { row: IntegrityReportRow }) {
   );
 }
 
-/** Teacher report of runs that deserve a second look. */
-export function IntegrityReportView({ url }: { url: string }) {
+/** Săn thưởng names each run "… · Đề 1"; older single papers have no number. */
+const paperSlot = (title?: string) =>
+  Number(/· Đề ([1-3])$/.exec(title ?? "")?.[1] ?? 0);
+const middle = (values: number[]) => {
+  if (values.length < 3) return null;
+  const s = [...values].sort((a, b) => a - b),
+    m = Math.floor(s.length / 2);
+  return Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2);
+};
+
+/**
+ * Teacher report of runs that deserve a second look. `huntSlots` (Săn thưởng)
+ * lists the uploaded papers, so the report is read one paper at a time.
+ */
+export function IntegrityReportView({
+  url,
+  huntSlots,
+}: {
+  url: string;
+  huntSlots?: number[];
+}) {
+  const [slot, setSlot] = useState<number | null>(null);
   const [report, setReport] = useState<IntegrityReport | null>(null);
   const [error, setError] = useState("");
   const [all, setAll] = useState(false);
@@ -317,17 +337,66 @@ export function IntegrityReportView({ url }: { url: string }) {
       </p>
     );
   if (!report) return <p role="status">Đang phân tích bài làm…</p>;
-  const flagged = report.rows.filter((row) => row.level !== "ok");
-  const shown = all ? report.rows : flagged;
-  const papers = report.rows.some((row) => row.paperTitle);
+  const slots = huntSlots
+    ? [1, 2, 3, 0].map((n) => ({
+        slot: n,
+        rows: report.rows.filter((row) => paperSlot(row.paperTitle) === n),
+      }))
+    : null;
+  const current =
+    slot ?? slots?.find((paper) => paper.rows.length)?.slot ?? 1;
+  const rows = slots
+    ? slots.find((paper) => paper.slot === current)!.rows
+    : report.rows;
+  const flagged = rows.filter((row) => row.level !== "ok");
+  const shown = all ? rows : flagged;
+  // A chapter reopened with another paper set can hold two "Đề 1".
+  const papers = new Set(rows.map((row) => row.paperTitle)).size > 1;
+  const medianSeconds = slots
+    ? middle(
+        rows.flatMap((row) =>
+          row.durationSeconds == null ? [] : [row.durationSeconds],
+        ),
+      )
+    : report.classMedianSeconds;
   return (
     <div className="integrity-report">
+      {slots && (
+        <div
+          className="integrity-papers"
+          role="group"
+          aria-label="Chọn đề săn thưởng"
+        >
+          {slots
+            .filter((paper) => paper.slot || paper.rows.length)
+            .map((paper) => (
+              <button
+                key={paper.slot}
+                type="button"
+                aria-pressed={paper.slot === current}
+                onClick={() => {
+                  setSlot(paper.slot);
+                  setOpen(null);
+                }}
+              >
+                <strong>{paper.slot ? `Đề ${paper.slot}` : "Đề cũ"}</strong>
+                <span>
+                  {paper.rows.length
+                    ? `${paper.rows.length} bài nộp · ${paper.rows.filter((row) => row.level !== "ok").length} nghi vấn`
+                    : !paper.slot || huntSlots!.includes(paper.slot)
+                      ? "Chưa có bài nộp"
+                      : "Chưa tải đề"}
+                </span>
+              </button>
+            ))}
+        </div>
+      )}
       <p>
-        <strong>{report.rows.filter((r) => r.level === "high").length}</strong>{" "}
-        bài nghi vấn cao ·{" "}
-        <strong>{report.rows.filter((r) => r.level === "watch").length}</strong>{" "}
-        bài cần xem · {report.rows.length} bài đã nộp. Trung vị thời gian làm
-        bài: <strong>{duration(report.classMedianSeconds)}</strong>.
+        <strong>{rows.filter((r) => r.level === "high").length}</strong> bài
+        nghi vấn cao ·{" "}
+        <strong>{rows.filter((r) => r.level === "watch").length}</strong> bài
+        cần xem · {rows.length} bài đã nộp. Trung vị thời gian làm bài:{" "}
+        <strong>{duration(medianSeconds)}</strong>.
       </p>
       <p className="muted">
         Đây là dấu hiệu để thầy cô cân nhắc và hỏi lại, không phải kết luận gian
@@ -382,23 +451,29 @@ export function IntegrityReportView({ url }: { url: string }) {
           checked={all}
           onChange={(e) => setAll(e.target.checked)}
         />
-        Hiện cả bài không có dấu hiệu
+        Hiện cả bài không có dấu hiệu ({rows.length - flagged.length})
       </label>
       {!shown.length ? (
-        <p className="muted">Không có bài nào có dấu hiệu bất thường.</p>
+        <p className="muted">
+          {rows.length || !slots
+            ? "Không có bài nào có dấu hiệu bất thường."
+            : `Chưa có em nào nộp Đề ${current}. Đề này dành cho vé cấp ${current + 2}.`}
+        </p>
       ) : (
         <div className="mock-results-table">
-          <table>
+          <table className="integrity-table">
             <thead>
               <tr>
                 <th>Học sinh</th>
                 {papers && <th>Đề</th>}
                 <th>Mức</th>
+                <th>Dấu hiệu</th>
                 <th>Điểm</th>
                 <th>Thời gian</th>
-                <th>Đúng luyện tập (lần đầu)</th>
-                <th>TB bài trước</th>
-                <th>Dấu hiệu</th>
+                <th title="Tỉ lệ đúng khi luyện tập, tính lần đầu làm mỗi câu">
+                  Luyện tập
+                </th>
+                <th title="Điểm trung bình các bài khác trong lớp">Bài khác</th>
                 <th />
               </tr>
             </thead>
@@ -414,34 +489,7 @@ export function IntegrityReportView({ url }: { url: string }) {
                       </span>
                       <small> ({row.weight} điểm)</small>
                     </td>
-                    <td>
-                      {row.score == null ? "—" : num(row.score)}
-                      {row.correctCount != null && (
-                        <small>
-                          {" "}
-                          ({row.correctCount}/{row.total})
-                        </small>
-                      )}
-                    </td>
-                    <td>
-                      {duration(row.durationSeconds)}
-                      {row.medianAnswerSeconds != null && (
-                        <small> · {row.medianAnswerSeconds} giây/câu</small>
-                      )}
-                    </td>
-                    <td>
-                      {pct(row.practiceAccuracy)}
-                      {row.practiceAnswers > 0 && (
-                        <small> ({row.practiceAnswers} câu)</small>
-                      )}
-                    </td>
-                    <td>
-                      {row.historyAverage == null ? "—" : num(row.historyAverage)}
-                      {row.historyCount > 0 && (
-                        <small> ({row.historyCount} bài)</small>
-                      )}
-                    </td>
-                    <td>
+                    <td className="integrity-signs">
                       {row.flags.length ? (
                         <ul className="integrity-flags">
                           {row.flags.map((flag, i) => (
@@ -456,6 +504,33 @@ export function IntegrityReportView({ url }: { url: string }) {
                         </ul>
                       ) : (
                         "—"
+                      )}
+                    </td>
+                    <td data-label="Điểm">
+                      {row.score == null ? "—" : num(row.score)}
+                      {row.correctCount != null && (
+                        <small>
+                          {" "}
+                          ({row.correctCount}/{row.total})
+                        </small>
+                      )}
+                    </td>
+                    <td data-label="Thời gian">
+                      {duration(row.durationSeconds)}
+                      {row.medianAnswerSeconds != null && (
+                        <small> ({row.medianAnswerSeconds} giây/câu)</small>
+                      )}
+                    </td>
+                    <td data-label="Luyện tập">
+                      {pct(row.practiceAccuracy)}
+                      {row.practiceAnswers > 0 && (
+                        <small> ({row.practiceAnswers} câu)</small>
+                      )}
+                    </td>
+                    <td data-label="Bài khác">
+                      {row.historyAverage == null ? "—" : num(row.historyAverage)}
+                      {row.historyCount > 0 && (
+                        <small> ({row.historyCount} bài)</small>
                       )}
                     </td>
                     <td>

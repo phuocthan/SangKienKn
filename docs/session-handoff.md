@@ -1,5 +1,11 @@
 # Bàn giao session GreenEdu
 
+## Báo cáo nghi vấn Săn thưởng: chọn từng đề — 24/12/2026
+
+Người dùng chỉ thấy Đề 1 và không có chỗ chọn Đề 2, 3; cột Dấu hiệu bị khuất vì bảng tràn ngang. Sửa ở `src/ExamIntegrity.tsx` (prop `huntSlots`), `src/Learning.tsx`, `src/studio.css`; API và cách tính điểm không đổi. Ba nút Đề 1/2/3 kèm số bài nộp, số nghi vấn, hoặc "Chưa có bài nộp"/"Chưa tải đề"; số liệu và trung vị theo đề đang chọn. Đề nhận ra từ đuôi tên "· Đề N"; lượt cũ không có số nằm ở "Đề cũ". Cột Dấu hiệu đứng sau Mức; điện thoại hiện dạng thẻ. Đã thử: e2e exam-integrity 4/4 desktop, hunt-workspace desktop + mobile, `npm test`, tsc, build.
+
+Chưa sửa, đã báo người dùng: báo cáo tính lại mỗi lần mở theo dữ liệu luyện tập và bài khác **đến hiện tại**, nên dấu hiệu "vượt luyện tập"/"vượt các bài trước" có thể tự mất sau vài hôm.
+
 ## Phóng lớn chữ và menu trái — 23/12/2026
 
 Theo phản hồi người dùng (chữ quá nhỏ, menu trái nhỏ), làm lại thang chữ và tỉ lệ khối trong `src/studio.css`; không đổi chức năng, API hay dữ liệu. Quy chuẩn đầu [app-design.md](app-design.md). Test `class-honors` và `workspace-density` cập nhật theo cỡ mới. Màu khối, danh sách học sinh một dòng và hàng nút ngang tab cũng nằm trong đợt này. Kiểm thử 23/12/2026: `npm test` 246/246, `tsc` và build đạt. Toàn bộ e2e desktop + mobile đã chạy, nhưng lúc đó máy mất mạng (`navigator.onLine` = false) nên nhiều ca đồng bộ hỏng; mọi file có ca hỏng đã chạy lại khi có mạng và đạt. Lỗi thật duy nhất tìm thấy là nhãn tab hai dòng ở điện thoại, đã sửa bằng `line-height: 1.25`. Lưu ý: `question-formatting` hỏng khi chạy sau các file khác trên cùng database (ô có nhiều dòng thời gian, bảng không có dấu "; " như CSV), chạy riêng thì đạt; ca săn thưởng mobile trong `learning` hỏng một lần khi chạy chung, chạy riêng đạt.
