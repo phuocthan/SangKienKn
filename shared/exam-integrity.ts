@@ -159,8 +159,24 @@ export type IntegrityQuestionDetail = {
   correct: boolean;
   /** Share of the class (same paper) that got it right, if enough did it. */
   classRate: number | null;
-  /** Seconds since the previous answer, when answer times were recorded. */
+  /** Time spent on it, all four ý of Đúng/Sai and later changes included. */
   seconds: number | null;
+  kind?: QuestionKind;
+  /** Right in less time than reading and working it out normally takes. */
+  tooFast?: boolean;
+};
+/** One part of the paper (24/12/2026): the kinds take different times. */
+export type IntegrityKindStat = {
+  kind: QuestionKind;
+  total: number;
+  correct: number;
+  classRate: number | null;
+  /** Median seconds per question, for the student and for the class. */
+  seconds: number | null;
+  classSeconds: number | null;
+  /** Share of the teacher's time limit for one question of this kind. */
+  expectedSeconds: number | null;
+  tooFast: number;
 };
 export type IntegrityReportRow = {
   runId: string;
@@ -172,6 +188,9 @@ export type IntegrityReportRow = {
   correctCount: number | null;
   total: number;
   durationSeconds: number | null;
+  /** Time the teacher allowed for this run. */
+  timeLimitSeconds?: number | null;
+  kinds?: IntegrityKindStat[];
   medianAnswerSeconds: number | null;
   /** First try of each practice question in this class. */
   practiceAnswers: number;

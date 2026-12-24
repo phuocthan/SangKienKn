@@ -1,5 +1,15 @@
 # Bàn giao session GreenEdu
 
+## Báo cáo nghi vấn: loại câu, nhịp làm và thời gian cho phép — 24/12/2026
+
+Theo góp ý người dùng (`server/integrity-report.ts`):
+
+- **Sửa cách tính giờ mỗi câu**: cộng mọi lần lưu của câu (đủ các ý Đúng/Sai, cả sửa lại sau). Trước đây chỉ lấy ý đầu, phần còn lại bị dồn sang câu sau. Áp dụng cả bài cũ vì nhật ký đã có từng lần lưu.
+- `quick` theo loại: trắc nghiệm <8 giây, trả lời ngắn <20, Đúng/Sai <30; giảm khi đề ít thời gian (15% phần chia) hoặc cả lớp cũng nhanh (nửa trung vị câu đó). Phần chia giờ: 1/2/3 cho trắc nghiệm/trả lời ngắn/Đúng-Sai.
+- `fast`: thêm so với thời gian giáo viên cho (<10% mạnh, <15% vừa, <25% nhẹ và nhanh hơn lớp), từ 8 điểm.
+- Mới: `profile` (câu dài đúng nhiều, trắc nghiệm kém, ngược lớp), `flat` (câu dài nhanh hơn trắc nghiệm).
+- Chi tiết có bảng theo loại câu. Trên 117 bài thật, <15% giờ và từ 8 điểm có 7 bài; `profile` không báo bài nào. Ngưỡng `quick`/`flat` theo giờ mới **chưa đối chiếu được số liệu thật** vì API cũ không trả từng lần lưu; xem lại sau khi Railway cập nhật.
+
 ## Giáo viên nộp sản phẩm thay các nhóm — 24/12/2026
 
 Theo yêu cầu người dùng; quy tắc ở đầu [group-activities.md](group-activities.md). Đã thử: test máy chủ quyền/hạn/gửi lại, e2e `groups` desktop + mobile. Cần backend Railway cập nhật; máy chủ cũ thì nút không hiện.

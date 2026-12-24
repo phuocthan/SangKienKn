@@ -291,6 +291,106 @@ test("integrity report: retakes, blank first tries and the submit box", () => {
   assert.equal(report.classMedianSeconds, 25 * 60);
 });
 
+test("integrity report: time per question kind, four ý counted whole, and the time limit", () => {
+  // 6 trắc nghiệm, 2 Đúng/Sai, 4 trả lời ngắn in 45 minutes.
+  const kinds = [
+    ...Array(6).fill("multiple-choice"),
+    ...Array(2).fill("true-false"),
+    ...Array(4).fill("short-answer"),
+  ] as string[];
+  const questions = kinds.map((kind, i) => ({ id: `q${i}`, text: `Câu ${i}`, kind }));
+  const start = 1_000_000;
+  const paper = (
+    name: string,
+    seconds: number[],
+    right: number[],
+    minutes: number,
+    extra: Partial<Input> = {},
+  ) => {
+    let at = start;
+    return input(name, {
+      minutes,
+      total: 12,
+      questions,
+      score: Math.round((right.length / 12) * 100) / 10,
+      correctCount: right.length,
+      deadlineAt: start + 45 * 60000,
+      correct: Object.fromEntries(questions.map((q, i) => [q.id, right.includes(i)])),
+      answers: Object.fromEntries(questions.map((q, i) => [q.id, right.includes(i) ? "1" : `${name}${i}`])),
+      // Each ý of Đúng/Sai is saved on its own.
+      answerEvents: seconds.flatMap((s, i) => {
+        const steps = kinds[i] === "true-false" ? 4 : 1;
+        return Array.from({ length: steps }, () => ({
+          questionId: `q${i}`,
+          at: (at += (s / steps) * 1000),
+        }));
+      }),
+      practice: { answers: 40, correct: 32 },
+      ...extra,
+    });
+  };
+  const all = kinds.map((_, i) => i);
+  const usual = [30, 45, 25, 60, 35, 50, 160, 200, 120, 90, 150, 110];
+  const report = analyzeIntegrity([
+    ...["A", "B", "C", "D", "E", "F"].map((name) =>
+      paper(name, usual, [0, 1, 2, 3, 4, 6, 8, 9], 25),
+    ),
+    // Easy A–D fast but honest calculations.
+    paper("Giỏi", [6, 7, 20, 25, 7, 30, 90, 110, 70, 60, 80, 75], all, 20),
+    // Calculations and four ý in seconds.
+    paper("Chép máy", [20, 25, 18, 30, 22, 26, 12, 16, 9, 11, 8, 10], all, 15),
+    paper("Nộp sớm", [40, 20, 35, 25, 30, 38, 45, 50, 31, 42, 28, 36], all, 6),
+    paper("Ngược lớp", usual, [0, 1, 6, 7, 8, 9, 10, 11], 25),
+  ]);
+  const row = (name: string) => report.rows.find((r) => r.studentName === name)!;
+  // 200 seconds over four ý, not the 50 of the first one.
+  assert.equal(row("A").details[7].seconds, 200);
+  assert.equal(row("A").details[8].seconds, 120);
+  assert.deepEqual(
+    row("A").kinds!.map((k) => [k.kind, k.correct, k.total, k.seconds, k.expectedSeconds]),
+    [
+      ["multiple-choice", 5, 6, 40, 135],
+      ["true-false", 1, 2, 180, 405],
+      ["short-answer", 2, 4, 115, 270],
+    ],
+  );
+  assert.deepEqual(row("A").flags, []);
+  assert.deepEqual(row("Giỏi").flags, []);
+  const machine = codes(report, "Chép máy");
+  assert.equal(machine.quick, 3, JSON.stringify(row("Chép máy").flags));
+  assert.equal(machine.flat, 1);
+  assert.match(
+    row("Chép máy").flags.find((f) => f.code === "quick")!.label,
+    /2 câu Đúng\/Sai dưới 30 giây, 4 câu trả lời ngắn dưới 20 giây/,
+  );
+  assert.equal(row("Chép máy").details.filter((d) => d.tooFast).length, 6);
+  assert.match(
+    row("Nộp sớm").flags.find((f) => f.code === "fast")!.label,
+    /chỉ 13% thời gian cho phép \(45 phút\)/,
+  );
+  assert.equal(codes(report, "Ngược lớp").profile, 2);
+});
+
+test("integrity report: a class that hurries together is still held against the time limit", () => {
+  const run = (name: string, minutes: number) =>
+    input(name, {
+      minutes,
+      right: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      practice: { answers: 40, correct: 36 },
+      deadlineAt: 1_000_000 + 45 * 60000,
+    });
+  const report = analyzeIntegrity([
+    run("A", 5),
+    run("B", 6),
+    run("C", 7),
+    run("D", 4),
+    run("E", 20),
+  ]);
+  assert.equal(codes(report, "A").fast, 2);
+  assert.equal(codes(report, "D").fast, 3);
+  assert.equal(codes(report, "E").fast, undefined);
+});
+
 async function fixture(t: TestContext) {
   const db = openDatabase(":memory:");
   seedDemo(db);

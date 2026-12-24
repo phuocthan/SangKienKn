@@ -802,7 +802,12 @@ export function registerMockExamRoutes(
           total: questions.length,
           startedAt: Number(r.started_at),
           submittedAt: r.submitted_at == null ? null : Number(r.submitted_at),
-          questions: questions.map((q) => ({ id: q.id, text: q.text })),
+          deadlineAt: Number(r.deadline_at),
+          questions: questions.map((q) => ({
+            id: q.id,
+            text: q.text,
+            kind: q.kind,
+          })),
           correct: Object.fromEntries(
             questions.map((q) => [q.id, answerCorrect(q, answers[q.id])]),
           ),

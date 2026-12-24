@@ -270,6 +270,7 @@ const GROUPS: { id: IntegrityFlagGroup; name: string; rules: string[] }[] = [
       "Vừa: đúng cao hơn luyện tập từ 30%, đã trừ phần cả lớp cùng tăng do đề dễ.",
       "Vừa: từ 8 điểm và cao hơn trung bình các bài trước ít nhất 3 điểm.",
       "Vừa: đúng phần lớn câu khó nhưng sai nhiều câu dễ.",
+      "Vừa: câu Đúng/Sai và trả lời ngắn đúng từ 75% nhưng trắc nghiệm kém hơn hẳn, ngược với cả lớp.",
       "Nhẹ đến vừa (Thi thử): mở đề bỏ trống để xem đáp án rồi làm lại điểm cao.",
       "Luyện tập và các bài khác chỉ tính đến lúc em bắt đầu làm bài này.",
     ],
@@ -278,10 +279,11 @@ const GROUPS: { id: IntegrityFlagGroup; name: string; rules: string[] }[] = [
     id: "speed",
     name: "Tốc độ trả lời",
     rules: [
-      "Vừa đến mạnh: xong dưới 40% (hoặc 25%) thời gian trung vị của lớp mà đạt từ 8 điểm.",
-      "Vừa: đúng từ 3 câu khó, mỗi câu chưa đến 10 giây; hoặc cả bài dưới 6 giây/câu mà vẫn đúng nhiều.",
+      "Đạt từ 8 điểm mà xong quá sớm. Vừa: dưới 15% thời gian giáo viên cho, hoặc dưới 40% trung vị của lớp. Mạnh: dưới 10%, hoặc dưới 25% trung vị. Nhẹ: dưới 25% thời gian cho phép và nhanh hơn lớp.",
+      "Vừa đến mạnh: đúng nhiều câu quá nhanh so với loại câu: trắc nghiệm dưới 8 giây, trả lời ngắn dưới 20 giây, Đúng/Sai (tính đủ các ý) dưới 30 giây. Đề ít thời gian hoặc câu cả lớp làm nhanh thì mức này thấp hơn.",
+      "Vừa: đúng từ 3 câu khó, mỗi câu chưa đến 10 giây.",
       "Vừa: dừng từ 2 phút rồi điền liền từ 5 câu, đúng phần lớn, cả bài đúng từ 70%.",
-      "Nhẹ: câu dễ hay khó đều mất thời gian như nhau.",
+      "Nhẹ: câu dễ hay khó, loại câu nào cũng mất thời gian như nhau; hoặc câu Đúng/Sai, trả lời ngắn làm nhanh hơn cả trắc nghiệm mà vẫn đúng.",
     ],
   },
   {
@@ -296,6 +298,11 @@ const GROUPS: { id: IntegrityFlagGroup; name: string; rules: string[] }[] = [
 const GROUP_NAME = Object.fromEntries(
   GROUPS.map((group) => [group.id, group.name]),
 ) as Record<IntegrityFlagGroup, string>;
+const KIND_NAME: Record<QuestionKind, string> = {
+  "multiple-choice": "Trắc nghiệm",
+  "true-false": "Đúng/Sai",
+  "short-answer": "Trả lời ngắn",
+};
 const STRENGTH = ["ghi chú", "nhẹ", "vừa", "mạnh"];
 /** Harmless reasons and a way to check, per sign. */
 const ADVICE: Record<string, { maybe: string; check: string }> = {
@@ -323,13 +330,21 @@ const ADVICE: Record<string, { maybe: string; check: string }> = {
     maybe: "lần đầu em bận hoặc mất mạng nên bỏ dở",
     check: "không dùng điểm lần này để đánh giá, cho em làm đề khác",
   },
+  profile: {
+    maybe: "em chắc phần tính toán nhưng cẩu thả ở trắc nghiệm",
+    check: "cho em trình bày lại một câu trả lời ngắn đã đúng",
+  },
+  flat: {
+    maybe: "em làm ra nháp trước rồi mới nhập đáp án",
+    check: "xem nháp các câu trả lời ngắn",
+  },
   difficulty: {
     maybe: "em cẩu thả ở câu dễ",
     check: "hỏi cách làm câu khó em đã đúng",
   },
   fast: {
     maybe: "em đã thạo dạng bài",
-    check: "xem nháp hoặc cho em giải lại một câu tính toán",
+    check: "xem nháp và cho em giải lại một câu trả lời ngắn",
   },
   quick: {
     maybe: "em làm ra nháp trước rồi mới chọn đáp án",
@@ -398,10 +413,44 @@ function RowDetails({ row }: { row: IntegrityReportRow }) {
           ? `Luyện tập: ${row.practiceAnswers} câu, lần đầu làm đúng ${pct(row.practiceAccuracy)}.`
           : "Chưa luyện tập trong lớp này."}
       </p>
+      {!!row.kinds?.length && (
+        <table className="integrity-question-table integrity-kind-table">
+          <caption>Theo loại câu hỏi</caption>
+          <thead>
+            <tr>
+              <th>Loại câu</th>
+              <th>Đúng</th>
+              <th>Lớp đúng</th>
+              <th>Thời gian mỗi câu</th>
+              <th>Lớp làm</th>
+              <th title="Chia thời gian làm bài: một câu Đúng/Sai bằng 3 câu trắc nghiệm, một câu trả lời ngắn bằng 2">
+                Mức chia theo giờ cho phép
+              </th>
+              <th>Đúng quá nhanh</th>
+            </tr>
+          </thead>
+          <tbody>
+            {row.kinds.map((part) => (
+              <tr key={part.kind}>
+                <td>{KIND_NAME[part.kind]}</td>
+                <td>
+                  {part.correct}/{part.total} ({pct(part.correct / part.total)})
+                </td>
+                <td>{pct(part.classRate)}</td>
+                <td>{duration(part.seconds)}</td>
+                <td>{duration(part.classSeconds)}</td>
+                <td>{duration(part.expectedSeconds)}</td>
+                <td>{part.tooFast ? `${part.tooFast} câu` : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <table className="integrity-question-table">
         <thead>
           <tr>
             <th>#</th>
+            <th>Loại</th>
             <th>Câu hỏi</th>
             <th>Kết quả</th>
             <th>Lớp làm đúng</th>
@@ -419,10 +468,14 @@ function RowDetails({ row }: { row: IntegrityReportRow }) {
               }
             >
               <td>{i + 1}</td>
+              <td>{q.kind ? KIND_NAME[q.kind] : "—"}</td>
               <td>{q.text}</td>
               <td>{q.correct ? "Đúng" : "Sai/bỏ trống"}</td>
               <td>{pct(q.classRate)}</td>
-              <td>{q.seconds == null ? "—" : `${q.seconds} giây`}</td>
+              <td>
+                {q.seconds == null ? "—" : `${q.seconds} giây`}
+                {q.tooFast && <strong> · quá nhanh</strong>}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -653,6 +706,13 @@ export function IntegrityReportView({
                     </td>
                     <td data-label="Thời gian">
                       {duration(row.durationSeconds)}
+                      {!!row.timeLimitSeconds && row.durationSeconds != null && (
+                        <small>
+                          {" "}
+                          ({pct(row.durationSeconds / row.timeLimitSeconds)} của{" "}
+                          {Math.round(row.timeLimitSeconds / 60)} phút)
+                        </small>
+                      )}
                       {row.medianAnswerSeconds != null && (
                         <small> ({row.medianAnswerSeconds} giây/câu)</small>
                       )}

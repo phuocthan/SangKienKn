@@ -1,8 +1,11 @@
 import type { DatabaseSync } from "node:sqlite";
 import { deviceLabel } from "./session-clients.js";
+import { QUESTION_PARTS, kindOf } from "../shared/exam-integrity.js";
+import type { QuestionKind } from "../shared/question-types.js";
 import type {
   IntegrityFlag,
   IntegrityFlagGroup,
+  IntegrityKindStat,
   IntegrityQuestionDetail,
   IntegrityReportRow,
 } from "../shared/exam-integrity.js";
@@ -111,8 +114,10 @@ export type IntegrityRunInput = {
   total: number;
   startedAt: number;
   submittedAt: number | null;
+  /** When the time the teacher allowed runs out. */
+  deadlineAt?: number;
   /** Questions in the order the run holds them. */
-  questions: { id: string; text: string }[];
+  questions: { id: string; text: string; kind?: string }[];
   correct: Record<string, boolean>;
   answers: Record<string, unknown>;
   answerEvents: { questionId: string; at: number }[];
@@ -138,6 +143,26 @@ const GROUP_CAP: Record<IntegrityFlagGroup, number> = {
 };
 /** The browser leaves full screen by itself when it asks "Nộp bài?". */
 const SUBMIT_MS = 15000;
+/**
+ * The three kinds take different times: Đúng/Sai has four ý to judge and a
+ * short answer has to be worked out. TIME_SHARE splits the time limit between
+ * them; nobody reads and works a question out in under FAST_SECONDS.
+ */
+const TIME_SHARE: Record<QuestionKind, number> = {
+  "multiple-choice": 1,
+  "short-answer": 2,
+  "true-false": 3,
+};
+const FAST_SECONDS: Record<QuestionKind, number> = {
+  "multiple-choice": 8,
+  "short-answer": 20,
+  "true-false": 30,
+};
+const KIND_NAME: Record<QuestionKind, string> = {
+  "multiple-choice": "trắc nghiệm",
+  "true-false": "Đúng/Sai",
+  "short-answer": "trả lời ngắn",
+};
 /** Answers this close together were sent at once after a lost connection. */
 const SYNC_MS = 1500;
 
@@ -185,6 +210,44 @@ const measures = (run: IntegrityRunInput, before: IntegrityRunInput[]) =>
   !before.length &&
   answeredCount(run) >= run.total * FULL_SHARE;
 
+/**
+ * Time spent per question. Every answer event closes a stretch of work on its
+ * question, so the four ý of Đúng/Sai and later changes all add up; the first
+ * ý alone would push the other three onto the next question.
+ */
+function timing(run: IntegrityRunInput) {
+  const events = [...run.answerEvents].sort((a, b) => a.at - b.at);
+  const first = new Map<string, number>(),
+    /** Wait before the first touch of a question. */
+    pauseOf = new Map<string, number>(),
+    gapOf = new Map<string, number>();
+  let last = run.startedAt;
+  for (const e of events) {
+    const gap = (e.at - last) / 1000;
+    if (!first.has(e.questionId)) {
+      first.set(e.questionId, e.at);
+      pauseOf.set(e.questionId, gap);
+    }
+    gapOf.set(e.questionId, (gapOf.get(e.questionId) ?? 0) + gap);
+    last = e.at;
+  }
+  // Answers sent together after a lost connection carry no time of their own.
+  const all = [...first.entries()].sort((a, b) => a[1] - b[1]);
+  const synced = new Set<string>();
+  for (let i = 0; i < all.length; ) {
+    let j = i + 1;
+    while (j < all.length && all[j][1] - all[j - 1][1] < SYNC_MS) j++;
+    if (j - i > 1) for (let k = i; k < j; k++) synced.add(all[k][0]);
+    i = j;
+  }
+  for (const id of synced) gapOf.delete(id);
+  return { gapOf, pauseOf, ordered: all.filter(([id]) => !synced.has(id)) };
+}
+const timeLimit = (run: IntegrityRunInput) =>
+  run.deadlineAt != null && run.deadlineAt > run.startedAt
+    ? (run.deadlineAt - run.startedAt) / 1000
+    : null;
+
 function analyzeGroup(runs: IntegrityRunInput[]) {
   // Thi thử can be taken again after the answers were shown: only the first
   // time measures the student or the class.
@@ -230,6 +293,49 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
     const t = tally.get(id);
     return t && t.n >= 5 ? t.ok / t.n : null;
   };
+
+  const times = new Map(runs.map((run) => [run.runId, timing(run)]));
+  /** One run on one part of the paper. */
+  const part = (run: IntegrityRunInput, kind: QuestionKind) => {
+    const list = run.questions.filter((q) => kindOf(q) === kind);
+    const gapOf = times.get(run.runId)!.gapOf;
+    return {
+      total: list.length,
+      correct: list.filter((q) => run.correct[q.id]).length,
+      seconds: median(
+        list.flatMap((q) => (gapOf.has(q.id) ? [gapOf.get(q.id)!] : [])),
+      ),
+    };
+  };
+  const classPart = new Map(
+    QUESTION_PARTS.map(([kind]) => {
+      const parts = submitted
+        .map((run) => part(run, kind))
+        .filter((p) => p.total);
+      const total = parts.reduce((n, p) => n + p.total, 0);
+      const seconds = parts.flatMap((p) =>
+        p.seconds == null ? [] : [p.seconds],
+      );
+      return [
+        kind,
+        {
+          rate:
+            parts.length >= 5
+              ? parts.reduce((n, p) => n + p.correct, 0) / total
+              : null,
+          seconds: seconds.length >= 5 ? median(seconds) : null,
+        },
+      ] as const;
+    }),
+  );
+  const questionSeconds = new Map<string, number>();
+  for (const id of tally.keys()) {
+    const seen = submitted.flatMap((run) => {
+      const s = times.get(run.runId)!.gapOf.get(id);
+      return s == null ? [] : [s];
+    });
+    if (seen.length >= 5) questionSeconds.set(id, median(seen)!);
+  }
 
   // Identical wrong answers between two students of the same paper.
   const wrongs = new Map(
@@ -369,20 +475,30 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
         );
     }
 
-    if (!retake && classMedian && duration != null && highScore) {
-      if (duration < classMedian * 0.25)
+    // Against the class and against the time the teacher allowed: when the
+    // whole class hurries, only the second one still shows it.
+    const limit = timeLimit(run);
+    if (!retake && duration != null && highScore) {
+      const ofClass = classMedian ? duration / classMedian : null,
+        ofLimit = limit ? duration / limit : null;
+      const weight = Math.max(
+        ofClass == null ? 0 : ofClass < 0.25 ? 3 : ofClass < 0.4 ? 2 : 0,
+        ofLimit == null
+          ? 0
+          : ofLimit < 0.1
+            ? 3
+            : ofLimit < 0.15
+              ? 2
+              : ofLimit < 0.25 && (ofClass ?? 0) < 0.7
+                ? 1
+                : 0,
+      );
+      if (weight)
         add(
           "speed",
           "fast",
-          3,
-          `Làm cực nhanh: ${minutes(duration)}, trung vị lớp ${minutes(classMedian)}, vẫn đạt ${point(run.score!)} điểm`,
-        );
-      else if (duration < classMedian * 0.4)
-        add(
-          "speed",
-          "fast",
-          2,
-          `Làm nhanh bất thường: ${minutes(duration)}, trung vị lớp ${minutes(classMedian)}, đạt ${point(run.score!)} điểm`,
+          weight,
+          `${weight === 3 ? "Làm cực nhanh" : weight === 2 ? "Làm nhanh bất thường" : "Làm khá nhanh"}: ${minutes(duration)}${ofLimit == null ? "" : `, chỉ ${percent(ofLimit)} thời gian cho phép (${minutes(limit!)})`}${classMedian ? `, trung vị lớp ${minutes(classMedian)}` : ""}, vẫn đạt ${point(run.score!)} điểm`,
         );
     }
     const practiceAccuracy = run.practice.answers
@@ -469,40 +585,86 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
         );
     }
 
-    // Answer timing. Answers sent together after a lost connection carry no
-    // time of their own.
-    const first = new Map<string, number>();
-    for (const e of [...run.answerEvents].sort((a, b) => a.at - b.at))
-      if (!first.has(e.questionId)) first.set(e.questionId, e.at);
-    const all = [...first.entries()].sort((a, b) => a[1] - b[1]);
-    const synced = new Set<string>();
-    for (let i = 0; i < all.length; ) {
-      let j = i + 1;
-      while (j < all.length && all[j][1] - all[j - 1][1] < SYNC_MS) j++;
-      if (j - i > 1) for (let k = i; k < j; k++) synced.add(all[k][0]);
-      i = j;
-    }
-    const gapOf = new Map<string, number>();
-    all.forEach(([id, at], i) => {
-      if (!synced.has(id))
-        gapOf.set(id, (at - (i ? all[i - 1][1] : run.startedAt)) / 1000);
-    });
-    const ordered = all.filter(([id]) => !synced.has(id));
-    const gaps = [...gapOf.values()];
-    const medianGap = median(gaps);
+    // Right on the parts that must be worked out, weak on the easier one.
+    const parts = Object.fromEntries(
+      QUESTION_PARTS.map(([kind]) => [kind, part(run, kind)]),
+    ) as Record<QuestionKind, ReturnType<typeof part>>;
+    const choice = parts["multiple-choice"];
+    const long = {
+      total: parts["true-false"].total + parts["short-answer"].total,
+      correct: parts["true-false"].correct + parts["short-answer"].correct,
+    };
+    const lead = (p: { correct: number; total: number }) => {
+      let expected = 0;
+      for (const kind of ["true-false", "short-answer"] as const)
+        expected += (classPart.get(kind)!.rate ?? 0) * parts[kind].total;
+      return (
+        p.correct / p.total -
+        expected / p.total -
+        (choice.correct / choice.total -
+          (classPart.get("multiple-choice")!.rate ?? 0))
+      );
+    };
     if (
       !retake &&
-      medianGap != null &&
-      gaps.length >= 5 &&
-      medianGap < 6 &&
-      accuracy != null &&
-      accuracy >= 0.7
+      choice.total >= 5 &&
+      long.total >= 4 &&
+      classPart.get("multiple-choice")!.rate != null &&
+      long.correct / long.total >= 0.75 &&
+      long.correct / long.total - choice.correct / choice.total >= 0.25 &&
+      lead(long) >= 0.35
     )
+      add(
+        "ability",
+        "profile",
+        2,
+        `Đúng ${long.correct}/${long.total} câu Đúng/Sai và trả lời ngắn (khó đoán mò) nhưng trắc nghiệm chỉ đúng ${choice.correct}/${choice.total}, ngược với cả lớp`,
+      );
+
+    const { gapOf, pauseOf, ordered } = times.get(run.runId)!;
+    // How little time counts as too fast for a question: by its kind, less
+    // when the teacher gave little time or the class also found it quick.
+    const shares = run.questions.reduce(
+      (n, q) => n + TIME_SHARE[kindOf(q)],
+      0,
+    );
+    const expected = (kind: QuestionKind) =>
+      limit ? (limit / shares) * TIME_SHARE[kind] : null;
+    const kindLimit = (kind: QuestionKind) =>
+      Math.min(FAST_SECONDS[kind], (expected(kind) ?? Infinity) * 0.15);
+    const tooFast = (q: { id: string; kind?: string }) =>
+      gapOf.has(q.id) &&
+      gapOf.get(q.id)! <
+        Math.min(
+          kindLimit(kindOf(q)),
+          (questionSeconds.get(q.id) ?? Infinity) * 0.5,
+        );
+    const gaps = [...gapOf.values()];
+    const medianGap = median(gaps);
+    const rushed = run.questions.filter(tooFast);
+    const rushedRight = rushed.filter((q) => run.correct[q.id]);
+    const rushedLong = rushed.filter((q) => kindOf(q) !== "multiple-choice");
+    const longRight = rushedLong.filter((q) => run.correct[q.id]).length;
+    // Mostly right although there was no time to work it out. A short answer
+    // or four ý are hardly right by luck, so three of them are enough.
+    const many =
+      gaps.length >= 5 &&
+      rushedRight.length >= Math.max(4, gaps.length * 0.4) &&
+      rushedRight.length / rushed.length >= 0.7;
+    const manyLong = longRight >= 3 && longRight / rushedLong.length >= 0.7;
+    if (!retake && (many || manyLong))
       add(
         "speed",
         "quick",
-        2,
-        `Trả lời rất nhanh mà vẫn đúng nhiều: khoảng ${Math.round(medianGap)} giây/câu`,
+        many && manyLong ? 3 : 2,
+        `Đúng quá nhanh so với loại câu: ${QUESTION_PARTS.flatMap(([kind]) => {
+          const n = rushedRight.filter((q) => kindOf(q) === kind).length;
+          return n
+            ? [
+                `${n} câu ${KIND_NAME[kind]} dưới ${Math.ceil(kindLimit(kind))} giây`,
+              ]
+            : [];
+        }).join(", ")}`,
       );
     const quickHard = run.questions.filter(
       (q) =>
@@ -534,16 +696,46 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
           "speed",
           "steady",
           1,
-          `Nhịp trả lời đều bất thường: câu dễ hay khó đều khoảng ${Math.round(mean)} giây (giống chụp đề rồi chờ kết quả)`,
+          `Nhịp trả lời đều bất thường: câu dễ hay khó, loại câu nào cũng khoảng ${Math.round(mean)} giây (giống chụp đề rồi chờ kết quả)`,
         );
     }
+    // Four ý and calculations took no longer than picking A–D, though they
+    // clearly did for the class.
+    const longSeconds = (["true-false", "short-answer"] as const).flatMap(
+      (kind) =>
+        run.questions.flatMap((q) =>
+          kindOf(q) === kind && gapOf.has(q.id) ? [gapOf.get(q.id)!] : [],
+        ),
+    );
+    const classLong = (["true-false", "short-answer"] as const).flatMap(
+      (kind) => classPart.get(kind)!.seconds ?? [],
+    );
+    const classChoice = classPart.get("multiple-choice")!.seconds;
+    if (
+      !retake &&
+      !flags.some((f) => f.code === "steady") &&
+      choice.total >= 5 &&
+      choice.seconds != null &&
+      longSeconds.length >= 4 &&
+      long.correct / long.total >= 0.75 &&
+      median(longSeconds)! < choice.seconds &&
+      classChoice != null &&
+      classLong.length > 0 &&
+      Math.min(...classLong) >= classChoice * 1.3
+    )
+      add(
+        "speed",
+        "flat",
+        1,
+        `Câu Đúng/Sai và trả lời ngắn làm nhanh hơn cả trắc nghiệm (${Math.round(median(longSeconds)!)} so với ${Math.round(choice.seconds)} giây/câu) mà vẫn đúng ${long.correct}/${long.total}, trong khi lớp cần lâu hơn`,
+      );
     // Only a pause well beyond the student's own pace, in a paper done well.
     for (
       let i = 0;
       !retake && accuracy != null && accuracy >= 0.7 && i < ordered.length;
       i++
     ) {
-      const pause = gapOf.get(ordered[i][0])!;
+      const pause = pauseOf.get(ordered[i][0])!;
       if (pause < Math.max(120, 4 * (medianGap ?? 0))) continue;
       let burst = 1;
       while (
@@ -672,7 +864,28 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
       correct: !!run.correct[q.id],
       classRate: classRate(q.id),
       seconds: gapOf.has(q.id) ? Math.round(gapOf.get(q.id)!) : null,
+      kind: kindOf(q),
+      tooFast: !!run.correct[q.id] && tooFast(q),
     }));
+    const kinds = QUESTION_PARTS.flatMap(([kind]): IntegrityKindStat[] => {
+      const own = parts[kind],
+        other = classPart.get(kind)!;
+      const whole = (n: number | null) => (n == null ? null : Math.round(n));
+      return own.total
+        ? [
+            {
+              kind,
+              total: own.total,
+              correct: own.correct,
+              classRate: other.rate,
+              seconds: whole(own.seconds),
+              classSeconds: whole(other.seconds),
+              expectedSeconds: whole(expected(kind)),
+              tooFast: rushedRight.filter((q) => kindOf(q) === kind).length,
+            },
+          ]
+        : [];
+    });
     const askAbout =
       level === "ok"
         ? []
@@ -691,6 +904,8 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
       correctCount: run.correctCount,
       total: run.total,
       durationSeconds: duration == null ? null : Math.round(duration),
+      timeLimitSeconds: limit == null ? null : Math.round(limit),
+      kinds,
       medianAnswerSeconds: medianGap == null ? null : Math.round(medianGap),
       practiceAnswers: run.practice.answers,
       practiceAccuracy,

@@ -1531,3 +1531,19 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+/* ---------- Báo cáo nghi vấn: bảng theo loại câu ---------- */
+.integrity-kind-table caption {
+  padding: 4px 0 8px;
+  text-align: left;
+  font-weight: 700;
+}
+@media (max-width: 900px) {
+  .integrity-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .integrity-question-table {
+    display: block;
+    overflow-x: auto;
+  }
+}

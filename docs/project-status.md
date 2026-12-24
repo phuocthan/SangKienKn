@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Báo cáo nghi vấn theo loại câu — 24/12/2026
+
+Xét riêng trắc nghiệm, Đúng/Sai (đủ các ý), trả lời ngắn; so với thời gian giáo viên cho. Chi tiết trong [session-handoff.md](session-handoff.md).
+
 ## Giáo viên nộp thay nhóm — 24/12/2026
 
 Có nút nộp thay ở từng nhóm, dùng được cả sau hạn. Xem [group-activities.md](group-activities.md).

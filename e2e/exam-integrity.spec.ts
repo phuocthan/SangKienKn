@@ -123,7 +123,10 @@ test("mock exam integrity: full screen, watermark, no going back, report", async
   // An exit seconds before submitting is not a sign.
   await expect(page.locator(".integrity-flags")).toHaveCount(0);
   await page.getByRole("button", { name: "Chi tiết" }).click();
-  await expect(page.locator(".integrity-question-table tbody tr")).toHaveCount(2);
+  await expect(
+    page.locator(".integrity-question-table:not(.integrity-kind-table) tbody tr"),
+  ).toHaveCount(2);
+  await expect(page.locator(".integrity-kind-table")).toContainText("Trắc nghiệm");
   await page
     .locator(".integrity-report")
     .screenshot({ path: "test-results/integrity-report.png" });
@@ -384,7 +387,15 @@ test("hunt form offers the integrity options and the chapter has a report", asyn
         ]
       : [],
     askAbout: [],
-    details: [],
+    details: [
+      { text: "Tính chu kì dao động", correct: true, classRate: 0.3, seconds: 11, kind: "short-answer", tooFast: true },
+    ],
+    timeLimitSeconds: 2700,
+    kinds: [
+      { kind: "multiple-choice", total: 16, correct: 14, classRate: 0.72, seconds: 24, classSeconds: 31, expectedSeconds: 73, tooFast: 0 },
+      { kind: "true-false", total: 3, correct: 3, classRate: 0.4, seconds: 26, classSeconds: 118, expectedSeconds: 219, tooFast: 2 },
+      { kind: "short-answer", total: 6, correct: 5, classRate: 0.45, seconds: 13, classSeconds: 84, expectedSeconds: 146, tooFast: 4 },
+    ],
   });
   await page.route("**/hunt-integrity-report", (route) =>
     route.fulfill({
@@ -415,6 +426,11 @@ test("hunt form offers the integrity options and the chapter has a report", asyn
   );
   await report.getByRole("button", { name: "Chi tiết" }).click();
   await expect(report).toContainText("Có thể do em làm ra nháp rồi điền một lượt.");
+  await expect(report).toContainText("37% của 45 phút");
+  await expect(
+    report.locator(".integrity-kind-table tbody tr").nth(1),
+  ).toContainText("Đúng/Sai3/3 (100%)40%26 giây");
+  await expect(report).toContainText("11 giây · quá nhanh");
   await report.getByText("Cách tính mức nghi vấn").click();
   await expect(report.locator(".integrity-groups section")).toHaveCount(4);
   await page.screenshot({ path: info.outputPath("report-help.png"), fullPage: true });
@@ -434,5 +450,8 @@ test("hunt form offers the integrity options and the chapter has a report", asyn
       ),
     ).toBe(true);
     await page.screenshot({ path: info.outputPath(`report-${width}.png`) });
+    await report
+      .locator(".integrity-details")
+      .screenshot({ path: info.outputPath(`details-${width}.png`) });
   }
 });
