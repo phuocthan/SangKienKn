@@ -79,6 +79,23 @@ export function studentHistory(
   };
 }
 
+/**
+ * Until 25/12/2026 the browser's "Bạn chưa trả lời câu này" box itself counted
+ * as leaving. It opened only when "Câu tiếp theo" was pressed on a question
+ * left unanswered, so a leave right before such an advance is the app's.
+ */
+export function withoutFalseLeaves(
+  leaves: number[],
+  /** Whether each advance passed an unanswered question. */
+  advances: { at: number; blank: boolean }[],
+) {
+  const real = leaves.filter(
+    (at) =>
+      !advances.some((a) => a.blank && a.at >= at && a.at - at <= 5000),
+  );
+  return { leaveTimes: real, falseLeaves: leaves.length - real.length };
+}
+
 /** A paper answered at least this far counts as really done. */
 const FULL_SHARE = 0.7;
 
@@ -127,6 +144,8 @@ export type IntegrityRunInput = {
   fullscreenExits: number;
   /** When the student left the paper (tab or full screen). */
   leaveTimes?: number[];
+  /** Leaves the app counted by mistake, already taken out of leaveTimes. */
+  falseLeaves?: number;
   client: RunClientInfo | null;
 };
 
@@ -816,6 +835,13 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
         run.tabWarnings ? "tabs" : "fullscreen",
         !gained ? 0 : away >= 3 ? 2 : away === 2 || forced ? 1 : 0,
         `${run.tabWarnings ? "Rời bài" : "Thoát toàn màn hình"} ${away} lần${forced ? ", bị tự nộp" : ""}${!gained ? " nhưng phần đã làm ít hoặc sai nhiều" : away === 1 && !forced ? " (có thể do vô tình)" : ""}`,
+      );
+    if (run.falseLeaves)
+      add(
+        "leave",
+        "falseleave",
+        0,
+        `${run.falseLeaves} lần app tính nhầm là rời bài khi em bấm sang câu lúc chưa trả lời (lỗi đã sửa 25/12/2026)${forced ? ", nên có thể em bị tự nộp oan" : ""}`,
       );
     // Left the paper, came back and got the next question right.
     const after = new Set<string>();

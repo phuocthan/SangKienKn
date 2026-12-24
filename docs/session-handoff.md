@@ -1,5 +1,11 @@
 # Bàn giao session GreenEdu
 
+## Tính oan "rời tab" khi bấm sang câu — 25/12/2026
+
+Học sinh phản ánh ở Săn thưởng. Đã tái hiện trên Chrome thật: đóng hộp `confirm()` ("Bạn chưa trả lời câu này…", hộp Nộp bài) sinh blur (`hasFocus=false`) rồi focus sau 1 ms, app cộng một lần rời tab. Sửa bằng `src/leave-watch.ts` dùng chung phòng thi và Luyện tập: trang ẩn tính ngay; chỉ mất tiêu điểm phải kéo dài quá 2 giây. Báo cáo nghi vấn bỏ lần rời trong vòng 5 giây trước khi sang câu còn trống (`withoutFalseLeaves`), ghi chú số lần tính nhầm. Dữ liệu gốc và số lần rời tab ở các danh sách khác giữ nguyên. Ba bài Chương II bị tự nộp vì rời tab (11/2: 41 Tuấn đề 1, 38 Thư đề 2; 11/6: 18 Minh đề 1) : người dùng yêu cầu xóa để các em làm lại.
+
+**Cho làm lại**: nút ở danh sách lượt săn thưởng (chỉ bài `reason='tabs'`), API `POST /api/learning/exam-runs/:id/retake`. Xóa lượt, điểm chưa duyệt, câu sai do lượt đó và trả vé; giữ giờ học; bản sao nằm ở bảng mới `voided_exam_runs`. Từ chối nếu điểm thưởng đã duyệt. Học sinh đã xem được đáp án nên nên đổi đề trước. Việc xóa ba bài trên production **chưa làm** ở thời điểm ghi: cần Railway có bản này và người dùng xác nhận tên.
+
 ## Báo cáo nghi vấn: loại câu, nhịp làm và thời gian cho phép — 24/12/2026
 
 Theo góp ý người dùng (`server/integrity-report.ts`):

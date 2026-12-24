@@ -1,3 +1,4 @@
+import { watchLeaving } from "./leave-watch";
 import { DEFAULT_SESSION_POLICY } from "../shared/session-policy";
 import { AnswerFields } from "./AnswerFields";
 import { answerComplete, type QuestionAnswer } from "../shared/question-types";
@@ -98,6 +99,24 @@ export function Learning({
   const [busy, setBusy] = useState(false);
   const [deletingExam, setDeletingExam] = useState<ExamDefinition | null>(null);
   const [deleteError, setDeleteError] = useState("");
+  const [retaking, setRetaking] = useState<
+    LearningOverview["runs"][number] | null
+  >(null);
+  async function allowRetake() {
+    if (busy || !retaking) return;
+    setBusy(true);
+    setDeleteError("");
+    try {
+      await api(`/learning/exam-runs/${retaking.id}/retake`, {});
+      setNotice(`Đã xóa bài bị tự nộp. ${retaking.studentName} làm lại được.`);
+      setRetaking(null);
+      await refresh();
+    } catch (e) {
+      setDeleteError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
   function askDelete(exam: ExamDefinition) {
     setDeleteError("");
     setDeletingExam(exam);
@@ -565,6 +584,50 @@ export function Learning({
               onClick={dismissCreatedOnlineExam}
             >
               {createdOnlineExam.scheduledStartAt ? "Đã hiểu" : "Để sau"}
+            </button>
+          </div>
+        </Modal>
+      )}
+      {retaking && (
+        <Modal
+          title="Cho làm lại bài săn thưởng"
+          dismissible={!busy}
+          onClose={() => setRetaking(null)}
+        >
+          <p>
+            Xóa bài <strong>{retaking.title}</strong> của{" "}
+            <strong>{retaking.studentName}</strong>
+            {retaking.score == null
+              ? ""
+              : ` (${retaking.score.toLocaleString("vi-VN")} điểm)`}
+            ?
+          </p>
+          <p>
+            Điểm và câu sai của lượt này bị xóa, em được trả lại vé. Giờ học đã
+            cộng vẫn giữ. Em đã xem được đáp án sau khi bị nộp, nên thầy cô có
+            thể tải đề khác trước khi cho làm lại.
+          </p>
+          {deleteError && (
+            <p className="error-banner" role="alert">
+              {deleteError}
+            </p>
+          )}
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy}
+              onClick={() => setRetaking(null)}
+            >
+              Hủy
+            </button>
+            <button
+              type="button"
+              className="button danger"
+              disabled={busy}
+              onClick={() => void allowRetake()}
+            >
+              {busy ? "Đang xóa…" : "Xóa và cho làm lại"}
             </button>
           </div>
         </Modal>
@@ -1363,8 +1426,21 @@ export function Learning({
                           ? `· Làm trong ${workTime(Math.round(r.elapsedMs / 1000))} `
                           : ""}
                         · {r.warnings} lần rời tab
+                        {r.canRetake && " · Bị tự nộp"}
                       </p>
                     </div>
+                    {r.canRetake && !user.readOnly && (
+                      <button
+                        className="button outline small"
+                        disabled={busy}
+                        onClick={() => {
+                          setDeleteError("");
+                          setRetaking(r);
+                        }}
+                      >
+                        Cho làm lại
+                      </button>
+                    )}
                     <button
                       className="button secondary small"
                       onClick={() => openRun(r.id)}
@@ -1725,8 +1801,7 @@ function ExamRoom({
       });
     void refresh();
     const poll = setInterval(() => void refresh(), 4000);
-    let away = false,
-      idleExited = false;
+    let idleExited = false;
     lastActivity.current = Date.now();
     const interaction = (event: Event) => {
       if (event.isTrusted && !document.hidden && document.hasFocus()) {
@@ -1760,10 +1835,9 @@ function ExamRoom({
         setWarningPopup(true);
       }
     }, 1000);
-    const visibility = () => {
-      const left = document.hidden || !document.hasFocus();
-      if (!teacher && left && !away && current.current?.status === "active") {
-        away = true;
+    const stopWatching = watchLeaving(
+      () => {
+        if (teacher || current.current?.status !== "active") return;
         tabs.current.push(crypto.randomUUID());
         const warnings = current.current.warnings + tabs.current.length;
         if (
@@ -1779,35 +1853,28 @@ function ExamRoom({
         }
         persist();
         void enqueue(sync);
-      } else if (!left) {
-        away = false;
-        void refresh();
-      }
-    };
+      },
+      () => void refresh(),
+    );
     ["pointerdown", "keydown", "wheel", "touchmove"].forEach((name) =>
       window.addEventListener(name, interaction, {
         passive: true,
         capture: true,
       }),
     );
-    window.addEventListener("blur", visibility);
-    window.addEventListener("focus", visibility);
     const online = () => void refresh();
     const beforeUnload = (e: BeforeUnloadEvent) => {
       if (current.current?.status === "active" && !teacher) {
         e.preventDefault();
       }
     };
-    document.addEventListener("visibilitychange", visibility);
     window.addEventListener("online", online);
     window.addEventListener("beforeunload", beforeUnload);
     return () => {
       mounted.current = false;
       clearInterval(poll);
       clearInterval(timer);
-      document.removeEventListener("visibilitychange", visibility);
-      window.removeEventListener("blur", visibility);
-      window.removeEventListener("focus", visibility);
+      stopWatching();
       ["pointerdown", "keydown", "wheel", "touchmove"].forEach((name) =>
         window.removeEventListener(name, interaction, true),
       );

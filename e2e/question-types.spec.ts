@@ -246,13 +246,46 @@ test("exam deduplicates blur and hidden events and locks answers at the offline 
   );
   expect(start.ok()).toBeTruthy();
   const run = await start.json();
+  // A fresh load: the signed-in page may still be writing its own hash.
+  await page.goto("about:blank");
   await page.goto("/#learning=learning-class&exam=" + run.id);
-  await page.reload();
   await expect(page.locator(".exam-room")).toBeVisible();
   await page.locator(".choices .choice").first().click();
   await expect(page.locator(".info-panel")).toContainText("Đáp án đã lưu");
+  const focus = (value: boolean) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "hasFocus", {
+        configurable: true,
+        value: () => value,
+      });
+      window.dispatchEvent(new Event(value ? "focus" : "blur"));
+    }, value);
+  const warnings = async () =>
+    (
+      await (
+        await page.request.get("/api/learning/exam-runs/" + run.id)
+      ).json()
+    ).warnings;
+  // Chrome closes its own question box with blur, then focus: not a leave.
+  await page.evaluate(() => {
+    const seen = document.hasFocus;
+    document.hasFocus = () => false;
+    window.dispatchEvent(new Event("blur"));
+    document.hasFocus = seen;
+    window.dispatchEvent(new Event("focus"));
+  });
+  await focus(false);
+  await page.waitForTimeout(700);
+  await focus(true);
+  await page.waitForTimeout(2600);
+  expect(await warnings()).toBe(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Another window in front for longer is one.
+  await focus(false);
+  await expect.poll(warnings, { timeout: 6000 }).toBe(1);
+  await focus(true);
   await context.setOffline(true);
-  for (let i = 0; i < 4; i++)
+  for (let i = 0; i < 3; i++)
     await page.evaluate(() => {
       Object.defineProperty(document, "hasFocus", {
         configurable: true,
@@ -484,8 +517,9 @@ test("leaving study or becoming idle ends only the study session and shows an in
   );
   await page.evaluate(() => {
     for(let i=0;i<4;i++){
-      Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>false});window.dispatchEvent(new Event('blur'));
-      Object.defineProperty(document,'hasFocus',{configurable:true,value:()=>true});window.dispatchEvent(new Event('focus'));
+      for(const hidden of [true,false]){
+        Object.defineProperty(document,'hidden',{configurable:true,value:hidden});document.dispatchEvent(new Event('visibilitychange'));
+      }
     }
   });
   await stop;

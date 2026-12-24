@@ -131,6 +131,8 @@ export type LearningOverview = {
   huntTeacherControlled?: boolean;
   huntPaperSlots?: boolean;
   examDeletion?: boolean;
+  /** The teacher can reopen a hunt handed in because of "rời tab". */
+  huntRetakes?: boolean;
   examScheduling?: boolean;
   examEditing?: boolean;
   examProgressCredit?: boolean;
@@ -169,6 +171,8 @@ export type LearningOverview = {
     warnings: number;
     /** Start to submission, capped at the deadline; absent on older servers. */
     elapsedMs?: number | null;
+    /** Handed in by the app because of "rời tab"; teachers only. */
+    canRetake?: boolean;
   }[];
   reviews: {
     id: string;

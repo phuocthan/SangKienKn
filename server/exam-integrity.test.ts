@@ -668,6 +668,68 @@ test("online exam: integrity is saved, applied per student and reported", async 
   assert.deepEqual(report.data.settings.drawCounts, { "multiple-choice": 2 });
 });
 
+test("online exam: leaves caused by the browser's own question box are discounted", async (t) => {
+  const f = await fixture(t);
+  const created = await f.request(
+    "/classrooms/class-demo/exams",
+    {
+      title: "Hộp hỏi",
+      delivery: "online",
+      source: "upload",
+      chapterIds: ["chapter-1"],
+      preparationMinutes: 0,
+      durationMinutes: 10,
+      integrity: { ...NO_INTEGRITY, sequential: true },
+      questions: paper.map(([text, choices, correctIndex]) => ({
+        chapterId: "chapter-1",
+        question: { text, lesson: "Dao động", choices: [...choices], correctIndex, explanation: "Đọc." },
+      })),
+    },
+    f.teacher,
+  );
+  const id = created.data.id;
+  await f.request(`/learning/exams/${id}/open`, {}, f.teacher);
+  const started = (
+    await f.request(
+      "/classrooms/class-demo/exam-runs",
+      { examId: id, requestId: randomUUID() },
+      f.student,
+    )
+  ).data;
+  const url = `/learning/exam-runs/${started.id}`;
+  const run = (await f.request(url, undefined, f.student)).data;
+  const leave = () => f.request(`${url}/tab`, { eventId: randomUUID() }, f.student);
+  await f.request(
+    `${url}/answers`,
+    { revision: run.revision, answers: { [run.questions[0].id]: 0 } },
+    f.student,
+  );
+  f.advance(20000);
+  // Really left an answered question, then went on.
+  await leave();
+  f.advance(1000);
+  await f.request(`${url}/advance`, { from: 0 }, f.student);
+  f.advance(20000);
+  // "Bạn chưa trả lời câu này" counted itself, then the blank question passed.
+  await leave();
+  f.advance(1000);
+  await f.request(`${url}/advance`, { from: 1 }, f.student);
+  f.advance(30000);
+  await f.request(`${url}/submit`, {}, f.student);
+  f.advance(11 * 60000);
+  const row = (
+    await f.request(`/learning/exams/${id}/integrity-report`, undefined, f.teacher)
+  ).data.rows[0];
+  assert.equal(row.tabWarnings, 1);
+  assert.ok(
+    row.flags.some(
+      (flag: { code: string; label: string }) =>
+        flag.code === "falseleave" && /^1 lần app tính nhầm/.test(flag.label),
+    ),
+    JSON.stringify(row.flags),
+  );
+});
+
 test("report compares a run only with practice and exams from before it started", () => {
   const db = new DatabaseSync(":memory:");
   db.exec(`

@@ -3,6 +3,7 @@ import {
   DEFAULT_SESSION_POLICY,
   type SessionPolicy,
 } from "../shared/session-policy";
+import { watchLeaving } from "./leave-watch";
 import { closeInvalidStudy, flushStudyClosures } from "./session-end";
 import { AnswerFields } from "./AnswerFields";
 import { answerComplete, type QuestionAnswer } from "../shared/question-types";
@@ -162,8 +163,7 @@ export function Practice({
       disposed = false,
       sending = false,
       failed = false,
-      exited = false,
-      away = false;
+      exited = false;
     let lastTick = performance.now(),
       pendingTabs: string[] = [];
     let policy = { ...DEFAULT_SESSION_POLICY };
@@ -356,13 +356,14 @@ export function Practice({
     const visibility = () => {
       lastTick = performance.now();
       setHidden(document.hidden);
-      const left = document.hidden || !document.hasFocus();
-      if (left && !away && !exited) {
+    };
+    const stopWatching = watchLeaving(
+      () => {
+        if (exited) return;
         if (sessionId && !supportsRules) {
           exitStudy("away");
           return;
         }
-        away = true;
         pausedRef.current = true;
         setPaused(true);
         const id = crypto.randomUUID();
@@ -377,11 +378,9 @@ export function Practice({
         if (count >= policy.warningTabs) setTabWarning(true);
         void syncTabs();
         void heartbeat();
-      } else if (!left) {
-        away = false;
-        void heartbeat();
-      }
-    };
+      },
+      () => void heartbeat(),
+    );
     const connection = () => {
       setOffline(!navigator.onLine);
       lastTick = performance.now();
@@ -407,6 +406,7 @@ export function Practice({
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("blur", visibility);
       window.removeEventListener("focus", visibility);
+      stopWatching();
       window.removeEventListener("online", connection);
       window.removeEventListener("offline", connection);
       if (sessionId) {

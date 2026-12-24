@@ -2448,3 +2448,89 @@ test("hunt papers take the integrity options: drawn per part, one question at a 
     403,
   );
 });
+
+test("a hunt handed in for leaving the tab can be reopened by its teacher: ticket, mistakes and paper are given back", async (t) => {
+  const f = await fixture(t);
+  f.eligible();
+  await f.post(
+    "/chapters/chapter-1/hunt-access",
+    {
+      enabled: true,
+      preparationMinutes: 0,
+      tabLimit: 1,
+      papers: [
+        {
+          slot: 1,
+          questions: [0, 1, 2].map((i) => ({
+            chapterId: "chapter-1",
+            question: {
+              text: `Làm lại câu ${i}`,
+              choices: ["Đúng", "Sai", "C", "D"],
+              correctIndex: 0,
+              lesson: "Bài luyện tập chung",
+              explanation: "Chọn A",
+            },
+          })),
+        },
+      ],
+    },
+    f.teacher,
+  );
+  const { id } = await f.start({ chapterId: "chapter-1" });
+  const retake = (cookie: string) =>
+    f.request(`/learning/exam-runs/${id}/retake`, {}, cookie);
+  assert.equal((await retake(f.teacher)).status, 409, "still being done");
+  f.advance(5000);
+  const forced = await f.post(`/learning/exam-runs/${id}/tab`, {
+    eventId: randomUUID(),
+  });
+  assert.equal(forced.status, "submitted");
+  const count = (sql: string) => Number(f.db.prepare(sql).get(id)!.n);
+  const open = () =>
+    Number(
+      f.db
+        .prepare(
+          "SELECT COUNT(*) n FROM corrections WHERE student_id='student-demo' AND resolved=0",
+        )
+        .get()!.n,
+    );
+  assert.ok(open() >= 3);
+  const seconds = () =>
+    f.db
+      .prepare(
+        "SELECT seconds FROM progress WHERE student_id='student-demo' AND chapter_id='chapter-1'",
+      )
+      .get()!.seconds;
+  const learned = seconds();
+  assert.equal((await retake(f.student)).status, 403);
+  assert.equal((await retake(f.other)).status, 403);
+  const runs = (cookie: string) =>
+    f.read("/classrooms/class-demo/learning", cookie).then((d) => d.runs);
+  assert.equal((await runs(f.teacher))[0].canRetake, true);
+  assert.equal((await runs(f.student))[0].canRetake, undefined);
+
+  assert.equal((await retake(f.teacher)).status, 200);
+  assert.equal((await retake(f.teacher)).status, 404);
+  for (const sql of [
+    "SELECT COUNT(*) n FROM exam_runs WHERE id=?",
+    "SELECT COUNT(*) n FROM exam_tab_events WHERE run_id=?",
+    "SELECT COUNT(*) n FROM hunt_run_papers WHERE run_id=?",
+    "SELECT COUNT(*) n FROM learning_tickets WHERE used_by=?",
+  ])
+    assert.equal(count(sql), 0, sql);
+  assert.equal(count("SELECT COUNT(*) n FROM voided_exam_runs WHERE run_id=?"), 1);
+  assert.equal(open(), 0);
+  assert.equal(seconds(), learned);
+  // Same ticket, same paper, a clean run.
+  const again = await f.start({ chapterId: "chapter-1" });
+  assert.notEqual(again.id, id);
+  const fresh = await f.read(`/learning/exam-runs/${again.id}`);
+  assert.equal(fresh.warnings, 0);
+  assert.equal(fresh.questions.length, 3);
+  // A hunt the student handed in stays.
+  await f.post(`/learning/exam-runs/${again.id}/submit`, {});
+  assert.equal(
+    (await f.request(`/learning/exam-runs/${again.id}/retake`, {}, f.teacher)).status,
+    409,
+  );
+});

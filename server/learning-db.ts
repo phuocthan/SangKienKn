@@ -105,6 +105,11 @@ export function ensureLearningSchema(db: DatabaseSync) {
     run_id TEXT PRIMARY KEY, student_id TEXT NOT NULL REFERENCES users(id),
     chapter_id TEXT NOT NULL REFERENCES chapters(id), credited_ms INTEGER NOT NULL CHECK(credited_ms>=0)
   )`);
+  // Copies of hunts a teacher let the student do again (25/12/2026).
+  db.exec(`CREATE TABLE IF NOT EXISTS voided_exam_runs (
+    run_id TEXT PRIMARY KEY, student_id TEXT NOT NULL, classroom_id TEXT NOT NULL,
+    chapter_id TEXT, data TEXT NOT NULL, voided_by TEXT NOT NULL, voided_at INTEGER NOT NULL
+  )`);
   const columns = new Set(
     db
       .prepare("PRAGMA table_info(exam_runs)")

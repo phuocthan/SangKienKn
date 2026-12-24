@@ -12,6 +12,7 @@ import {
   huntPaperFingerprint,
 } from "./hunt-papers.js";
 import {
+  answerComplete,
   answerCorrect,
   statementCorrectness,
   storedAnswer,
@@ -72,6 +73,7 @@ import {
   firstAttemptPractice,
   runClientInfo,
   studentHistory,
+  withoutFalseLeaves,
 } from "./integrity-report.js";
 
 type Context = {
@@ -791,6 +793,7 @@ export function registerLearningRoutes(
       serverNow: now(),
       onlineExamGroups: true,
       examDeletion: true,
+      huntRetakes: true,
       examScheduling: true,
       examEditing: true,
       huntPaperSlots: true,
@@ -903,6 +906,12 @@ export function registerLearningRoutes(
           deadlineAt: r.deadline_at,
           warnings: r.warnings,
           elapsedMs: runElapsedMs(r),
+          ...(req.user!.role === "teacher" &&
+          r.kind === "hunt" &&
+          r.status === "submitted" &&
+          r.reason === "tabs"
+            ? { canRetake: true }
+            : {}),
         })),
       reviews: db
         .prepare(
@@ -2715,6 +2724,29 @@ export function registerLearningRoutes(
             answerCorrect(q, answers[q.id], q.gradingVersion === 2),
           ]),
         );
+        const times = (sql: string) =>
+          db
+            .prepare(sql)
+            .all(r.id)
+            .map((e) => Number(e.at));
+        const advances = times(
+          "SELECT at FROM run_integrity_events WHERE kind='online' AND run_id=? AND type='advance' ORDER BY at",
+        ).map((at, i) => ({
+          at,
+          blank:
+            !!questions[i] &&
+            !answerComplete(questions[i], answers[questions[i].id]),
+        }));
+        const tabs = withoutFalseLeaves(
+            times("SELECT created_at AS at FROM exam_tab_events WHERE run_id=?"),
+            advances,
+          ),
+          exits = withoutFalseLeaves(
+            times(
+              "SELECT at FROM run_integrity_events WHERE kind='online' AND run_id=? AND type='fullscreen-exit'",
+            ),
+            advances,
+          );
         return {
           runId: String(r.id),
           studentId: student,
@@ -2759,15 +2791,10 @@ export function registerLearningRoutes(
             ids,
             Number(r.started_at),
           ),
-          tabWarnings: Number(r.warnings),
           fullscreenExits: fullscreenExits(db, "online", String(r.id)),
-          leaveTimes: db
-            .prepare(
-              `SELECT created_at AS at FROM exam_tab_events WHERE run_id=?
-              UNION ALL SELECT at FROM run_integrity_events WHERE kind='online' AND run_id=? AND type='fullscreen-exit'`,
-            )
-            .all(r.id, r.id)
-            .map((e) => Number(e.at)),
+          tabWarnings: tabs.leaveTimes.length,
+          leaveTimes: [...tabs.leaveTimes, ...exits.leaveTimes],
+          falseLeaves: tabs.falseLeaves,
           client: runClientInfo(db, "online", String(r.id)),
         };
       }),
@@ -2818,6 +2845,69 @@ export function registerLearningRoutes(
       now(),
     );
     res.json(viewRun(r, req.user!.role));
+  });
+  /**
+   * Lets a student do a hunt again after the app handed it in for "rời tab":
+   * the run, its score and its mistakes go away and the ticket is given back.
+   * The study time already earned stays, and voided_exam_runs keeps a copy.
+   */
+  app.post("/api/learning/exam-runs/:id/retake", (req: AppRequest, res) => {
+    teacher(req);
+    const r = ownedRun(req);
+    sweepLearningExams(db, now());
+    if (r.kind !== "hunt" || r.status !== "submitted" || r.reason !== "tabs")
+      fail(409, "Chỉ mở lại được bài săn thưởng bị tự nộp do rời tab.");
+    const reward = db
+      .prepare("SELECT * FROM learning_rewards WHERE source=?")
+      .get(`exam:${r.id}`);
+    if (reward?.status === "approved")
+      fail(409, "Bài này đã được duyệt điểm thưởng nên không mở lại được.");
+    const all = (sql: string) => db.prepare(sql).all(r.id);
+    const copy = {
+      run: r,
+      tabs: all("SELECT * FROM exam_tab_events WHERE run_id=?"),
+      events: all(
+        "SELECT * FROM run_integrity_events WHERE kind='online' AND run_id=?",
+      ),
+      integrity: all(
+        "SELECT * FROM run_integrity WHERE kind='online' AND run_id=?",
+      ),
+      paper: all("SELECT * FROM hunt_run_papers WHERE run_id=?"),
+      ticket: all("SELECT * FROM learning_tickets WHERE used_by=?"),
+      reward: reward ?? null,
+    };
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.prepare("INSERT INTO voided_exam_runs VALUES(?,?,?,?,?,?,?)").run(
+        r.id,
+        r.student_id,
+        r.classroom_id,
+        r.chapter_id,
+        JSON.stringify(copy),
+        req.user!.id,
+        now(),
+      );
+      // Mistakes this submission added would block the next hunt.
+      for (const q of json<Snapshot[]>(r.questions))
+        db.prepare(
+          "DELETE FROM corrections WHERE student_id=? AND question_id=? AND resolved=0 AND updated_at=?",
+        ).run(r.student_id, q.id, r.submitted_at);
+      db.prepare("DELETE FROM learning_rewards WHERE source=?").run(
+        `exam:${r.id}`,
+      );
+      db.prepare("UPDATE learning_tickets SET used_by=NULL WHERE used_by=?").run(
+        r.id,
+      );
+      db.prepare("DELETE FROM exam_tab_events WHERE run_id=?").run(r.id);
+      db.prepare("DELETE FROM exam_activity WHERE run_id=?").run(r.id);
+      deleteRunIntegrity(db, "online", String(r.id));
+      db.prepare("DELETE FROM exam_runs WHERE id=?").run(r.id);
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+    res.json({ ok: true });
   });
   app.post("/api/learning/rewards/:id/review", (req: AppRequest, res) => {
     teacher(req);

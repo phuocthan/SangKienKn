@@ -3,7 +3,7 @@ import { navigateTo } from "./navigation";
 
 test("teacher reward workspace reopens an expired paper and closes an active paper using the same server state as its dialog", async ({
   page,
-}) => {
+}, info) => {
   expect(
     (
       await page.request.post("/api/auth/login", {
@@ -11,7 +11,12 @@ test("teacher reward workspace reopens an expired paper and closes an active pap
       })
     ).ok(),
   ).toBe(true);
-  let open = false;
+  let open = false,
+    forced = true;
+  await page.route("**/api/learning/exam-runs/forced/retake", (route) => {
+    forced = false;
+    return route.fulfill({ json: { ok: true } });
+  });
   await page.route(
     "**/api/classrooms/learning-class/learning",
     async (route) => {
@@ -55,6 +60,20 @@ test("teacher reward workspace reopens an expired paper and closes an active pap
           score: null,
           elapsedMs: null,
         },
+        ...(forced
+          ? [
+              {
+                ...run,
+                id: "forced",
+                studentName: "Em bị nộp",
+                status: "submitted",
+                score: 2.8,
+                warnings: 3,
+                elapsedMs: 400000,
+                canRetake: true,
+              },
+            ]
+          : []),
       ];
       await route.fulfill({ response, json: data });
     },
@@ -70,6 +89,14 @@ test("teacher reward workspace reopens an expired paper and closes an active pap
   await expect(page.getByText(/Em đang làm · Đang làm/)).not.toContainText(
     "Làm trong",
   );
+  await expect(page.getByRole("button", { name: "Cho làm lại" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Cho làm lại" }).click();
+  const retake = page.getByRole("dialog", { name: "Cho làm lại bài săn thưởng" });
+  await expect(retake).toContainText("Em bị nộp (2,8 điểm)");
+  await page.screenshot({ path: info.outputPath("retake.png") });
+  await retake.getByRole("button", { name: "Xóa và cho làm lại" }).click();
+  await expect(page.getByText("Em bị nộp làm lại được.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cho làm lại" })).toHaveCount(0);
   const row = page
     .locator(".learning-row")
     .filter({ has: page.getByText("Chương ôn I", { exact: true }) })
