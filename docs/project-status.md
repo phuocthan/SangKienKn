@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Yếu tố nghi vấn chia 4 nhóm — 24/12/2026
+
+Thay cách tính 18/12: giảm nghi nhầm, thêm dấu hiệu tra cứu khi rời bài, đúng câu khó quá nhanh, đề có thể lộ. Chi tiết ở [session-handoff.md](session-handoff.md).
+
 ## Báo cáo nghi vấn Săn thưởng theo từng đề — 24/12/2026
 
 Chọn Đề 1/2/3 trong báo cáo của mỗi chương; bảng vừa khung, thấy đủ dấu hiệu. Chi tiết ở [session-handoff.md](session-handoff.md).

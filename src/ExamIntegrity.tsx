@@ -5,6 +5,7 @@ import {
   drawPlanError,
   drawnCount,
   type ExamIntegrity,
+  type IntegrityFlagGroup,
   type IntegrityReport,
   type IntegrityReportRow,
   type RunIntegrityView,
@@ -243,9 +244,126 @@ const LEVEL = {
   ok: "Bình thường",
 } as const;
 
+const GROUPS: { id: IntegrityFlagGroup; name: string; rules: string[] }[] = [
+  {
+    id: "copy",
+    name: "Giống bài, chung máy",
+    rules: [
+      "Mạnh: từ 4 câu sai chọn y hệt một bạn, khó trùng ngẫu nhiên khi so với cách cả lớp chọn sai.",
+      "Vừa: hai tài khoản làm trên cùng một trình duyệt (nhẹ nếu là máy nhiều bạn dùng chung).",
+      "Nhẹ: làm sau khi từ 5 bạn đã nộp cùng đề, nhanh hẳn và đạt từ 8 điểm.",
+    ],
+  },
+  {
+    id: "ability",
+    name: "Kết quả khác năng lực",
+    rules: [
+      "Vừa: đúng cao hơn luyện tập từ 30%, đã trừ phần cả lớp cùng tăng do đề dễ.",
+      "Vừa: từ 8 điểm và cao hơn trung bình các bài trước ít nhất 3 điểm.",
+      "Vừa: đúng phần lớn câu khó nhưng sai nhiều câu dễ.",
+      "Luyện tập và các bài khác chỉ tính đến lúc em bắt đầu làm bài này.",
+    ],
+  },
+  {
+    id: "speed",
+    name: "Tốc độ trả lời",
+    rules: [
+      "Vừa đến mạnh: xong dưới 40% (hoặc 25%) thời gian trung vị của lớp mà đạt từ 8 điểm.",
+      "Vừa: đúng từ 3 câu khó, mỗi câu chưa đến 10 giây; hoặc cả bài dưới 6 giây/câu mà vẫn đúng nhiều.",
+      "Vừa: dừng lâu rồi điền liền từ 5 câu và đúng phần lớn.",
+      "Nhẹ: câu dễ hay khó đều mất thời gian như nhau.",
+    ],
+  },
+  {
+    id: "leave",
+    name: "Rời bài làm",
+    rules: [
+      "Vừa: rời bài rồi quay lại trả lời đúng ngay câu kế tiếp, từ 2 lần.",
+      "Nhẹ đến vừa: rời tab hoặc thoát toàn màn hình từ 2 lần.",
+    ],
+  },
+];
+const GROUP_NAME = Object.fromEntries(
+  GROUPS.map((group) => [group.id, group.name]),
+) as Record<IntegrityFlagGroup, string>;
+const STRENGTH = ["ghi chú", "nhẹ", "vừa", "mạnh"];
+/** Harmless reasons and a way to check, per sign. */
+const ADVICE: Record<string, { maybe: string; check: string }> = {
+  copy: {
+    maybe: "hai em học chung nên sai giống nhau",
+    check: "hỏi riêng từng em cách làm một câu cả hai cùng sai",
+  },
+  device: {
+    maybe: "anh chị em hoặc bạn mượn chung máy",
+    check: "hỏi em làm bài trên máy của ai",
+  },
+  late: {
+    maybe: "em đã ôn kỹ trước khi làm",
+    check: "cho em làm một câu cùng dạng nhưng đổi số",
+  },
+  gap: {
+    maybe: "em luyện tập qua loa nhưng làm bài nghiêm túc",
+    check: "cho em giải lại 1–2 câu khó",
+  },
+  history: {
+    maybe: "em vừa tiến bộ hoặc đề đúng phần em chắc",
+    check: "cho em giải lại 1–2 câu khó",
+  },
+  difficulty: {
+    maybe: "em cẩu thả ở câu dễ",
+    check: "hỏi cách làm câu khó em đã đúng",
+  },
+  fast: {
+    maybe: "em đã thạo dạng bài",
+    check: "xem nháp hoặc cho em giải lại một câu tính toán",
+  },
+  quick: {
+    maybe: "em làm ra nháp trước rồi mới chọn đáp án",
+    check: "xem nháp của em",
+  },
+  hardquick: {
+    maybe: "em làm ra nháp trước, hoặc từng gặp câu này",
+    check: "cho em giải lại đúng các câu khó đó",
+  },
+  burst: {
+    maybe: "em làm ra nháp rồi điền một lượt",
+    check: "xem nháp của em",
+  },
+  steady: {
+    maybe: "em làm đều tay",
+    check: "chỉ nên xét khi có thêm dấu hiệu khác",
+  },
+  tabs: {
+    maybe: "có thông báo, cuộc gọi hoặc bấm nhầm",
+    check: "hỏi em đã mở gì khi rời bài",
+  },
+  fullscreen: {
+    maybe: "bấm nhầm phím Esc hoặc máy tự thoát",
+    check: "hỏi em lý do thoát",
+  },
+  lookup: {
+    maybe: "em tính ở ứng dụng máy tính cầm tay",
+    check: "hỏi lại đúng các câu em trả lời sau khi quay lại",
+  },
+};
+
 function RowDetails({ row }: { row: IntegrityReportRow }) {
+  const advice = row.flags.filter((flag) => flag.weight && ADVICE[flag.code]);
   return (
     <div className="integrity-details">
+      {advice.length > 0 && (
+        <div>
+          <strong>Cân nhắc và kiểm chứng</strong>
+          <ul>
+            {advice.map((flag) => (
+              <li key={flag.code}>
+                {flag.label}. <em>Có thể do {ADVICE[flag.code].maybe}.</em>{" "}
+                Nên {ADVICE[flag.code].check}.
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {row.askAbout.length > 0 && (
         <div>
           <strong>Gợi ý hỏi lại</strong> (câu em làm đúng nhưng phần lớn lớp
@@ -411,43 +529,30 @@ export function IntegrityReportView({
       )}
       <details className="integrity-help">
         <summary>Cách tính mức nghi vấn</summary>
-        <ul>
-          <li>
-            Mỗi dấu hiệu có số điểm (ghi trong ngoặc). Tổng từ 2 là “Cần xem”,
-            từ 4 là “Nghi vấn cao”. Dấu hiệu 0 điểm chỉ để ghi chú.
-          </li>
-          <li>
-            <strong>Giống bài bạn (3):</strong> nhiều câu sai chọn y hệt một bạn,
-            đã trừ phần trùng do cả lớp hay chọn cùng một phương án nhiễu.
-          </li>
-          <li>
-            <strong>Cùng trình duyệt (3):</strong> hai tài khoản làm bài trên cùng
-            một trình duyệt.
-          </li>
-          <li>
-            <strong>Làm quá nhanh (2–3), điểm vượt luyện tập (2), vượt các bài
-            trước (2):</strong> điểm cao nhưng thời gian quá ngắn so với lớp,
-            hoặc cao hơn hẳn năng lực khi luyện tập (lần đầu làm mỗi câu) và các
-            bài kiểm tra trước.
-          </li>
-          <li>
-            Luyện tập và các bài khác chỉ tính đến lúc em bắt đầu làm bài này,
-            nên học thêm về sau không làm mất dấu hiệu.
-          </li>
-          <li>
-            <strong>Đúng câu khó, sai câu dễ (2):</strong> đúng phần lớn câu mà
-            lớp ít người đúng nhưng lại sai nhiều câu cả lớp làm đúng.
-          </li>
-          <li>
-            <strong>Nhịp trả lời (1–2):</strong> mỗi câu khoảng vài giây mà vẫn
-            đúng nhiều, nhịp đều như chụp đề chờ kết quả, hoặc dừng lâu rồi điền
-            dồn nhiều câu.
-          </li>
-          <li>
-            <strong>Rời tab, thoát toàn màn hình:</strong> 1 lần chỉ ghi chú vì
-            thường do vô tình; từ 2 lần mới tính điểm.
-          </li>
-        </ul>
+        <p>
+          Dấu hiệu chia thành 4 nhóm. <strong>Cần xem</strong>: có ít nhất một
+          dấu hiệu vừa hoặc mạnh, hay từ hai dấu hiệu nhẹ.{" "}
+          <strong>Nghi vấn cao</strong>: có dấu hiệu rõ ở nhiều nhóm. Riêng
+          nhóm đầu có thể tự lên mức cao khi vừa giống bài bạn vừa có thêm dấu
+          hiệu khác trong nhóm.
+        </p>
+        <div className="integrity-groups">
+          {GROUPS.map((group) => (
+            <section key={group.id}>
+              <strong>{group.name}</strong>
+              <ul>
+                {group.rules.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <p className="muted">
+          Không tính: đáp án gửi dồn do mất mạng, đánh nhanh cuối giờ mà sai
+          nhiều, rời tab 1 lần, rời tab nhưng phần đã làm vẫn sai nhiều (chỉ ghi
+          chú).
+        </p>
       </details>
       <label className="integrity-all">
         <input
@@ -491,7 +596,17 @@ export function IntegrityReportView({
                       <span className={`integrity-level ${row.level}`}>
                         {LEVEL[row.level]}
                       </span>
-                      <small> ({row.weight} điểm)</small>
+                      {row.level !== "ok" && (
+                        <small>
+                          {[
+                            ...new Set(
+                              row.flags
+                                .filter((flag) => flag.weight && flag.group)
+                                .map((flag) => GROUP_NAME[flag.group]),
+                            ),
+                          ].join(" · ")}
+                        </small>
+                      )}
                     </td>
                     <td className="integrity-signs">
                       {row.flags.length ? (
@@ -502,7 +617,9 @@ export function IntegrityReportView({
                               className={flag.weight ? undefined : "integrity-note"}
                             >
                               {flag.label}{" "}
-                              <small>({flag.weight})</small>
+                              <small>
+                                ({STRENGTH[Math.min(3, flag.weight)]})
+                              </small>
                             </li>
                           ))}
                         </ul>

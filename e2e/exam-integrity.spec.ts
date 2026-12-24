@@ -372,9 +372,10 @@ test("hunt form offers the integrity options and the chapter has a report", asyn
     weight,
     flags: weight
       ? [
-          { code: "tabs", weight: 2, label: "Rời tab 3 lần, bị tự nộp" },
+          { code: "tabs", group: "leave", weight: 2, label: "Rời tab 3 lần, bị tự nộp" },
           {
             code: "burst",
+            group: "speed",
             weight: weight - 2,
             label: "Dừng 4,5 phút rồi điền liền 9 câu trong 30 giây",
           },
@@ -407,6 +408,15 @@ test("hunt form offers the integrity options and the chapter has a report", asyn
   await papers.getByRole("button", { name: /Đề 2/ }).click();
   await expect(report.locator("tbody")).toContainText("34 Thịnh");
   await expect(report.locator("tbody")).not.toContainText("2 Duyên");
+  await expect(report.locator("tbody")).toContainText(
+    "Rời bài làm · Tốc độ trả lời",
+  );
+  await report.getByRole("button", { name: "Chi tiết" }).click();
+  await expect(report).toContainText("Có thể do em làm ra nháp rồi điền một lượt.");
+  await report.getByText("Cách tính mức nghi vấn").click();
+  await expect(report.locator(".integrity-groups section")).toHaveCount(4);
+  await page.screenshot({ path: info.outputPath("report-help.png"), fullPage: true });
+  await report.getByText("Cách tính mức nghi vấn").click();
   for (const [width, height] of [
     [1280, 720],
     [1536, 730],

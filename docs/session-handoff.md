@@ -1,5 +1,15 @@
 # Bàn giao session GreenEdu
 
+## Rà lại các yếu tố nghi vấn — 24/12/2026
+
+Người dùng yêu cầu xem xét lại các yếu tố và chỉnh trên app. Mục này **thay** danh sách trọng số ngày 18/12. `server/integrity-report.ts`:
+- 4 nhóm, mỗi nhóm có trần điểm: `copy` 6, `ability` 3, `speed` 3, `leave` 3. Vẫn ≥2 "Cần xem", ≥4 "Nghi vấn cao", nên mức cao thường cần hai nhóm khác nhau.
+- Bỏ nghi nhầm: đáp án gửi dồn sau mất mạng (cách nhau <1,5 giây) không dùng để tính nhịp; điền dồn chỉ tính khi đúng ≥70%; rời bài mà phần đã làm đúng <50% chỉ ghi chú; rời tab + thoát toàn màn hình chung trần; vượt luyện tập trừ mức tăng trung vị của lớp (≥5 bài); vượt bài trước cần hơn trung vị lớp ≥1 điểm; trung vị thời gian bỏ bài làm dưới 70% số câu.
+- Giống bài: xác suất trùng ngẫu nhiên tính từ các bạn còn lại; <0,5% hoặc giống từ hai bạn = 3, <3% = 1; gộp một dấu hiệu. Cùng trình duyệt = 2 (từ 3 bạn khác = 1, máy chung).
+- Mới: `lookup` (rời bài, quay lại trong 90 giây đúng ngay câu kế, ≥2 lần; không tính với em vốn đúng >70% trừ khi là câu khó) = 2; `hardquick` (≥3 câu khó, mỗi câu <10 giây) = 2; `late` (làm sau ≥5 bạn nộp, <60% trung vị, ≥8 điểm) = 1.
+- App: dấu hiệu ghi "nhẹ/vừa/mạnh", cột Mức nêu nhóm; Chi tiết có "Cân nhắc và kiểm chứng" (lý do vô tình + cách kiểm tra).
+- Ngưỡng đặt theo suy luận, **chưa hiệu chỉnh bằng dữ liệu thật** (phiên giáo viên trong khung trình duyệt đã hết). Kiểm thử: `npm test` 250/250, tsc, build, e2e exam-integrity 4/4. Cần backend Railway cập nhật.
+
 ## Báo cáo nghi vấn Săn thưởng: chọn từng đề — 24/12/2026
 
 Người dùng chỉ thấy Đề 1 và không có chỗ chọn Đề 2, 3; cột Dấu hiệu bị khuất vì bảng tràn ngang. Sửa ở `src/ExamIntegrity.tsx` (prop `huntSlots`), `src/Learning.tsx`, `src/studio.css`; API và cách tính điểm không đổi. Ba nút Đề 1/2/3 kèm số bài nộp, số nghi vấn, hoặc "Chưa có bài nộp"/"Chưa tải đề"; số liệu và trung vị theo đề đang chọn. Đề nhận ra từ đuôi tên "· Đề N"; lượt cũ không có số nằm ở "Đề cũ". Cột Dấu hiệu đứng sau Mức; điện thoại hiện dạng thẻ. Đã thử: e2e exam-integrity 4/4 desktop, hunt-workspace desktop + mobile, `npm test`, tsc, build.

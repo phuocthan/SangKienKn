@@ -2756,6 +2756,13 @@ export function registerLearningRoutes(
           ),
           tabWarnings: Number(r.warnings),
           fullscreenExits: fullscreenExits(db, "online", String(r.id)),
+          leaveTimes: db
+            .prepare(
+              `SELECT created_at AS at FROM exam_tab_events WHERE run_id=?
+              UNION ALL SELECT at FROM run_integrity_events WHERE kind='online' AND run_id=? AND type='fullscreen-exit'`,
+            )
+            .all(r.id, r.id)
+            .map((e) => Number(e.at)),
           client: runClientInfo(db, "online", String(r.id)),
         };
       }),

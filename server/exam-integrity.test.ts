@@ -190,6 +190,75 @@ test("integrity report: identical wrong answers, shared browser, hard right easy
   assert.ok(report.rows.filter((r) => ["P", "Q", "R", "S"].includes(r.studentName)).every((r) => r.level === "ok"));
 });
 
+const codes = (report: ReturnType<typeof analyzeIntegrity>, name: string) =>
+  Object.fromEntries(
+    report.rows
+      .find((r) => r.studentName === name)!
+      .flags.map((f) => [f.code, f.weight]),
+  );
+
+test("integrity report: lost connection and guessing are not suspicious bursts", () => {
+  const all = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const practice = { answers: 40, correct: 36 };
+  const report = analyzeIntegrity([
+    // Ten answers sent within milliseconds after the network came back.
+    input("Mất mạng", { right: all, practice, gaps: [400, ...Array(9).fill(0.01)] }),
+    input("Đánh bừa", { right: [0, 1], gaps: [30, 300, 3, 3, 3, 3, 3, 3, 3, 3] }),
+    input("Điền dồn", { right: all, practice, gaps: [30, 300, 3, 3, 3, 3, 3, 3, 3, 3] }),
+  ]);
+  assert.deepEqual(codes(report, "Mất mạng"), {});
+  assert.equal(codes(report, "Đánh bừa").burst, undefined);
+  assert.equal(codes(report, "Điền dồn").burst, 2);
+  // Fast and burst share one cause: speed alone never reaches "high".
+  assert.equal(
+    report.rows.find((r) => r.studentName === "Điền dồn")!.level,
+    "watch",
+  );
+});
+
+test("integrity report: leaving counts once, matters only when it helped", () => {
+  const start = 1_000_000;
+  const gaps = [60, 60, 60, 60, 60, 60, 60, 60, 60, 60];
+  const leaveTimes = [2, 3, 4].map((i) => start + i * 60000 + 20000);
+  const report = analyzeIntegrity([
+    input("Alt Tab", { tabWarnings: 3, fullscreenExits: 3 }),
+    input("Sai nhiều", {
+      right: [0, 1, 2],
+      tabWarnings: 3,
+      fullscreenExits: 3,
+    }),
+    input("Tra cứu", { right: [2, 3, 4, 5, 6], gaps, leaveTimes, tabWarnings: 3 }),
+    input("Giỏi sẵn", {
+      right: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      gaps,
+      leaveTimes,
+      tabWarnings: 1,
+    }),
+  ]);
+  const alt = report.rows.find((r) => r.studentName === "Alt Tab")!;
+  assert.equal(alt.weight, 3);
+  assert.equal(alt.level, "watch");
+  assert.equal(report.rows.find((r) => r.studentName === "Sai nhiều")!.level, "ok");
+  assert.equal(codes(report, "Tra cứu").lookup, 2);
+  assert.equal(codes(report, "Giỏi sẵn").lookup, undefined);
+});
+
+test("integrity report: easy papers and shared machines do not raise everyone", () => {
+  const strong = { right: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], practice: { answers: 40, correct: 20 }, history: { count: 3, average: 5 } };
+  const report = analyzeIntegrity(
+    ["A", "B", "C", "D", "E", "F"].map((name) =>
+      input(name, {
+        ...strong,
+        client: { ip: "1.1.1.1", device: "Windows · Chrome", deviceId: "lab" },
+      }),
+    ),
+  );
+  for (const row of report.rows) {
+    assert.deepEqual(row.flags.map((f) => [f.code, f.weight]), [["device", 1]]);
+    assert.equal(row.level, "ok");
+  }
+});
+
 async function fixture(t: TestContext) {
   const db = openDatabase(":memory:");
   seedDemo(db);

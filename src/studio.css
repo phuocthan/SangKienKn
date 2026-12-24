@@ -1487,3 +1487,37 @@
     overflow-x: auto;
   }
 }
+.integrity-help p {
+  margin: 8px 0;
+}
+.integrity-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 12px;
+}
+.integrity-groups section {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--tone-green);
+}
+.integrity-details ul {
+  margin: 4px 0 0;
+  padding-left: 1.3em;
+}
+.integrity-details li + li {
+  margin-top: 4px;
+}
+.integrity-table > tbody > tr.integrity-detail-row > td {
+  font-weight: 400;
+}
+@media (min-width: 901px) {
+  .integrity-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .integrity-table > tbody > tr:not(.integrity-detail-row) > td:first-child {
+    white-space: nowrap;
+  }
+}
+.integrity-report .integrity-help p {
+  margin: 10px 0;
+}

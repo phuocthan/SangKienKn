@@ -147,7 +147,13 @@ export type RunIntegrityView = {
 };
 
 /** One reason a run deserves a second look; weight 0 is only a note. */
-export type IntegrityFlag = { code: string; label: string; weight: number };
+export type IntegrityFlagGroup = "copy" | "ability" | "speed" | "leave";
+export type IntegrityFlag = {
+  code: string;
+  label: string;
+  weight: number;
+  group: IntegrityFlagGroup;
+};
 export type IntegrityQuestionDetail = {
   text: string;
   correct: boolean;

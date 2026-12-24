@@ -828,6 +828,12 @@ export function registerMockExamRoutes(
           ),
           tabWarnings: 0,
           fullscreenExits: fullscreenExits(db, "mock", String(r.id)),
+          leaveTimes: db
+            .prepare(
+              "SELECT at FROM run_integrity_events WHERE kind='mock' AND run_id=? AND type='fullscreen-exit'",
+            )
+            .all(r.id)
+            .map((e) => Number(e.at)),
           client: runClientInfo(db, "mock", String(r.id)),
         };
       }),

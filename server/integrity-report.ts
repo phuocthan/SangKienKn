@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { deviceLabel } from "./session-clients.js";
 import type {
   IntegrityFlag,
+  IntegrityFlagGroup,
   IntegrityQuestionDetail,
   IntegrityReportRow,
 } from "../shared/exam-integrity.js";
@@ -107,8 +108,24 @@ export type IntegrityRunInput = {
   history: { count: number; average: number | null };
   tabWarnings: number;
   fullscreenExits: number;
+  /** When the student left the paper (tab or full screen). */
+  leaveTimes?: number[];
   client: RunClientInfo | null;
 };
+
+/**
+ * Signs of one group usually share one cause (Alt+Tab leaves both the tab and
+ * full screen), so a group adds at most this much. "Nghi vấn cao" (4) then
+ * needs two different kinds of evidence.
+ */
+const GROUP_CAP: Record<IntegrityFlagGroup, number> = {
+  copy: 6,
+  ability: 3,
+  speed: 3,
+  leave: 3,
+};
+/** Answers this close together were sent at once after a lost connection. */
+const SYNC_MS = 1500;
 
 const median = (values: number[]) => {
   if (!values.length) return null;
@@ -127,16 +144,47 @@ const short = (text: string) => {
   const plain = text.replace(/\s+/g, " ").trim();
   return plain.length > 120 ? `${plain.slice(0, 117)}…` : plain;
 };
+const answeredCount = (run: IntegrityRunInput) =>
+  Math.max(
+    run.correctCount ?? 0,
+    run.questions.filter((q) => run.answers[q.id] != null).length,
+  );
+/** Chance of at least k hits among independent events. */
+function atLeast(chances: number[], k: number) {
+  let dist = [1];
+  for (const p of chances) {
+    const next = Array(dist.length + 1).fill(0) as number[];
+    dist.forEach((v, i) => {
+      next[i] += v * (1 - p);
+      next[i + 1] += v * p;
+    });
+    dist = next;
+  }
+  return dist.slice(k).reduce((a, b) => a + b, 0);
+}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 function analyzeGroup(runs: IntegrityRunInput[]) {
   const submitted = runs.filter(
-    (r) => r.status === "submitted" && r.submittedAt != null,
+    (r) =>
+      r.status === "submitted" &&
+      r.submittedAt != null &&
+      // Papers cut short by tabs or lost time say nothing about pace.
+      answeredCount(r) >= r.total * 0.7,
   );
   const durations = submitted.map(
     (r) => (Number(r.submittedAt) - r.startedAt) / 1000,
   );
   const classMedian = durations.length >= 3 ? median(durations) : null;
+  // An easy paper lifts everybody: compare a student's jump with the class.
+  const scores = runs.flatMap((r) => (r.score == null ? [] : [r.score]));
+  const medianScore = scores.length >= 5 ? median(scores)! : null;
+  const jumps = runs.flatMap((r) =>
+    r.correctCount != null && r.total && r.practice.answers >= 20
+      ? [r.correctCount / r.total - r.practice.correct / r.practice.answers]
+      : [],
+  );
+  const medianJump = jumps.length >= 5 ? median(jumps)! : 0;
 
   // How many of those who got a question answered it right.
   const tally = new Map<string, { n: number; ok: number }>();
@@ -157,39 +205,35 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
     runs.map((run) => [
       run.runId,
       run.questions.filter(
-        (q) => run.answers[q.id] !== undefined && !run.correct[q.id],
+        (q) => run.answers[q.id] != null && !run.correct[q.id],
       ),
     ]),
   );
-  // Chance that two students who both missed a question picked the same
-  // wrong answer: from the class's wrong answers, smoothed toward an even
+  // Chance that two students who both missed a question picked the same wrong
+  // answer: from what the REST of the class picked, smoothed toward an even
   // split over three distractors (free-text answers rarely match by chance).
-  const matchChance = new Map<string, number>();
-  for (const id of tally.keys()) {
+  const matchChance = (id: string, a: IntegrityRunInput, b: IntegrityRunInput) => {
+    if (typeof a.answers[id] === "string") return 0.1;
     const counts = new Map<string, number>();
     let n = 0;
     for (const run of runs)
-      if (run.answers[id] !== undefined && !run.correct[id]) {
+      if (
+        run.studentId !== a.studentId &&
+        run.studentId !== b.studentId &&
+        run.answers[id] != null &&
+        !run.correct[id]
+      ) {
         const key = JSON.stringify(run.answers[id]);
         counts.set(key, (counts.get(key) ?? 0) + 1);
         n++;
       }
-    const text = runs.some(
-      (run) => typeof run.answers[id] === "string" && !run.correct[id],
-    );
-    if (text) {
-      matchChance.set(id, 0.1);
-      continue;
-    }
     const seen = [...counts.values()];
-    const prior = Math.max(0, 3 - seen.length);
-    matchChance.set(
-      id,
+    return (
       seen.reduce((sum, c) => sum + ((c + 2 / 3) / (n + 2)) ** 2, 0) +
-        prior * ((2 / 3) / (n + 2)) ** 2,
+      Math.max(0, 3 - seen.length) * (2 / 3 / (n + 2)) ** 2
     );
-  }
-  const copies = new Map<string, string[]>();
+  };
+  const copies = new Map<string, { note: string; strong: boolean }[]>();
   for (let i = 0; i < runs.length; i++)
     for (let j = i + 1; j < runs.length; j++) {
       const a = runs[i],
@@ -197,27 +241,35 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
       if (a.studentId === b.studentId) continue;
       const bothWrong = wrongs
         .get(a.runId)!
-        .filter((q) => b.answers[q.id] !== undefined && !b.correct[q.id]);
+        .filter((q) => b.answers[q.id] != null && !b.correct[q.id]);
       const shared = bothWrong.filter((q) =>
         same(a.answers[q.id], b.answers[q.id]),
       ).length;
-      const expected = bothWrong.reduce(
-        (sum, q) => sum + (matchChance.get(q.id) ?? 0.33),
-        0,
-      );
       const fewer = Math.min(
         wrongs.get(a.runId)!.length,
         wrongs.get(b.runId)!.length,
       );
-      if (shared < 4 || shared < fewer * 0.7 || shared - expected < 2) continue;
+      if (shared < 4 || shared < fewer * 0.7) continue;
+      const luck = atLeast(
+        bothWrong.map((q) => Math.min(1, matchChance(q.id, a, b))),
+        shared,
+      );
+      if (luck >= 0.03) continue;
+      const strong = luck < 0.005;
       const gap =
         a.submittedAt != null && b.submittedAt != null
           ? Math.abs(a.submittedAt - b.submittedAt) / 60000
           : null;
       const note = (other: IntegrityRunInput) =>
-        `Giống bài của ${other.studentName}: ${shared} câu sai chọn giống hệt nhau${gap != null && gap <= 5 ? `, nộp cách nhau ${Math.round(gap)} phút` : ""}`;
-      copies.set(a.runId, [...(copies.get(a.runId) ?? []), note(b)]);
-      copies.set(b.runId, [...(copies.get(b.runId) ?? []), note(a)]);
+        `${other.studentName}: ${shared} câu sai chọn giống hệt nhau${gap != null && gap <= 5 ? `, nộp cách nhau ${Math.round(gap)} phút` : ""}`;
+      for (const [one, other] of [
+        [a, b],
+        [b, a],
+      ])
+        copies.set(one.runId, [
+          ...(copies.get(one.runId) ?? []),
+          { note: note(other), strong },
+        ]);
     }
 
   // The same browser used by two accounts on this paper.
@@ -243,8 +295,12 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
 
   return runs.map((run): IntegrityReportRow => {
     const flags: IntegrityFlag[] = [];
-    const add = (code: string, weight: number, label: string) =>
-      flags.push({ code, weight, label });
+    const add = (
+      group: IntegrityFlagGroup,
+      code: string,
+      weight: number,
+      label: string,
+    ) => flags.push({ group, code, weight, label });
     const duration =
       run.submittedAt != null ? (run.submittedAt - run.startedAt) / 1000 : null;
     const accuracy =
@@ -252,16 +308,25 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
         ? run.correctCount / run.total
         : null;
     const highScore = run.score != null && run.score >= 8;
+    const answered = answeredCount(run);
+    // Leaving the paper or hurrying brought nothing to someone who still got
+    // most answers wrong: keep it as a note.
+    const gained =
+      run.correctCount == null ||
+      !answered ||
+      run.correctCount / answered >= 0.5;
 
     if (classMedian && duration != null && highScore) {
       if (duration < classMedian * 0.25)
         add(
+          "speed",
           "fast",
           3,
           `Làm cực nhanh: ${minutes(duration)}, trung vị lớp ${minutes(classMedian)}, vẫn đạt ${point(run.score!)} điểm`,
         );
       else if (duration < classMedian * 0.4)
         add(
+          "speed",
           "fast",
           2,
           `Làm nhanh bất thường: ${minutes(duration)}, trung vị lớp ${minutes(classMedian)}, đạt ${point(run.score!)} điểm`,
@@ -275,9 +340,11 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
       practiceAccuracy != null &&
       run.practice.answers >= 20 &&
       accuracy >= 0.7 &&
-      accuracy - practiceAccuracy >= 0.3
+      accuracy - practiceAccuracy >= 0.3 &&
+      accuracy - practiceAccuracy - medianJump >= 0.2
     )
       add(
+        "ability",
         "gap",
         2,
         `Bài này đúng ${percent(accuracy)}, cao hơn hẳn luyện tập (lần đầu làm mỗi câu chỉ đúng ${percent(practiceAccuracy)}, ${run.practice.answers} câu)`,
@@ -287,9 +354,11 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
       run.history.average != null &&
       run.history.count >= 2 &&
       run.score >= 8 &&
-      run.score - run.history.average >= 3
+      run.score - run.history.average >= 3 &&
+      (medianScore == null || run.score - medianScore >= 1)
     )
       add(
+        "ability",
         "history",
         2,
         `Điểm cao vượt các bài trước: ${point(run.score)} so với trung bình ${point(run.history.average)} (${run.history.count} bài)`,
@@ -313,21 +382,57 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
     }
     if (hard >= 3 && hardRight / hard >= 0.7 && easy >= 3 && easyWrong / easy >= 0.3)
       add(
+        "ability",
         "difficulty",
         2,
         `Đúng ${hardRight}/${hard} câu khó (lớp ít người đúng) nhưng sai ${easyWrong}/${easy} câu dễ`,
       );
 
-    // Answer timing.
+    if (
+      classMedian &&
+      duration != null &&
+      highScore &&
+      duration < classMedian * 0.6
+    ) {
+      const before = new Set(
+        runs
+          .filter(
+            (r) =>
+              r.studentId !== run.studentId &&
+              r.submittedAt != null &&
+              r.submittedAt < run.startedAt,
+          )
+          .map((r) => r.studentId),
+      ).size;
+      if (before >= 5)
+        add(
+          "copy",
+          "late",
+          1,
+          `Làm sau khi ${before} bạn đã nộp cùng đề, nhanh hơn hẳn lớp và đạt ${point(run.score!)} điểm (đề có thể đã lộ)`,
+        );
+    }
+
+    // Answer timing. Answers sent together after a lost connection carry no
+    // time of their own.
     const first = new Map<string, number>();
     for (const e of [...run.answerEvents].sort((a, b) => a.at - b.at))
       if (!first.has(e.questionId)) first.set(e.questionId, e.at);
-    const ordered = [...first.entries()].sort((a, b) => a[1] - b[1]);
+    const all = [...first.entries()].sort((a, b) => a[1] - b[1]);
+    const synced = new Set<string>();
+    for (let i = 0; i < all.length; ) {
+      let j = i + 1;
+      while (j < all.length && all[j][1] - all[j - 1][1] < SYNC_MS) j++;
+      if (j - i > 1) for (let k = i; k < j; k++) synced.add(all[k][0]);
+      i = j;
+    }
     const gapOf = new Map<string, number>();
-    ordered.forEach(([id, at], i) =>
-      gapOf.set(id, (at - (i ? ordered[i - 1][1] : run.startedAt)) / 1000),
-    );
-    const gaps = ordered.map(([id]) => gapOf.get(id)!);
+    all.forEach(([id, at], i) => {
+      if (!synced.has(id))
+        gapOf.set(id, (at - (i ? all[i - 1][1] : run.startedAt)) / 1000);
+    });
+    const ordered = all.filter(([id]) => !synced.has(id));
+    const gaps = [...gapOf.values()];
     const medianGap = median(gaps);
     if (
       medianGap != null &&
@@ -337,47 +442,88 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
       accuracy >= 0.7
     )
       add(
+        "speed",
         "quick",
         2,
         `Trả lời rất nhanh mà vẫn đúng nhiều: khoảng ${Math.round(medianGap)} giây/câu`,
       );
-    if (gaps.length >= 8 && medianGap != null && medianGap >= 15) {
+    const quickHard = run.questions.filter(
+      (q) =>
+        run.correct[q.id] &&
+        (classRate(q.id) ?? 1) < 0.5 &&
+        (gapOf.get(q.id) ?? Infinity) < 10,
+    ).length;
+    if (quickHard >= 3)
+      add(
+        "speed",
+        "hardquick",
+        2,
+        `Đúng ${quickHard} câu khó (dưới nửa lớp làm được), mỗi câu chưa đến 10 giây`,
+      );
+    if (
+      gaps.length >= 8 &&
+      medianGap != null &&
+      medianGap >= 15 &&
+      accuracy != null &&
+      accuracy >= 0.7
+    ) {
       const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
       const sd = Math.sqrt(
         gaps.reduce((a, b) => a + (b - mean) ** 2, 0) / gaps.length,
       );
       if (sd / mean < 0.3)
         add(
+          "speed",
           "steady",
           1,
           `Nhịp trả lời đều bất thường: câu dễ hay khó đều khoảng ${Math.round(mean)} giây (giống chụp đề rồi chờ kết quả)`,
         );
     }
-    const times = ordered.map(([, at]) => at);
-    for (let i = 0; i < times.length; i++) {
-      const pause = (times[i] - (i ? times[i - 1] : run.startedAt)) / 1000;
+    for (let i = 0; i < ordered.length; i++) {
+      const pause = gapOf.get(ordered[i][0])!;
       if (pause < 90) continue;
       let burst = 1;
-      while (i + burst < times.length && times[i + burst] - times[i] <= 30000)
+      while (
+        i + burst < ordered.length &&
+        ordered[i + burst][1] - ordered[i][1] <= 30000
+      )
         burst++;
-      if (burst >= 5) {
+      const right = ordered
+        .slice(i, i + burst)
+        .filter(([id]) => run.correct[id]).length;
+      // A burst of mostly wrong answers is guessing before time runs out.
+      if (burst >= 5 && right / burst >= 0.7) {
         add(
+          "speed",
           "burst",
           2,
-          `Dừng ${minutes(pause)} rồi điền liền ${burst} câu trong 30 giây`,
+          `Dừng ${minutes(pause)} rồi điền liền ${burst} câu trong 30 giây, đúng ${right}/${burst}`,
         );
         break;
       }
     }
 
-    for (const note of copies.get(run.runId) ?? []) add("copy", 3, note);
+    const twins = copies.get(run.runId) ?? [];
+    if (twins.length)
+      add(
+        "copy",
+        "copy",
+        twins.length > 1 || twins[0].strong ? 3 : 1,
+        `Giống bài của ${twins
+          .slice(0, 3)
+          .map((t) => t.note)
+          .join("; ")}${twins.length > 3 ? ` và ${twins.length - 3} bạn khác` : ""}`,
+      );
     if (run.client?.deviceId) {
       const names = others(devices.get(run.client.deviceId) ?? [], run);
       if (names.length)
         add(
+          "copy",
           "device",
-          3,
-          `Cùng một trình duyệt với ${names.join(", ")} (có thể làm hộ hoặc dùng chung máy)`,
+          names.length >= 3 ? 1 : 2,
+          names.length >= 3
+            ? `Cùng một trình duyệt với ${names.length} bạn (giống máy dùng chung)`
+            : `Cùng một trình duyệt với ${names.join(", ")} (làm hộ hoặc dùng chung máy)`,
         );
     }
     if (run.client) {
@@ -388,34 +534,79 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
       // Many students on one IP is the school network, not a signal.
       if (names.length && names.length <= 2)
         add(
+          "copy",
           "network",
           0,
           `Cùng mạng và loại máy (${run.client.device}) với ${names.join(", ")}`,
         );
     }
 
-    if (run.tabWarnings === 1)
+    const forced = run.reason === "tabs";
+    if (run.tabWarnings)
       add(
+        "leave",
         "tabs",
-        run.reason === "tabs" ? 1 : 0,
-        run.reason === "tabs"
-          ? "Rời tab 1 lần và bị tự nộp"
-          : "Rời tab 1 lần (có thể do vô tình)",
-      );
-    else if (run.tabWarnings > 1)
-      add(
-        "tabs",
-        run.tabWarnings >= 3 ? 2 : 1,
-        `Rời tab ${run.tabWarnings} lần${run.reason === "tabs" ? ", bị tự nộp" : ""}`,
+        !gained
+          ? 0
+          : run.tabWarnings >= 3
+            ? 2
+            : run.tabWarnings === 2 || forced
+              ? 1
+              : 0,
+        `Rời tab ${run.tabWarnings} lần${forced ? ", bị tự nộp" : ""}${!gained ? " nhưng phần đã làm vẫn sai nhiều" : run.tabWarnings === 1 && !forced ? " (có thể do vô tình)" : ""}`,
       );
     if (run.fullscreenExits)
       add(
+        "leave",
         "fullscreen",
-        run.fullscreenExits >= 3 ? 2 : run.fullscreenExits >= 2 ? 1 : 0,
+        !gained || run.fullscreenExits < 2
+          ? 0
+          : run.fullscreenExits >= 3
+            ? 2
+            : 1,
         `Thoát toàn màn hình ${run.fullscreenExits} lần`,
       );
+    // Left the paper, came back and got the next question right.
+    const after = new Set<string>();
+    let returns = 0,
+      last = -Infinity;
+    for (const at of [...(run.leaveTimes ?? [])].sort((a, b) => a - b)) {
+      if (at - last < 5000) continue;
+      last = at;
+      const next = ordered.find(([, t]) => t > at);
+      if (!next || next[1] - at > 90000 || after.has(next[0])) continue;
+      returns++;
+      after.add(next[0]);
+    }
+    const rightAfter = [...after].filter((id) => run.correct[id]);
+    const rest = run.questions.filter((q) => !after.has(q.id));
+    const restRate = rest.length
+      ? rest.filter((q) => run.correct[q.id]).length / rest.length
+      : 1;
+    // For someone right almost everywhere this shows nothing.
+    if (
+      rightAfter.length >= 2 &&
+      rightAfter.length / returns >= 0.75 &&
+      (restRate <= 0.7 || rightAfter.some((id) => (classRate(id) ?? 1) < 0.5))
+    )
+      add(
+        "leave",
+        "lookup",
+        2,
+        `Rời bài rồi quay lại trả lời đúng ngay câu kế tiếp: ${rightAfter.length}/${returns} lần`,
+      );
 
-    const weight = flags.reduce((sum, f) => sum + f.weight, 0);
+    const weight = (Object.keys(GROUP_CAP) as IntegrityFlagGroup[]).reduce(
+      (sum, group) =>
+        sum +
+        Math.min(
+          GROUP_CAP[group],
+          flags
+            .filter((f) => f.group === group)
+            .reduce((n, f) => n + f.weight, 0),
+        ),
+      0,
+    );
     const level = weight >= 4 ? "high" : weight >= 2 ? "watch" : "ok";
     const details: IntegrityQuestionDetail[] = run.questions.map((q) => ({
       text: short(q.text),
