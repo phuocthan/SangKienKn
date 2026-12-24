@@ -33,6 +33,7 @@ import {
   type RunIntegrityView,
 } from "../shared/exam-integrity";
 import {
+  confirmInExam,
   ExamWatermark,
   FullscreenGate,
   IntegrityFields,
@@ -964,7 +965,7 @@ function MockRoom({
     if (!run || advancing) return;
     if (
       !answerComplete(q, answers[q.id]) &&
-      !confirm(
+      !confirmInExam(
         "Bạn chưa trả lời câu này. Sang câu tiếp theo sẽ không quay lại được. Tiếp tục?",
       )
     )
@@ -1104,7 +1105,7 @@ function MockRoom({
             disabled={submitting}
             onClick={() => {
               if (
-                confirm(
+                confirmInExam(
                   `Nộp bài với ${answered}/${run.questions.length} câu đã làm?`,
                 )
               )

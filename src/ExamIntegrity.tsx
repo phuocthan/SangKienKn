@@ -155,6 +155,14 @@ export function ExamWatermark({ text }: { text?: string }) {
   );
 }
 
+/** The browser's own question box drops full screen; that is not an exit. */
+let ignoreExitUntil = 0;
+export function confirmInExam(message: string) {
+  const ok = confirm(message);
+  ignoreExitUntil = Date.now() + 1500;
+  return ok;
+}
+
 const fullscreenSupported = () =>
   typeof document !== "undefined" &&
   document.fullscreenEnabled &&
@@ -184,7 +192,8 @@ export function FullscreenGate({
     if (!active || !supported) return;
     const change = () => {
       const now = Boolean(document.fullscreenElement);
-      if (wasInside.current && !now) exitRef.current();
+      if (wasInside.current && !now && Date.now() > ignoreExitUntil)
+        exitRef.current();
       wasInside.current = now;
       setInside(now);
     };
@@ -261,6 +270,7 @@ const GROUPS: { id: IntegrityFlagGroup; name: string; rules: string[] }[] = [
       "Vừa: đúng cao hơn luyện tập từ 30%, đã trừ phần cả lớp cùng tăng do đề dễ.",
       "Vừa: từ 8 điểm và cao hơn trung bình các bài trước ít nhất 3 điểm.",
       "Vừa: đúng phần lớn câu khó nhưng sai nhiều câu dễ.",
+      "Nhẹ đến vừa (Thi thử): mở đề bỏ trống để xem đáp án rồi làm lại điểm cao.",
       "Luyện tập và các bài khác chỉ tính đến lúc em bắt đầu làm bài này.",
     ],
   },
@@ -270,7 +280,7 @@ const GROUPS: { id: IntegrityFlagGroup; name: string; rules: string[] }[] = [
     rules: [
       "Vừa đến mạnh: xong dưới 40% (hoặc 25%) thời gian trung vị của lớp mà đạt từ 8 điểm.",
       "Vừa: đúng từ 3 câu khó, mỗi câu chưa đến 10 giây; hoặc cả bài dưới 6 giây/câu mà vẫn đúng nhiều.",
-      "Vừa: dừng lâu rồi điền liền từ 5 câu và đúng phần lớn.",
+      "Vừa: dừng từ 2 phút rồi điền liền từ 5 câu, đúng phần lớn, cả bài đúng từ 70%.",
       "Nhẹ: câu dễ hay khó đều mất thời gian như nhau.",
     ],
   },
@@ -279,7 +289,7 @@ const GROUPS: { id: IntegrityFlagGroup; name: string; rules: string[] }[] = [
     name: "Rời bài làm",
     rules: [
       "Vừa: rời bài rồi quay lại trả lời đúng ngay câu kế tiếp, từ 2 lần.",
-      "Nhẹ đến vừa: rời tab hoặc thoát toàn màn hình từ 2 lần.",
+      "Nhẹ đến vừa: rời tab hoặc thoát toàn màn hình từ 2 lần (cùng lúc chỉ tính một lần).",
     ],
   },
 ];
@@ -308,6 +318,10 @@ const ADVICE: Record<string, { maybe: string; check: string }> = {
   history: {
     maybe: "em vừa tiến bộ hoặc đề đúng phần em chắc",
     check: "cho em giải lại 1–2 câu khó",
+  },
+  peek: {
+    maybe: "lần đầu em bận hoặc mất mạng nên bỏ dở",
+    check: "không dùng điểm lần này để đánh giá, cho em làm đề khác",
   },
   difficulty: {
     maybe: "em cẩu thả ở câu dễ",
@@ -473,7 +487,7 @@ export function IntegrityReportView({
   const medianSeconds = slots
     ? middle(
         rows.flatMap((row) =>
-          row.durationSeconds == null ? [] : [row.durationSeconds],
+          row.durationSeconds == null || row.counted === false ? [] : [row.durationSeconds],
         ),
       )
     : report.classMedianSeconds;
@@ -549,9 +563,10 @@ export function IntegrityReportView({
           ))}
         </div>
         <p className="muted">
-          Không tính: đáp án gửi dồn do mất mạng, đánh nhanh cuối giờ mà sai
-          nhiều, rời tab 1 lần, rời tab nhưng phần đã làm vẫn sai nhiều (chỉ ghi
-          chú).
+          Không tính: làm lại đề đã xem đáp án (chỉ ghi chú), đáp án gửi dồn do
+          mất mạng, đánh nhanh cuối giờ mà sai nhiều, rời bài 1 lần, rời bài
+          nhưng làm ít hoặc sai nhiều. Số liệu của lớp chỉ lấy lần làm đầu và
+          bài trả lời từ 70% số câu.
         </p>
       </details>
       <label className="integrity-all">

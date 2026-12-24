@@ -113,13 +113,15 @@ test("mock exam integrity: full screen, watermark, no going back, report", async
   // The table fits, so "Xem bài" needs no sideways scrolling.
   expect(await table.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   await page.screenshot({ path: "test-results/mock-results.png" });
+  const loaded = page.waitForResponse((r) => r.url().endsWith("/integrity-report"));
   await page.getByRole("button", { name: "Báo cáo nghi vấn" }).click();
+  // One real exit; the browser's "Nộp bài?" box adds none.
+  expect((await (await loaded).json()).rows[0].fullscreenExits).toBe(1);
   await expect(page.getByText("bài đã nộp")).toBeVisible();
   await page.getByLabel("Hiện cả bài không có dấu hiệu").check();
   await expect(page.locator(".integrity-report tbody tr")).toHaveCount(1);
-  await expect(page.locator(".integrity-flags")).toContainText(
-    "Thoát toàn màn hình 1 lần",
-  );
+  // An exit seconds before submitting is not a sign.
+  await expect(page.locator(".integrity-flags")).toHaveCount(0);
   await page.getByRole("button", { name: "Chi tiết" }).click();
   await expect(page.locator(".integrity-question-table tbody tr")).toHaveCount(2);
   await page

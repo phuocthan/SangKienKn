@@ -43,6 +43,7 @@ import {
   type ExamIntegrity,
 } from "../shared/exam-integrity";
 import {
+  confirmInExam,
   ExamWatermark,
   FullscreenGate,
   IntegrityFields,
@@ -1837,7 +1838,7 @@ function ExamRoom({
     const question = r.questions[from];
     if (
       !answerComplete(question, answers[question.id]) &&
-      !confirm(
+      !confirmInExam(
         "Bạn chưa trả lời câu này. Sang câu tiếp theo sẽ không quay lại được. Tiếp tục?",
       )
     )
@@ -2102,7 +2103,7 @@ function ExamRoom({
               disabled={submitting}
               onClick={() => {
                 if (
-                  confirm(
+                  confirmInExam(
                     `Nộp bài với ${run.questions.filter((question) => answerComplete(question, answers[question.id])).length}/${run.questions.length} câu đã chọn?`,
                   )
                 )

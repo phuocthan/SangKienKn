@@ -8,7 +8,8 @@ Người dùng yêu cầu xem xét lại các yếu tố và chỉnh trên app. 
 - Giống bài: xác suất trùng ngẫu nhiên tính từ các bạn còn lại; <0,5% hoặc giống từ hai bạn = 3, <3% = 1; gộp một dấu hiệu. Cùng trình duyệt = 2 (từ 3 bạn khác = 1, máy chung).
 - Mới: `lookup` (rời bài, quay lại trong 90 giây đúng ngay câu kế, ≥2 lần; không tính với em vốn đúng >70% trừ khi là câu khó) = 2; `hardquick` (≥3 câu khó, mỗi câu <10 giây) = 2; `late` (làm sau ≥5 bạn nộp, <60% trung vị, ≥8 điểm) = 1.
 - App: dấu hiệu ghi "nhẹ/vừa/mạnh", cột Mức nêu nhóm; Chi tiết có "Cân nhắc và kiểm chứng" (lý do vô tình + cách kiểm tra).
-- Ngưỡng đặt theo suy luận, **chưa hiệu chỉnh bằng dữ liệu thật** (phiên giáo viên trong khung trình duyệt đã hết). Kiểm thử: `npm test` 250/250, tsc, build, e2e exam-integrity 4/4. Cần backend Railway cập nhật.
+- **Hiệu chỉnh bằng dữ liệu thật** (đọc 383 bài đã nộp của hai lớp trên Railway, không ghi): (1) Thi thử làm lại sau khi xem đáp án chỉ ghi chú `retake`; bỏ trống lần đầu (<30%) rồi làm lại ≥8 điểm là `peek` (1, hoặc 2 nếu <60% trung vị); (2) số liệu lớp (trung vị, câu khó, điểm, mức tăng) chỉ lấy lần đầu và bài trả lời ≥70% (`counted`); (3) trung bình bài trước bỏ bài trả lời <70%; (4) hộp `confirm()` khi nộp làm trình duyệt thoát toàn màn hình: client dùng `confirmInExam`, server bỏ lượt rời trong 15 giây trước khi nộp; (5) rời tab và thoát toàn màn hình cách nhau <5 giây gộp thành một lần; (6) `burst` cần dừng ≥2 phút, ≥4 lần nhịp của em và cả bài đúng ≥70%; (7) làm <30% số câu hoặc đúng <50% thì rời bài chỉ ghi chú.
+- Cần backend Railway cập nhật mới có hiệu lực.
 
 ## Báo cáo nghi vấn Săn thưởng: chọn từng đề — 24/12/2026
 

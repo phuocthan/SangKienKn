@@ -181,6 +181,8 @@ export type IntegrityReportRow = {
   historyAverage: number | null;
   tabWarnings: number;
   fullscreenExits: number;
+  /** First time on this paper, mostly answered: used for class figures. */
+  counted?: boolean;
   device: string | null;
   level: "high" | "watch" | "ok";
   weight: number;

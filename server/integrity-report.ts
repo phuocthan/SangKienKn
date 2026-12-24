@@ -37,7 +37,10 @@ export function firstAttemptPractice(
   return { answers: Number(row?.n ?? 0), correct: Number(row?.ok ?? 0) };
 }
 
-/** Average score of the student's other exams submitted before this run. */
+/**
+ * Average score of the student's other exams submitted before this run. Papers
+ * opened and left mostly blank say nothing about ability.
+ */
 export function studentHistory(
   db: DatabaseSync,
   studentId: string,
@@ -48,16 +51,22 @@ export function studentHistory(
   const scores = [
     ...db
       .prepare(
-        "SELECT id,score FROM exam_runs WHERE student_id=? AND classroom_id=? AND status='submitted' AND score IS NOT NULL AND submitted_at<=?",
+        "SELECT id,score,questions,answers FROM exam_runs WHERE student_id=? AND classroom_id=? AND status='submitted' AND score IS NOT NULL AND submitted_at<=?",
       )
       .all(studentId, classroomId, before),
     ...db
       .prepare(
-        "SELECT id,score FROM mock_exam_runs WHERE student_id=? AND classroom_id=? AND status='submitted' AND score IS NOT NULL AND submitted_at<=?",
+        "SELECT id,score,questions,answers FROM mock_exam_runs WHERE student_id=? AND classroom_id=? AND status='submitted' AND score IS NOT NULL AND submitted_at<=?",
       )
       .all(studentId, classroomId, before),
   ]
     .filter((r) => !excludeRunIds.has(String(r.id)))
+    .filter(
+      (r) =>
+        Object.values(JSON.parse(String(r.answers))).filter((v) => v != null)
+          .length >=
+        JSON.parse(String(r.questions)).length * FULL_SHARE,
+    )
     .map((r) => Number(r.score));
   return {
     count: scores.length,
@@ -66,6 +75,9 @@ export function studentHistory(
       : null,
   };
 }
+
+/** A paper answered at least this far counts as really done. */
+const FULL_SHARE = 0.7;
 
 export type RunClientInfo = { ip: string; device: string; deviceId: string | null };
 export function runClientInfo(
@@ -124,6 +136,8 @@ const GROUP_CAP: Record<IntegrityFlagGroup, number> = {
   speed: 3,
   leave: 3,
 };
+/** The browser leaves full screen by itself when it asks "Nộp bài?". */
+const SUBMIT_MS = 15000;
 /** Answers this close together were sent at once after a lost connection. */
 const SYNC_MS = 1500;
 
@@ -164,22 +178,39 @@ function atLeast(chances: number[], k: number) {
 }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
+/** First time on this paper and most of it answered. */
+const measures = (run: IntegrityRunInput, before: IntegrityRunInput[]) =>
+  run.status === "submitted" &&
+  run.submittedAt != null &&
+  !before.length &&
+  answeredCount(run) >= run.total * FULL_SHARE;
+
 function analyzeGroup(runs: IntegrityRunInput[]) {
-  const submitted = runs.filter(
-    (r) =>
-      r.status === "submitted" &&
-      r.submittedAt != null &&
-      // Papers cut short by tabs or lost time say nothing about pace.
-      answeredCount(r) >= r.total * 0.7,
-  );
+  // Thi thử can be taken again after the answers were shown: only the first
+  // time measures the student or the class.
+  const earlier = new Map<string, IntegrityRunInput[]>();
+  for (const run of runs)
+    earlier.set(
+      run.runId,
+      runs
+        .filter(
+          (r) =>
+            r.studentId === run.studentId &&
+            r.runId !== run.runId &&
+            r.submittedAt != null &&
+            r.submittedAt <= run.startedAt,
+        )
+        .sort((a, b) => a.startedAt - b.startedAt),
+    );
+  const submitted = runs.filter((r) => measures(r, earlier.get(r.runId)!));
   const durations = submitted.map(
     (r) => (Number(r.submittedAt) - r.startedAt) / 1000,
   );
   const classMedian = durations.length >= 3 ? median(durations) : null;
   // An easy paper lifts everybody: compare a student's jump with the class.
-  const scores = runs.flatMap((r) => (r.score == null ? [] : [r.score]));
+  const scores = submitted.flatMap((r) => (r.score == null ? [] : [r.score]));
   const medianScore = scores.length >= 5 ? median(scores)! : null;
-  const jumps = runs.flatMap((r) =>
+  const jumps = submitted.flatMap((r) =>
     r.correctCount != null && r.total && r.practice.answers >= 20
       ? [r.correctCount / r.total - r.practice.correct / r.practice.answers]
       : [],
@@ -188,7 +219,7 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
 
   // How many of those who got a question answered it right.
   const tally = new Map<string, { n: number; ok: number }>();
-  for (const run of runs)
+  for (const run of submitted)
     for (const q of run.questions) {
       const t = tally.get(q.id) ?? { n: 0, ok: 0 };
       t.n++;
@@ -239,6 +270,7 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
       const a = runs[i],
         b = runs[j];
       if (a.studentId === b.studentId) continue;
+      if (earlier.get(a.runId)!.length || earlier.get(b.runId)!.length) continue;
       const bothWrong = wrongs
         .get(a.runId)!
         .filter((q) => b.answers[q.id] != null && !b.correct[q.id]);
@@ -308,15 +340,36 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
         ? run.correctCount / run.total
         : null;
     const highScore = run.score != null && run.score >= 8;
+    const before = earlier.get(run.runId)!;
+    const retake = before.length > 0;
     const answered = answeredCount(run);
     // Leaving the paper or hurrying brought nothing to someone who still got
     // most answers wrong: keep it as a note.
     const gained =
       run.correctCount == null ||
-      !answered ||
-      run.correctCount / answered >= 0.5;
+      (answered >= run.total * 0.3 && run.correctCount / answered >= 0.5);
+    if (retake) {
+      const blank = before.every((r) => answeredCount(r) < r.total * 0.3);
+      const previous = before[before.length - 1];
+      const quick =
+        duration != null && classMedian != null && duration < classMedian * 0.6;
+      if (blank && highScore)
+        add(
+          "ability",
+          "peek",
+          quick ? 2 : 1,
+          `Lần đầu mở đề mà gần như bỏ trống (${answeredCount(previous)}/${previous.total} câu), xem được đáp án rồi làm lại đạt ${point(run.score!)} điểm`,
+        );
+      else
+        add(
+          "ability",
+          "retake",
+          0,
+          `Làm lại lần ${before.length + 1} sau khi đã xem đáp án${previous.score == null ? "" : ` (lần trước ${point(previous.score)} điểm)`}`,
+        );
+    }
 
-    if (classMedian && duration != null && highScore) {
+    if (!retake && classMedian && duration != null && highScore) {
       if (duration < classMedian * 0.25)
         add(
           "speed",
@@ -336,6 +389,7 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
       ? run.practice.correct / run.practice.answers
       : null;
     if (
+      !retake &&
       accuracy != null &&
       practiceAccuracy != null &&
       run.practice.answers >= 20 &&
@@ -350,6 +404,7 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
         `Bài này đúng ${percent(accuracy)}, cao hơn hẳn luyện tập (lần đầu làm mỗi câu chỉ đúng ${percent(practiceAccuracy)}, ${run.practice.answers} câu)`,
       );
     if (
+      !retake &&
       run.score != null &&
       run.history.average != null &&
       run.history.count >= 2 &&
@@ -380,7 +435,7 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
         if (!run.correct[q.id]) easyWrong++;
       }
     }
-    if (hard >= 3 && hardRight / hard >= 0.7 && easy >= 3 && easyWrong / easy >= 0.3)
+    if (!retake && hard >= 3 && hardRight / hard >= 0.7 && easy >= 3 && easyWrong / easy >= 0.3)
       add(
         "ability",
         "difficulty",
@@ -389,12 +444,13 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
       );
 
     if (
+      !retake &&
       classMedian &&
       duration != null &&
       highScore &&
       duration < classMedian * 0.6
     ) {
-      const before = new Set(
+      const done = new Set(
         runs
           .filter(
             (r) =>
@@ -404,12 +460,12 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
           )
           .map((r) => r.studentId),
       ).size;
-      if (before >= 5)
+      if (done >= 5)
         add(
           "copy",
           "late",
           1,
-          `Làm sau khi ${before} bạn đã nộp cùng đề, nhanh hơn hẳn lớp và đạt ${point(run.score!)} điểm (đề có thể đã lộ)`,
+          `Làm sau khi ${done} bạn đã nộp cùng đề, nhanh hơn hẳn lớp và đạt ${point(run.score!)} điểm (đề có thể đã lộ)`,
         );
     }
 
@@ -435,6 +491,7 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
     const gaps = [...gapOf.values()];
     const medianGap = median(gaps);
     if (
+      !retake &&
       medianGap != null &&
       gaps.length >= 5 &&
       medianGap < 6 &&
@@ -453,7 +510,7 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
         (classRate(q.id) ?? 1) < 0.5 &&
         (gapOf.get(q.id) ?? Infinity) < 10,
     ).length;
-    if (quickHard >= 3)
+    if (!retake && quickHard >= 3)
       add(
         "speed",
         "hardquick",
@@ -461,6 +518,7 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
         `Đúng ${quickHard} câu khó (dưới nửa lớp làm được), mỗi câu chưa đến 10 giây`,
       );
     if (
+      !retake &&
       gaps.length >= 8 &&
       medianGap != null &&
       medianGap >= 15 &&
@@ -479,9 +537,14 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
           `Nhịp trả lời đều bất thường: câu dễ hay khó đều khoảng ${Math.round(mean)} giây (giống chụp đề rồi chờ kết quả)`,
         );
     }
-    for (let i = 0; i < ordered.length; i++) {
+    // Only a pause well beyond the student's own pace, in a paper done well.
+    for (
+      let i = 0;
+      !retake && accuracy != null && accuracy >= 0.7 && i < ordered.length;
+      i++
+    ) {
       const pause = gapOf.get(ordered[i][0])!;
-      if (pause < 90) continue;
+      if (pause < Math.max(120, 4 * (medianGap ?? 0))) continue;
       let burst = 1;
       while (
         i + burst < ordered.length &&
@@ -541,50 +604,46 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
         );
     }
 
+    // Alt+Tab leaves the tab and full screen at once: one absence.
     const forced = run.reason === "tabs";
-    if (run.tabWarnings)
+    const absences: number[] = [];
+    for (const at of [...(run.leaveTimes ?? [])].sort((a, b) => a - b))
+      if (
+        (forced ||
+          run.submittedAt == null ||
+          at <= run.submittedAt - SUBMIT_MS) &&
+        !(at - (absences.at(-1) ?? -Infinity) < 5000)
+      )
+        absences.push(at);
+    const away = run.leaveTimes
+      ? absences.length
+      : Math.max(run.tabWarnings, run.fullscreenExits);
+    if (away)
       add(
         "leave",
-        "tabs",
-        !gained
-          ? 0
-          : run.tabWarnings >= 3
-            ? 2
-            : run.tabWarnings === 2 || forced
-              ? 1
-              : 0,
-        `Rời tab ${run.tabWarnings} lần${forced ? ", bị tự nộp" : ""}${!gained ? " nhưng phần đã làm vẫn sai nhiều" : run.tabWarnings === 1 && !forced ? " (có thể do vô tình)" : ""}`,
-      );
-    if (run.fullscreenExits)
-      add(
-        "leave",
-        "fullscreen",
-        !gained || run.fullscreenExits < 2
-          ? 0
-          : run.fullscreenExits >= 3
-            ? 2
-            : 1,
-        `Thoát toàn màn hình ${run.fullscreenExits} lần`,
+        run.tabWarnings ? "tabs" : "fullscreen",
+        !gained ? 0 : away >= 3 ? 2 : away === 2 || forced ? 1 : 0,
+        `${run.tabWarnings ? "Rời bài" : "Thoát toàn màn hình"} ${away} lần${forced ? ", bị tự nộp" : ""}${!gained ? " nhưng phần đã làm ít hoặc sai nhiều" : away === 1 && !forced ? " (có thể do vô tình)" : ""}`,
       );
     // Left the paper, came back and got the next question right.
     const after = new Set<string>();
-    let returns = 0,
-      last = -Infinity;
-    for (const at of [...(run.leaveTimes ?? [])].sort((a, b) => a - b)) {
-      if (at - last < 5000) continue;
-      last = at;
+    let returns = 0;
+    for (const at of absences) {
       const next = ordered.find(([, t]) => t > at);
       if (!next || next[1] - at > 90000 || after.has(next[0])) continue;
       returns++;
       after.add(next[0]);
     }
     const rightAfter = [...after].filter((id) => run.correct[id]);
-    const rest = run.questions.filter((q) => !after.has(q.id));
+    const rest = run.questions.filter(
+      (q) => !after.has(q.id) && run.answers[q.id] != null,
+    );
     const restRate = rest.length
       ? rest.filter((q) => run.correct[q.id]).length / rest.length
       : 1;
     // For someone right almost everywhere this shows nothing.
     if (
+      !retake &&
       rightAfter.length >= 2 &&
       rightAfter.length / returns >= 0.75 &&
       (restRate <= 0.7 || rightAfter.some((id) => (classRate(id) ?? 1) < 0.5))
@@ -642,6 +701,7 @@ function analyzeGroup(runs: IntegrityRunInput[]) {
           : Math.round(run.history.average * 10) / 10,
       tabWarnings: run.tabWarnings,
       fullscreenExits: run.fullscreenExits,
+      counted: measures(run, before),
       device: run.client?.device ?? null,
       level,
       weight,
@@ -661,9 +721,9 @@ export function analyzeIntegrity(runs: IntegrityRunInput[]) {
     (a, b) =>
       b.weight - a.weight || a.studentName.localeCompare(b.studentName, "vi"),
   );
-  const durations = runs
-    .filter((r) => r.submittedAt != null)
-    .map((r) => (Number(r.submittedAt) - r.startedAt) / 1000);
+  const durations = rows.flatMap((r) =>
+    r.counted && r.durationSeconds != null ? [r.durationSeconds] : [],
+  );
   const classMedian = durations.length >= 3 ? median(durations) : null;
   return {
     classMedianSeconds: classMedian == null ? null : Math.round(classMedian),

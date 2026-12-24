@@ -152,7 +152,7 @@ test("integrity report: one tab leave is only a note", () => {
   assert.equal(a.flags[0].weight, 0);
   const b = report.rows.find((r) => r.studentName === "B")!;
   assert.equal(b.level, "watch");
-  assert.match(b.flags[0].label, /Rời tab 3 lần, bị tự nộp/);
+  assert.match(b.flags[0].label, /Rời bài 3 lần, bị tự nộp/);
 });
 
 test("integrity report: identical wrong answers, shared browser, hard right easy wrong", () => {
@@ -236,7 +236,8 @@ test("integrity report: leaving counts once, matters only when it helped", () =>
     }),
   ]);
   const alt = report.rows.find((r) => r.studentName === "Alt Tab")!;
-  assert.equal(alt.weight, 3);
+  assert.equal(alt.weight, 2);
+  assert.equal(alt.flags.length, 1);
   assert.equal(alt.level, "watch");
   assert.equal(report.rows.find((r) => r.studentName === "Sai nhiều")!.level, "ok");
   assert.equal(codes(report, "Tra cứu").lookup, 2);
@@ -257,6 +258,37 @@ test("integrity report: easy papers and shared machines do not raise everyone", 
     assert.deepEqual(row.flags.map((f) => [f.code, f.weight]), [["device", 1]]);
     assert.equal(row.level, "ok");
   }
+});
+
+test("integrity report: retakes, blank first tries and the submit box", () => {
+  const all = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+  const later = (run: Input): Input => ({
+    ...run,
+    startedAt: run.startedAt + 60 * 60000,
+    submittedAt: run.submittedAt! + 60 * 60000,
+    answerEvents: run.answerEvents.map((e) => ({ ...e, at: e.at + 60 * 60000 })),
+  });
+  const quick = (runId: string, studentId: string) =>
+    later(input(studentId, { runId, minutes: 2, right: all, gaps: Array(10).fill(4) }));
+  const report = analyzeIntegrity([
+    input("Làm lại", { runId: "first" }),
+    quick("again", "Làm lại"),
+    input("Mở xem", { runId: "blank", right: [], answers: {}, minutes: 45 }),
+    quick("peeked", "Mở xem"),
+    ...["A", "B", "C"].map((name) => input(name, {})),
+    input("Nộp thường", {
+      fullscreenExits: 1,
+      leaveTimes: [1_000_000 + 25 * 60000 - 3000],
+    }),
+  ]);
+  const row = (id: string) => report.rows.find((r) => r.runId === id)!;
+  assert.deepEqual(row("again").flags.map((f) => [f.code, f.weight]), [["retake", 0]]);
+  assert.equal(row("again").level, "ok");
+  assert.deepEqual(row("peeked").flags.map((f) => [f.code, f.weight]), [["peek", 2]]);
+  assert.deepEqual(row("Nộp thường").flags, []);
+  // Neither the blank paper nor the retakes make q0 look hard.
+  assert.equal(row("first").details[0].classRate, 1);
+  assert.equal(report.classMedianSeconds, 25 * 60);
 });
 
 async function fixture(t: TestContext) {
@@ -542,18 +574,19 @@ test("report compares a run only with practice and exams from before it started"
     CREATE TABLE chapters(id,classroom_id);
     CREATE TABLE questions(id,chapter_id);
     CREATE TABLE attempts(id,student_id,question_id,correct,mode,created_at);
-    CREATE TABLE exam_runs(id,student_id,classroom_id,status,score,submitted_at);
-    CREATE TABLE mock_exam_runs(id,student_id,classroom_id,status,score,submitted_at);
+    CREATE TABLE exam_runs(id,student_id,classroom_id,status,score,submitted_at,questions DEFAULT '[1,2]',answers DEFAULT '{"a":0,"b":1}');
+    CREATE TABLE mock_exam_runs(id,student_id,classroom_id,status,score,submitted_at,questions DEFAULT '[1,2]',answers DEFAULT '{"a":0,"b":1}');
     INSERT INTO chapters VALUES('ch','c');
     INSERT INTO questions VALUES('q1','ch'),('q2','ch'),('q3','ch');
     INSERT INTO attempts VALUES
       ('1','s','q1',0,'practice',100),('2','s','q2',1,'practice',200),
       ('3','s','q1',1,'practice',1100),('4','s','q3',1,'practice',1200);
-    INSERT INTO exam_runs VALUES
+    INSERT INTO exam_runs(id,student_id,classroom_id,status,score,submitted_at) VALUES
       ('old','s','c','submitted',4,500),('this','s','c','submitted',9,1050),
       ('new','s','c','submitted',10,2000);
-    INSERT INTO mock_exam_runs VALUES
+    INSERT INTO mock_exam_runs(id,student_id,classroom_id,status,score,submitted_at) VALUES
       ('m1','s','c','submitted',6,900),('m2','s','c','submitted',10,3000);
+    INSERT INTO mock_exam_runs VALUES('blank','s','c','submitted',0,800,'[1,2]','{}');
   `);
   assert.deepEqual(firstAttemptPractice(db, "s", "c", 1000), {
     answers: 2,
