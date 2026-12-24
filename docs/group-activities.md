@@ -1,5 +1,9 @@
 # Hoạt động nhóm
 
+## Giáo viên nộp thay nhóm — 24/12/2026
+
+Giáo viên của lớp nộp được sản phẩm cho **mọi nhóm**: mở hoạt động → **Bài nộp** → **Nộp thay Nhóm N**. Cùng loại file/link/dung lượng như học sinh. Giáo viên nộp được **cả khi đã hết hạn**; học sinh vẫn bị chặn đến khi gia hạn. Mỗi lần nộp là một phiên bản mới, ghi tên giáo viên kèm "(giáo viên nộp thay)", không xóa bài nhóm đã nộp; học sinh của nhóm xem và tải được. API: `POST /api/group-activities/:id/submissions` thêm `groupId` (bắt buộc với giáo viên, bỏ qua với học sinh); detail có `teacherSubmissions`, bài nộp có `byTeacher`. Không đổi cấu trúc database.
+
 ## Giao diện gọn theo tác vụ — 15/10/2026
 
 Mở hoạt động giữ tóm tắt hạn/trạng thái và chia bốn tab **Yêu cầu / Thành viên / Bài nộp / Trao đổi**. Yêu cầu chứa chữ/file gốc/lịch sử gia hạn; Thành viên chứa roster/đại diện; Bài nộp chứa form/file/link/lịch sử sản phẩm; Trao đổi chứa sản phẩm đọc chéo và nút phản biện khi đủ điều kiện server. Học sinh có nút **Nộp bài** ở tóm tắt để mở đúng tab. Tab hỗ trợ mũi tên/Home/End, giữ file/nội dung chưa gửi khi chuyển mục; điều kiện đại diện/quyền tất cả thành viên/hạn/gia hạn bên dưới không đổi.

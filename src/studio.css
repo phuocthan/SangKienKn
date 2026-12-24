@@ -1521,3 +1521,13 @@
 .integrity-report .integrity-help p {
   margin: 10px 0;
 }
+
+/* ---------- Giáo viên nộp thay nhóm ---------- */
+.group-submit-for {
+  margin: 12px 0;
+}
+.group-submit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

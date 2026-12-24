@@ -150,7 +150,7 @@ export function registerGroupRoutes(
         .all(row.classroom_id, group.id) as Row[];
       const rows = db
         .prepare(
-          "SELECT s.id,s.version,s.created_at,s.link,s.note,s.file_id,u.name AS submitted_by FROM group_submissions s JOIN users u ON u.id = s.submitted_by WHERE s.group_id = ? ORDER BY s.version DESC",
+          "SELECT s.id,s.version,s.created_at,s.link,s.note,s.file_id,u.name AS submitted_by,u.role AS submitted_role FROM group_submissions s JOIN users u ON u.id = s.submitted_by WHERE s.group_id = ? ORDER BY s.version DESC",
         )
         .all(group.id) as Row[];
       return {
@@ -171,6 +171,7 @@ export function registerGroupRoutes(
           version: entry.version,
           submittedAt: entry.created_at,
           submittedBy: entry.submitted_by,
+          byTeacher: entry.submitted_role === "teacher",
           link: entry.link,
           note: entry.note,
           file: fileMeta(entry.file_id),
@@ -189,6 +190,7 @@ export function registerGroupRoutes(
       .all(row.id) as Row[];
     return {
       memberSubmissions: true,
+      teacherSubmissions: true,
       canDiscuss: true,
       discussionOpen: groupDiscussionOpen(
         db,
@@ -456,15 +458,31 @@ export function registerGroupRoutes(
   app.post(
     "/api/group-activities/:id/submissions",
     (req: AppRequest, _res, next) => {
-      student(req);
+      // Giáo viên của lớp nộp thay được cho mọi nhóm (24/12/2026).
+      if (req.user!.role !== "teacher") student(req);
       activity(req);
       next();
     },
     upload("product", 10),
     (req: AppRequest, res) => {
       const row = activity(req),
-        group = myGroup(req, row.id);
-      if (!group) fail(403, "Bạn chưa được phân nhóm cho hoạt động này.");
+        byTeacher = req.user!.role === "teacher";
+      const group = byTeacher
+        ? (db
+            .prepare(
+              "SELECT * FROM activity_groups WHERE id = ? AND activity_id = ?",
+            )
+            .get(text(req.body?.groupId, "Nhóm nộp bài", 100), row.id) as
+            | Row
+            | undefined)
+        : myGroup(req, row.id);
+      if (!group)
+        fail(
+          byTeacher ? 404 : 403,
+          byTeacher
+            ? "Không tìm thấy nhóm trong hoạt động."
+            : "Bạn chưa được phân nhóm cho hoạt động này.",
+        );
       const requestId = text(req.body?.requestId, "Mã nộp bài", 100);
       const note = optionalText(req.body?.note, "Ghi chú", 3000);
       const rawLink = optionalText(req.body?.link, "Link sản phẩm", 2000);
@@ -531,7 +549,8 @@ export function registerGroupRoutes(
       db.exec("BEGIN");
       try {
         timestamp = now();
-        if (timestamp >= row.deadline_at)
+        // The deadline binds students; the teacher sets it.
+        if (!byTeacher && timestamp >= row.deadline_at)
           fail(410, "Đã hết hạn nộp. Chỉ giáo viên có thể gia hạn.");
         version =
           Number(

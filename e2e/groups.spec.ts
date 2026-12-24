@@ -382,3 +382,63 @@ test("expired activity hides student submission despite wrong device clock; teac
     await context.close();
   }
 });
+
+test("teacher hands in for each group from the product tab, also after the deadline", async ({
+  page,
+}, info) => {
+  await teacherLogin(page);
+  const classroom = await post(page, "/classrooms", {
+    name: `Lớp nộp thay ${info.project.name} ${Date.now()}`,
+    subject: "Lý",
+    grade: "10",
+  });
+  for (const email of ["hocsinh@greenedu.nk", "minhkhoi@greenedu.nk"])
+    await post(page, `/classrooms/${classroom.id}/memberships`, { email });
+  await post(page, `/classrooms/${classroom.id}/group-activities`, {
+    title: "Mô hình nộp thay",
+    instructions: "Nộp link trình bày.",
+    deadlineAt: Date.now() + 1500,
+    groupCount: 2,
+    requestId: crypto.randomUUID(),
+  });
+  await page.reload();
+  await page.getByLabel("Chọn lớp học").selectOption(classroom.id);
+  await openGroups(page);
+  await page.waitForTimeout(1500);
+  await page.locator(".group-activity-card").click();
+  await expect(page.getByText("giáo viên vẫn nộp thay được")).toBeVisible();
+  await page.getByRole("tab", { name: "Bài nộp", exact: true }).click();
+  const card = (n: number) =>
+    page.locator(".group-roster").filter({ hasText: `Nhóm ${n}` });
+
+  await page.getByRole("button", { name: "Nộp thay Nhóm 2" }).click();
+  await expect(page.locator(".group-submit-form")).toHaveCount(1);
+  await card(2).getByLabel("Hình thức nộp").selectOption("link");
+  await card(2)
+    .getByLabel("Link sản phẩm")
+    .fill("https://www.canva.com/design/demo/view");
+  await page.screenshot({ path: info.outputPath("submit-for.png") });
+  await card(2).getByRole("button", { name: "Nộp thay nhóm" }).click();
+  await expect(page.getByText("Đã nộp sản phẩm thay Nhóm 2.")).toBeVisible();
+  await expect(card(2).locator(".group-submission")).toContainText(
+    "(giáo viên nộp thay)",
+  );
+  await expect(card(1).locator(".group-submission")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Nộp thay Nhóm 1" }).click();
+  await card(1).getByLabel("File sản phẩm").setInputFiles({
+    name: "san-pham.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.7\nSản phẩm\n%%EOF"),
+  });
+  await card(1).getByRole("button", { name: "Nộp thay nhóm" }).click();
+  await expect(card(1).locator(".group-submission")).toContainText(
+    "san-pham.pdf",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({ path: info.outputPath("submitted.png") });
+});

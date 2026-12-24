@@ -1,5 +1,9 @@
 # Bàn giao session GreenEdu
 
+## Giáo viên nộp sản phẩm thay các nhóm — 24/12/2026
+
+Theo yêu cầu người dùng; quy tắc ở đầu [group-activities.md](group-activities.md). Đã thử: test máy chủ quyền/hạn/gửi lại, e2e `groups` desktop + mobile. Cần backend Railway cập nhật; máy chủ cũ thì nút không hiện.
+
 ## Rà lại các yếu tố nghi vấn — 24/12/2026
 
 Người dùng yêu cầu xem xét lại các yếu tố và chỉnh trên app. Mục này **thay** danh sách trọng số ngày 18/12. `server/integrity-report.ts`:

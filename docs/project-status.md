@@ -1,5 +1,9 @@
 # Tiến độ và lộ trình GreenEdu
 
+## Giáo viên nộp thay nhóm — 24/12/2026
+
+Có nút nộp thay ở từng nhóm, dùng được cả sau hạn. Xem [group-activities.md](group-activities.md).
+
 ## Yếu tố nghi vấn chia 4 nhóm — 24/12/2026
 
 Thay cách tính 18/12: giảm nghi nhầm, thêm dấu hiệu tra cứu khi rời bài, đúng câu khó quá nhanh, đề có thể lộ. Chi tiết ở [session-handoff.md](session-handoff.md).

@@ -546,7 +546,13 @@ test("activity permissions restrict classes, student view and submission files t
     200,
   );
   assert.equal(
-    (await f.request(`${path}/submissions`, linkSubmission(), teacher)).status,
+    (
+      await f.request(
+        `${path}/submissions`,
+        linkSubmission({ groupId: group.id }),
+        other,
+      )
+    ).status,
     403,
   );
   f.db
@@ -1086,4 +1092,85 @@ test("group snapshot, Word, products and extensions persist through server resta
     3,
   );
   assert.deepEqual(f.db.prepare("PRAGMA foreign_key_check").all(), []);
+});
+
+test("the class teacher hands in for any group, also after the deadline; students stay bound to their group", async (t) => {
+  const f = await fixture(t),
+    teacher = await f.login("teacher-demo");
+  const activity: GroupActivity = (
+    await f.request(
+      "/classrooms/class-demo/group-activities",
+      creation(),
+      teacher,
+    )
+  ).data;
+  const path = `/group-activities/${activity.id}`,
+    [first, second] = activity.groups;
+  assert.equal(activity.teacherSubmissions, true);
+  const send = (fields: object, cookie: string) =>
+    f.request(`${path}/submissions`, linkSubmission(fields), cookie);
+  assert.equal((await send({}, teacher)).status, 400);
+  assert.equal((await send({ groupId: "missing" }, teacher)).status, 404);
+  // A student naming another group still hands in for their own.
+  const member = await f.login(first.members[0].id);
+  assert.equal((await send({ groupId: second.id }, member)).status, 201);
+  const uploaded = await f.request(
+    `${path}/submissions`,
+    multipart(
+      { requestId: randomUUID(), groupId: first.id },
+      "product",
+      "san-pham.pdf",
+      pdf,
+    ),
+    teacher,
+  );
+  assert.equal(uploaded.status, 201, JSON.stringify(uploaded.data));
+  assert.equal(uploaded.data.version, 2);
+  f.advance(60000);
+  assert.equal((await send({}, member)).status, 410);
+  const late = linkSubmission({ groupId: second.id });
+  assert.equal(
+    (await f.request(`${path}/submissions`, late, teacher)).status,
+    201,
+  );
+  // A retry neither duplicates nor moves to another group.
+  assert.equal(
+    (await f.request(`${path}/submissions`, late, teacher)).status,
+    200,
+  );
+  assert.equal(
+    (
+      await f.request(
+        `${path}/submissions`,
+        { ...late, groupId: first.id },
+        teacher,
+      )
+    ).status,
+    409,
+  );
+  const groups: ActivityGroup[] = (await f.request(path, undefined, teacher))
+    .data.groups;
+  assert.deepEqual(
+    groups[0].submissions.map((s) => [s.version, s.byTeacher]),
+    [
+      [2, true],
+      [1, false],
+    ],
+  );
+  assert.deepEqual(
+    groups[1].submissions.map((s) => [s.version, s.byTeacher]),
+    [[1, true]],
+  );
+  const seen = (await f.request(path, undefined, member)).data.groups[0];
+  assert.equal(seen.submissions[0].byTeacher, true);
+  assert.equal(
+    (
+      await f.raw(
+        `/group-files/${seen.submissions[0].file.id}`,
+        undefined,
+        member,
+      )
+    ).status,
+    200,
+  );
 });

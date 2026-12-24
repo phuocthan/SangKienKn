@@ -76,12 +76,14 @@ export function GroupActivities({
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [groupFilter, setGroupFilter] = useState("all");
+  const [submitFor, setSubmitFor] = useState("");
   const [detailSection, setDetailSection] = useState<
     "requirements" | "members" | "submissions" | "discussion"
   >("requirements");
   useEffect(() => {
     setDetailSection("requirements");
     setGroupFilter("all");
+    setSubmitFor("");
   }, [selected]);
   const sequence = useRef(0);
   const anchor = useRef({ server: 0, elapsed: performance.now() });
@@ -385,7 +387,11 @@ export function GroupActivities({
               </span>
               <strong>{date(detail.deadlineAt)}</strong>
               {now >= detail.deadlineAt && (
-                <small>Cần gia hạn để nộp thêm</small>
+                <small>
+                  {teacher && detail.teacherSubmissions
+                    ? "Học sinh cần gia hạn; giáo viên vẫn nộp thay được"
+                    : "Cần gia hạn để nộp thêm"}
+                </small>
               )}
               {!teacher && ownGroup && now < detail.deadlineAt && (
                 <button
@@ -609,6 +615,33 @@ export function GroupActivities({
                               </>
                             ) : (
                               <>
+                                {section === "submissions" &&
+                                  teacher &&
+                                  !user.readOnly &&
+                                  detail.teacherSubmissions &&
+                                  (submitFor === group.id ? (
+                                    <SubmissionForm
+                                      activity={detail}
+                                      group={group}
+                                      onCancel={() => setSubmitFor("")}
+                                      onUpdate={async () => {
+                                        setSubmitFor("");
+                                        await updated(
+                                          `Đã nộp sản phẩm thay Nhóm ${group.number}.`,
+                                        );
+                                      }}
+                                      onRefresh={() => refresh(selected, true)}
+                                    />
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="button secondary small group-submit-for"
+                                      onClick={() => setSubmitFor(group.id)}
+                                    >
+                                      <Plus size={16} />
+                                      Nộp thay Nhóm {group.number}
+                                    </button>
+                                  ))}
                                 {section === "submissions" && !teacher && (
                                   <>
                                     {group.id === ownGroup?.id &&
@@ -678,7 +711,10 @@ export function GroupActivities({
                                     </strong>
                                     <p>
                                       <small>
-                                        {submission.submittedBy} ·{" "}
+                                        {submission.submittedBy}
+                                        {submission.byTeacher &&
+                                          " (giáo viên nộp thay)"}{" "}
+                                        ·{" "}
                                         {date(submission.submittedAt)}
                                       </small>
                                     </p>
@@ -1041,11 +1077,14 @@ function ExtendActivity({
 function SubmissionForm({
   activity,
   group,
+  onCancel,
   onUpdate,
   onRefresh,
 }: {
   activity: GroupActivity;
   group: ActivityGroup;
+  /** Set when the teacher hands in for this group. */
+  onCancel?: () => void;
   onUpdate: () => Promise<void>;
   onRefresh: () => Promise<void>;
 }) {
@@ -1064,6 +1103,7 @@ function SubmissionForm({
       return;
     }
     data.set("requestId", requestId.current);
+    if (onCancel) data.set("groupId", group.id);
     setBusy(true);
     try {
       await api(`/group-activities/${activity.id}/submissions`, data);
@@ -1087,7 +1127,11 @@ function SubmissionForm({
     >
       <fieldset disabled={busy} className="group-fieldset">
         <h3>
-          {group.submissions.length ? "Nộp phiên bản mới" : "Nộp sản phẩm nhóm"}
+          {onCancel
+            ? `Nộp thay Nhóm ${group.number}`
+            : group.submissions.length
+              ? "Nộp phiên bản mới"
+              : "Nộp sản phẩm nhóm"}
         </h3>
         <label>
           Hình thức nộp
@@ -1133,11 +1177,20 @@ function SubmissionForm({
           </div>
         )}
         <p className="subtle-note">
-          Mỗi lần nộp được lưu riêng. Nhóm có thể nộp lại trước hạn.
+          {onCancel
+            ? "Lưu thành phiên bản mới, ghi tên giáo viên. Bài nhóm đã nộp vẫn được giữ."
+            : "Mỗi lần nộp được lưu riêng. Nhóm có thể nộp lại trước hạn."}
         </p>
-        <button className="button primary">
-          {busy ? "Đang nộp…" : "Nộp bài nhóm"}
-        </button>
+        <div className="group-submit-actions">
+          {onCancel && (
+            <button type="button" className="button outline" onClick={onCancel}>
+              Hủy
+            </button>
+          )}
+          <button className="button primary">
+            {busy ? "Đang nộp…" : onCancel ? "Nộp thay nhóm" : "Nộp bài nhóm"}
+          </button>
+        </div>
       </fieldset>
     </form>
   );

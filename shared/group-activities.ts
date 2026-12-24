@@ -9,6 +9,8 @@ export type GroupSubmission = {
   version: number;
   submittedAt: number;
   submittedBy: string;
+  /** Handed in by the teacher on the group's behalf (24/12/2026). */
+  byTeacher?: boolean;
   link: string | null;
   note: string;
   file: ActivityFile | null;
@@ -36,6 +38,8 @@ export type GroupActivitySummary = {
 };
 export type GroupActivity = {
   memberSubmissions?: boolean;
+  /** The class teacher may hand in for any group, also after the deadline. */
+  teacherSubmissions?: boolean;
   discussionOpen?: boolean;
   canDiscuss?: boolean;
   myGroupId?: string | null;
